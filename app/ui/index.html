@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Запуск обліку</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="launcher">
+  <h1>Інформаційні бази</h1>
+  <ul id="list" role="listbox" tabindex="0" aria-label="Список баз"></ul>
+  <nav>
+    <button id="open" class="primary">Відкрити</button>
+    <button id="create">Створити…</button>
+    <button id="add">Додати наявну…</button>
+    <button id="rename">Перейменувати…</button>
+    <button id="backup">Копія…</button>
+    <button id="remove">Прибрати зі списку</button>
+  </nav>
+  <p id="path"></p>
+  <p id="message" role="status"></p>
+</main>
+
+<main id="work" hidden>
+  <h1 id="title"></h1>
+  <p>База відкрита. Тут будуть довідники, документи та звіти.</p>
+  <button id="close">До списку баз</button>
+</main>
+
+<dialog id="ask">
+  <form method="dialog">
+    <label id="question" for="answer"></label>
+    <input id="answer" autocomplete="off">
+    <div>
+      <button value="ok" class="primary">Гаразд</button>
+      <button value="cancel" formnovalidate>Скасувати</button>
+    </div>
+  </form>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>

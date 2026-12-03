@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Головне вікно: лише власні команди програми",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

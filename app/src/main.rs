@@ -1,0 +1,132 @@
+// у релізі під Windows не показувати консоль
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use oblik_storage::{Entry, Registry};
+use std::path::PathBuf;
+use std::sync::Mutex;
+use tauri::{AppHandle, Manager, State};
+use tauri_plugin_dialog::DialogExt;
+
+/// Список баз або причина, чому його не вдалося прочитати (тоді вікно її покаже).
+struct Bases(Mutex<oblik_storage::Result<Registry>>);
+type R<T> = Result<T, String>;
+
+fn err(e: impl std::fmt::Display) -> String {
+    e.to_string()
+}
+
+fn with<T>(s: &State<Bases>, f: impl FnOnce(&mut Registry) -> oblik_storage::Result<T>) -> R<T> {
+    let mut guard = s.0.lock().map_err(err)?;
+    match &mut *guard {
+        Ok(registry) => f(registry).map_err(err),
+        Err(e) => Err(err(e)),
+    }
+}
+
+#[tauri::command]
+fn list(s: State<Bases>) -> R<Vec<Entry>> {
+    with(&s, |r| Ok(r.entries().to_vec()))
+}
+
+// Команди з діалогами асинхронні, щоб не блокувати головний потік.
+#[tauri::command]
+async fn create_base(app: AppHandle, s: State<'_, Bases>, name: String) -> R<bool> {
+    let name = with(&s, |r| r.check_name(&name))?;
+    let Some(file) = app
+        .dialog()
+        .file()
+        .set_title("Де зберегти нову базу")
+        .set_file_name(format!("{}.oblik", safe_file_name(&name)))
+        .add_filter("База обліку", &["oblik"])
+        .blocking_save_file()
+    else {
+        return Ok(false);
+    };
+    let path: PathBuf = file.into_path().map_err(err)?;
+    oblik_storage::create(&path).map_err(err)?;
+    with(&s, |r| r.add(&name, &path))?;
+    Ok(true)
+}
+
+#[tauri::command]
+async fn add_existing(app: AppHandle, s: State<'_, Bases>, name: String) -> R<bool> {
+    let name = with(&s, |r| r.check_name(&name))?;
+    let Some(file) = app
+        .dialog()
+        .file()
+        .set_title("Виберіть файл бази")
+        .add_filter("База обліку", &["oblik"])
+        .blocking_pick_file()
+    else {
+        return Ok(false);
+    };
+    let path: PathBuf = file.into_path().map_err(err)?;
+    oblik_storage::verify(&path).map_err(err)?;
+    with(&s, |r| r.add(&name, &path))?;
+    Ok(true)
+}
+
+#[tauri::command]
+fn rename_base(s: State<Bases>, old: String, new: String) -> R<()> {
+    with(&s, |r| r.rename(&old, &new))
+}
+
+#[tauri::command]
+fn remove_base(s: State<Bases>, name: String) -> R<()> {
+    with(&s, |r| r.remove(&name))
+}
+
+#[tauri::command]
+fn open_base(s: State<Bases>, name: String) -> R<()> {
+    let path = with(&s, |r| Ok(r.get(&name)?.path.clone()))?;
+    oblik_storage::verify(&path).map_err(err)
+}
+
+#[tauri::command]
+async fn backup_base(app: AppHandle, s: State<'_, Bases>, name: String) -> R<bool> {
+    let source = with(&s, |r| Ok(r.get(&name)?.path.clone()))?;
+    let Some(file) = app
+        .dialog()
+        .file()
+        .set_title("Куди зберегти копію")
+        .set_file_name(format!("{} копія.oblik", safe_file_name(&name)))
+        .blocking_save_file()
+    else {
+        return Ok(false);
+    };
+    oblik_storage::backup(&source, &file.into_path().map_err(err)?).map_err(err)?;
+    Ok(true)
+}
+
+fn safe_file_name(name: &str) -> String {
+    name.chars()
+        .map(|c| {
+            if c.is_alphanumeric() || " _-".contains(c) {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect()
+}
+
+fn main() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            let file = app.path().app_config_dir()?.join("bases.json");
+            app.manage(Bases(Mutex::new(Registry::load(file))));
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            list,
+            create_base,
+            add_existing,
+            rename_base,
+            remove_base,
+            open_base,
+            backup_base
+        ])
+        .run(tauri::generate_context!())
+        .expect("не вдалося запустити застосунок");
+}
