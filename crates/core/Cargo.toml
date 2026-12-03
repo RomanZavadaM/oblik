@@ -4,3 +4,10 @@ version.workspace = true
 edition.workspace = true
 license-file.workspace = true
 publish.workspace = true
+
+[dependencies]
+oblik-storage = { path = "../storage" }
+serde.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

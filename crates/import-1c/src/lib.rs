@@ -1,5 +1,12 @@
 //! Імпорт з 1С: читання вивантаження `.dt`. Тільки читає, джерело не змінює.
+mod config;
+mod events;
+mod import;
+mod rows;
+mod schema;
 pub mod tokens;
+
+pub use import::{import, Progress, Summary};
 
 use flate2::bufread::DeflateDecoder;
 use std::fs::File;

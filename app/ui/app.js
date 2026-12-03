@@ -13,8 +13,8 @@ function render() {
     li.textContent = b.name;
     li.setAttribute("role", "option");
     li.setAttribute("aria-selected", b.name === selected);
-    li.onclick = () => { selected = b.name; render(); };
-    li.ondblclick = () => { selected = b.name; $("open").click(); };
+    li.onclick = () => { if (busy) return; selected = b.name; render(); };
+    li.ondblclick = () => { if (busy) return; selected = b.name; $("open").click(); };
     return li;
   }));
   if (!bases.length) {
@@ -65,6 +65,24 @@ async function withNewName(command) {
 
 action("create", () => withNewName("create_base"));
 action("add", () => withNewName("add_existing"));
+action("import", async () => {
+  const name = await ask("Назва нової бази (підприємство)", "");
+  if (typeof name !== "string") return;
+  const stop = await window.__TAURI__.event.listen("import", ({ payload: p }) => {
+    const of = p.total ? ` — таблиця ${p.done} з ${p.total}` : "";
+    say(`${p.stage}${of}, рядків ${p.rows.toLocaleString("uk")}`);
+  });
+  document.body.classList.add("busy");
+  try {
+    say("Виберіть файл вивантаження…");
+    const done = await invoke("import_base", { name });
+    say(done ? `Завантажено: таблиць ${done.tables}, рядків ${done.rows.toLocaleString("uk")}, проводок ${done.entries.toLocaleString("uk")}.` : "");
+    if (done) selected = name.trim();
+  } finally {
+    stop();
+    document.body.classList.remove("busy");
+  }
+});
 action("rename", async () => {
   const name = await ask("Нова назва", selected);
   if (typeof name !== "string") return;
@@ -80,11 +98,8 @@ action("backup", async () => {
 });
 action("open", async () => {
   await invoke("open_base", { name: selected });
-  $("title").textContent = selected;
-  $("launcher").hidden = true;
-  $("work").hidden = false;
+  await openWork(selected);
 });
-$("close").onclick = () => { $("work").hidden = true; $("launcher").hidden = false; };
 
 $("list").onkeydown = e => {
   const i = bases.findIndex(b => b.name === selected);

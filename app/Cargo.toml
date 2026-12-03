@@ -16,6 +16,8 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 oblik-storage = { path = "../crates/storage" }
+oblik-core = { path = "../crates/core" }
+oblik-import-1c = { path = "../crates/import-1c" }
 serde.workspace = true
 
 [features]

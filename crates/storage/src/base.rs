@@ -7,7 +7,23 @@ use std::path::Path;
 const APP_ID: i64 = 0x4F42_4C4B;
 
 /// Міграції лише додаються в кінець. Номер версії = кількість виконаних.
-const MIGRATIONS: &[&str] = &["CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);"];
+const MIGRATIONS: &[&str] = &[
+    "CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);",
+    // Дані, перенесені з 1С (таблиці t<id>), і ядро обліку: рахунки та проводки
+    "CREATE TABLE src_table (id INTEGER PRIMARY KEY, sql_name TEXT NOT NULL UNIQUE,
+         name TEXT NOT NULL, title TEXT NOT NULL, kind TEXT NOT NULL, rows INTEGER NOT NULL);
+     CREATE TABLE src_column (table_id INTEGER NOT NULL, pos INTEGER NOT NULL,
+         field TEXT NOT NULL, name TEXT NOT NULL, title TEXT NOT NULL,
+         kind TEXT NOT NULL, scale INTEGER NOT NULL, PRIMARY KEY (table_id, pos));
+     CREATE TABLE ref (id BLOB PRIMARY KEY, text TEXT NOT NULL) WITHOUT ROWID;
+     CREATE TABLE account (id BLOB PRIMARY KEY, code TEXT NOT NULL, title TEXT NOT NULL,
+         parent BLOB, ord TEXT NOT NULL, off_balance INTEGER NOT NULL);
+     CREATE TABLE entry (id INTEGER PRIMARY KEY, period TEXT NOT NULL, doc BLOB,
+         line INTEGER NOT NULL, dt BLOB, ct BLOB, amount INTEGER NOT NULL,
+         qty_dt INTEGER, qty_ct INTEGER, org BLOB, note TEXT, active INTEGER NOT NULL);
+     CREATE TABLE entry_dim (doc BLOB, line INTEGER NOT NULL, side INTEGER NOT NULL,
+         kind BLOB, value);",
+];
 
 fn pragma(c: &Connection, name: &str) -> Result<i64> {
     Ok(c.query_row(&format!("PRAGMA {name}"), [], |r| r.get(0))?)
@@ -58,6 +74,12 @@ fn open_own(path: &Path) -> Result<Connection> {
     Ok(c)
 }
 
+/// Відкриває перевірену базу для читання та запису даних.
+pub fn open(path: &Path) -> Result<Connection> {
+    verify(path)?;
+    open_own(path)
+}
+
 fn upgrade(path: &Path, migrations: &[&str]) -> Result<()> {
     let mut c = open_own(path)?;
     let done = pragma(&c, "user_version")? as usize;
@@ -99,16 +121,34 @@ mod tests {
         pragma(&Connection::open(path).unwrap(), "user_version").unwrap()
     }
 
+    /// Наявні міграції плюс нові.
+    fn with(more: &[&'static str]) -> Vec<&'static str> {
+        [MIGRATIONS, more].concat()
+    }
+
+    #[test]
+    fn base_of_the_first_version_is_upgraded() {
+        let d = tempfile::tempdir().unwrap();
+        let db = d.path().join("old.oblik");
+        let c = Connection::open(&db).unwrap();
+        c.pragma_update(None, "application_id", APP_ID).unwrap();
+        c.execute_batch(MIGRATIONS[0]).unwrap();
+        c.pragma_update(None, "user_version", 1).unwrap();
+        drop(c);
+        verify(&db).unwrap();
+        assert_eq!(version(&db), MIGRATIONS.len() as i64);
+    }
+
     #[test]
     fn upgrade_keeps_a_copy_of_the_old_state() {
         let d = tempfile::tempdir().unwrap();
         let db = d.path().join("a.oblik");
         create(&db).unwrap();
-        let next = [MIGRATIONS[0], "CREATE TABLE t (x);"];
-        upgrade(&db, &next).unwrap();
-        assert_eq!(version(&db), 2);
-        let copy = d.path().join("a.v1-копія.oblik");
-        assert_eq!(version(&copy), 1);
+        let current = MIGRATIONS.len() as i64;
+        upgrade(&db, &with(&["CREATE TABLE t (x);"])).unwrap();
+        assert_eq!(version(&db), current + 1);
+        let copy = d.path().join(format!("a.v{current}-копія.oblik"));
+        assert_eq!(version(&copy), current);
     }
 
     #[test]
@@ -116,9 +156,9 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         let db = d.path().join("a.oblik");
         create(&db).unwrap();
-        let broken = [MIGRATIONS[0], "CREATE TABLE t (x);", "це не SQL"];
+        let broken = with(&["CREATE TABLE t (x);", "це не SQL"]);
         assert!(upgrade(&db, &broken).is_err());
-        assert_eq!(version(&db), 1);
+        assert_eq!(version(&db), MIGRATIONS.len() as i64);
         let tables: i64 = Connection::open(&db)
             .unwrap()
             .query_row(

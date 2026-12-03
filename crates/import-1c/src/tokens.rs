@@ -8,7 +8,8 @@ const MAX_CHARS: usize = 16 << 20;
 pub enum Value {
     /// Токен без значення (лише відкриття чи закриття списку).
     Nothing,
-    Int(u64),
+    /// Ціле; парні коди 0x0C, 0x0E, 0x10 означають від'ємне.
+    Int(i64),
     /// 1/10000 секунди від 01.01.0001.
     Date(u64),
     Uuid([u8; 16]),
@@ -78,10 +79,13 @@ impl<R: BufRead> Tokens<R> {
         let kind = first & 0x1f;
         let value = match kind {
             0x00 => Value::Nothing,
-            0x01..=0x0a => Value::Int(u64::from(kind - 1)),
-            0x0b | 0x0c => Value::Int(u64::from(self.fixed::<1>()?[0])),
-            0x0d | 0x0e => Value::Int(u64::from(u16::from_le_bytes(self.fixed()?))),
-            0x0f | 0x10 => Value::Int(u64::from(u32::from_le_bytes(self.fixed()?))),
+            0x01..=0x0a => Value::Int(i64::from(kind - 1)),
+            0x0b => Value::Int(i64::from(self.fixed::<1>()?[0])),
+            0x0c => Value::Int(-i64::from(self.fixed::<1>()?[0])),
+            0x0d => Value::Int(i64::from(u16::from_le_bytes(self.fixed()?))),
+            0x0e => Value::Int(-i64::from(u16::from_le_bytes(self.fixed()?))),
+            0x0f => Value::Int(i64::from(u32::from_le_bytes(self.fixed()?))),
+            0x10 => Value::Int(-i64::from(u32::from_le_bytes(self.fixed()?))),
             0x11 => Value::Date(u64::from_le_bytes(self.fixed()?)),
             0x15 => Value::Uuid(self.fixed()?),
             0x16 => Value::NumberMark,
@@ -137,6 +141,13 @@ mod tests {
         assert_eq!(t[3].value, Value::Bytes(b"abc".to_vec()));
         assert!(t[4].close);
         assert_eq!(t[4].value, Value::Nothing);
+    }
+
+    #[test]
+    fn even_integer_codes_are_negative() {
+        let t = read(&[0x0b, 5, 0x0c, 5, 0x10, 0xa0, 0x86, 1, 0]).unwrap();
+        let v: Vec<_> = t.into_iter().map(|t| t.value).collect();
+        assert_eq!(v, [Value::Int(5), Value::Int(-5), Value::Int(-100_000)]);
     }
 
     #[test]

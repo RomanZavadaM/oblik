@@ -2211,6 +2211,8 @@ dependencies = [
 name = "oblik-app"
 version = "0.1.0"
 dependencies = [
+ "oblik-core",
+ "oblik-import-1c",
  "oblik-storage",
  "serde",
  "tauri",
@@ -2221,12 +2223,19 @@ dependencies = [
 [[package]]
 name = "oblik-core"
 version = "0.1.0"
+dependencies = [
+ "oblik-storage",
+ "serde",
+ "tempfile",
+]
 
 [[package]]
 name = "oblik-import-1c"
 version = "0.1.0"
 dependencies = [
  "flate2",
+ "oblik-storage",
+ "tempfile",
 ]
 
 [[package]]

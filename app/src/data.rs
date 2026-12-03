@@ -1,0 +1,130 @@
+//! Команди для даних бази: імпорт з 1С і перегляд.
+use crate::{err, safe_file_name, with, Bases, R};
+use oblik_core::{Balance, Card, Page, TableInfo};
+use oblik_storage::rusqlite::Connection;
+use serde::Serialize;
+use std::path::PathBuf;
+use tauri::{AppHandle, Emitter, State};
+use tauri_plugin_dialog::DialogExt;
+
+#[derive(Serialize, Clone)]
+struct ImportProgress {
+    stage: String,
+    done: usize,
+    total: usize,
+    rows: u64,
+}
+
+#[derive(Serialize)]
+pub struct Imported {
+    tables: usize,
+    rows: u64,
+    entries: u64,
+}
+
+#[tauri::command]
+pub async fn import_base(app: AppHandle, s: State<'_, Bases>, name: String) -> R<Option<Imported>> {
+    let name = with(&s, |r| r.check_name(&name))?;
+    let Some(source) = app
+        .dialog()
+        .file()
+        .set_title("Вивантаження з 1С (.dt)")
+        .add_filter("Вивантаження 1С", &["dt"])
+        .blocking_pick_file()
+    else {
+        return Ok(None);
+    };
+    let source: PathBuf = source.into_path().map_err(err)?;
+    let Some(target) = app
+        .dialog()
+        .file()
+        .set_title("Де зберегти нову базу")
+        .set_file_name(format!("{}.oblik", safe_file_name(&name)))
+        .add_filter("База обліку", &["oblik"])
+        .blocking_save_file()
+    else {
+        return Ok(None);
+    };
+    let target: PathBuf = target.into_path().map_err(err)?;
+    let (handle, to) = (app.clone(), target.clone());
+    // тривала робота — в окремому потоці, вікно показує поступ
+    let summary = tauri::async_runtime::spawn_blocking(move || {
+        oblik_import_1c::import(&source, &to, &mut |p| {
+            let _ = handle.emit(
+                "import",
+                ImportProgress {
+                    stage: p.stage,
+                    done: p.done,
+                    total: p.total,
+                    rows: p.rows,
+                },
+            );
+        })
+    })
+    .await
+    .map_err(err)?
+    .map_err(err)?;
+    with(&s, |r| r.add(&name, &target))?;
+    Ok(Some(Imported {
+        tables: summary.tables,
+        rows: summary.rows,
+        entries: summary.entries,
+    }))
+}
+
+/// Виконує запит до бази зі списку, не блокуючи вікно.
+async fn query<T: Send + 'static>(
+    s: State<'_, Bases>,
+    name: String,
+    run: impl FnOnce(&Connection) -> oblik_storage::Result<T> + Send + 'static,
+) -> R<T> {
+    let path = with(&s, |r| Ok(r.get(&name)?.path.clone()))?;
+    tauri::async_runtime::spawn_blocking(move || run(&oblik_storage::open(&path)?))
+        .await
+        .map_err(err)?
+        .map_err(err)
+}
+
+#[tauri::command]
+pub async fn data_period(s: State<'_, Bases>, name: String) -> R<Option<(String, String)>> {
+    query(s, name, oblik_core::period_of_data).await
+}
+
+#[tauri::command]
+pub async fn balance(s: State<'_, Bases>, name: String, from: String, to: String) -> R<Balance> {
+    query(s, name, move |c| oblik_core::trial_balance(c, &from, &to)).await
+}
+
+#[tauri::command]
+pub async fn card(
+    s: State<'_, Bases>,
+    name: String,
+    account: String,
+    from: String,
+    to: String,
+    page: usize,
+) -> R<Card> {
+    query(s, name, move |c| {
+        oblik_core::account_card(c, &account, &from, &to, page)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn tables(s: State<'_, Bases>, name: String) -> R<Vec<TableInfo>> {
+    query(s, name, oblik_core::tables).await
+}
+
+#[tauri::command]
+pub async fn rows(
+    s: State<'_, Bases>,
+    name: String,
+    table: i64,
+    search: String,
+    page: usize,
+) -> R<Page> {
+    query(s, name, move |c| {
+        oblik_core::table_rows(c, table, &search, page)
+    })
+    .await
+}

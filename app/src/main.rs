@@ -1,6 +1,8 @@
 // у релізі під Windows не показувати консоль
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod data;
+
 use oblik_storage::{Entry, Registry};
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -149,7 +151,13 @@ fn main() {
             rename_base,
             remove_base,
             open_base,
-            backup_base
+            backup_base,
+            data::import_base,
+            data::data_period,
+            data::balance,
+            data::card,
+            data::tables,
+            data::rows
         ])
         .run(tauri::generate_context!())
         .expect("не вдалося запустити застосунок");

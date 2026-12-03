@@ -17,3 +17,37 @@ button { font: inherit; padding: 7px 12px; }
 #message.error { color: #d33; }
 dialog form { display: grid; gap: 10px; min-width: 280px; }
 dialog input { font: inherit; padding: 6px; }
+
+body.busy button { opacity: .5; pointer-events: none; }
+body.busy, body.loading { cursor: progress; }
+#work { display: flex; flex-direction: column; gap: 8px; padding: 10px; overflow: hidden; }
+#work header, .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 0; }
+#work header h1 { flex: 1; }
+.tab.active { font-weight: 600; border-bottom: 3px solid #2f6fed; }
+.error { color: #d33; margin: 0; }
+.error:empty { display: none; }
+.hint { opacity: .65; font-size: .85rem; }
+section { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+section[hidden] { display: none; }
+#data { flex-direction: row; }
+aside { width: 280px; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+aside ul { flex: 1; }
+aside li { padding: 4px 10px; font-size: .9rem; }
+li.group { font-weight: 700; padding-top: 10px; }
+.content { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.scroll { flex: 1; overflow: auto; border: 1px solid #8886; }
+.pager { display: flex; gap: 8px; align-items: center; margin-left: auto; }
+table { border-collapse: collapse; font-size: .88rem; min-width: 100%; }
+th, td { border: 1px solid #8885; padding: 3px 7px; text-align: left; vertical-align: top; max-width: 340px; overflow-wrap: break-word; }
+td.short { white-space: nowrap; }
+#rows-table table { width: max-content; }
+#rows-table td, #rows-table th { min-width: 70px; }
+th { position: sticky; top: 0; background: Canvas; }
+td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+tr.link { cursor: pointer; }
+tr.link:hover { background: #2f6fed22; }
+tr.level0 { font-weight: 600; }
+tr.level2 td:first-child { padding-left: 20px; }
+tr.level3 td:first-child { padding-left: 32px; }
+tr.off { opacity: .7; }
+tr.total { font-weight: 700; }

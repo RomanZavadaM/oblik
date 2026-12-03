@@ -11,7 +11,8 @@
   <ul id="list" role="listbox" tabindex="0" aria-label="Список баз"></ul>
   <nav>
     <button id="open" class="primary">Відкрити</button>
-    <button id="create">Створити…</button>
+    <button id="import">Завантажити з 1С…</button>
+    <button id="create">Створити порожню…</button>
     <button id="add">Додати наявну…</button>
     <button id="rename">Перейменувати…</button>
     <button id="backup">Копія…</button>
@@ -22,9 +23,48 @@
 </main>
 
 <main id="work" hidden>
-  <h1 id="title"></h1>
-  <p>База відкрита. Тут будуть довідники, документи та звіти.</p>
-  <button id="close">До списку баз</button>
+  <header>
+    <button id="close">← До списку баз</button>
+    <h1 id="title"></h1>
+    <button id="tab-balance" class="tab">Оборотна відомість</button>
+    <button id="tab-data" class="tab">Дані з 1С</button>
+  </header>
+  <p id="error" class="error" role="alert"></p>
+
+  <section id="balance">
+    <form class="bar" id="period">
+      <label>з <input type="date" id="from" required></label>
+      <label>по <input type="date" id="to" required></label>
+      <button class="primary">Сформувати</button>
+      <span class="hint">Сальдо згорнуте. Клацніть рахунок, щоб побачити проводки.</span>
+    </form>
+    <div class="scroll" id="balance-table"></div>
+  </section>
+
+  <section id="card" hidden>
+    <div class="bar">
+      <button id="back">← До відомості</button>
+      <strong id="card-title"></strong>
+      <span class="pager" id="card-pager"></span>
+    </div>
+    <div class="scroll" id="card-table"></div>
+  </section>
+
+  <section id="data" hidden>
+    <aside>
+      <input id="table-filter" placeholder="Знайти таблицю" aria-label="Знайти таблицю">
+      <ul id="tables"></ul>
+    </aside>
+    <div class="content">
+      <form class="bar" id="search-form">
+        <strong id="table-title">Виберіть таблицю зліва</strong>
+        <input id="search" placeholder="Пошук у рядках" aria-label="Пошук у рядках">
+        <button>Шукати</button>
+        <span class="pager" id="rows-pager"></span>
+      </form>
+      <div class="scroll" id="rows-table"></div>
+    </div>
+  </section>
 </main>
 
 <dialog id="ask">
@@ -38,5 +78,6 @@
   </form>
 </dialog>
 <script src="app.js"></script>
+<script src="work.js"></script>
 </body>
 </html>
