@@ -64,10 +64,12 @@ impl<R: BufRead> Tokens<R> {
 
     fn text(&mut self, width: usize) -> io::Result<Value> {
         let n = self.length(width)?;
-        let units: Vec<u16> = self
-            .bytes(n * 2)?
-            .chunks_exact(2)
-            .map(|c| u16::from_le_bytes([c[0], c[1]]))
+        let raw = self.bytes(n * 2)?;
+        let units: Vec<u16> = raw
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|pair| u16::from_le_bytes(*pair))
             .collect();
         Ok(Value::Text(String::from_utf16_lossy(&units)))
     }
