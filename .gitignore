@@ -1,0 +1,11 @@
+target/
+*.cf
+*.cfe
+*.dt
+*.1CD
+*.oblik
+*.db
+*.sqlite*
+.env
+*.key
+*.pem
