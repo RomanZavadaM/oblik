@@ -2,6 +2,7 @@ name: build
 
 on:
   push:
+    branches: ['**']
   pull_request:
   workflow_dispatch:
 
@@ -33,7 +34,7 @@ jobs:
       - name: Збірка програми
         working-directory: app
         run: cargo tauri build --ci
-      # Тестові збірки, не випуск: зберігаються 14 днів
+      # Передача в завдання release; постійне місце збірок — Releases
       - uses: actions/upload-artifact@v4
         with:
           name: oblik-${{ runner.os }}
@@ -42,3 +43,40 @@ jobs:
             target/release/bundle/dmg/*.dmg
           if-no-files-found: error
           retention-days: 14
+
+  # Усе, що скомпільоване, іде в реліз (рішення власника). Релізи не видаляються.
+  release:
+    needs: test-and-build
+    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: oblik-*
+      - name: Реліз
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RESULT: ${{ needs.test-and-build.result }}
+        run: |
+          mkdir -p dist
+          find artifacts -type f \( -name '*.exe' -o -name '*.dmg' \) -exec cp {} dist/ \; 2>/dev/null || true
+          if [ -z "$(ls -A dist)" ]; then echo "Нічого не скомпільовано"; exit 0; fi
+          cp LICENSE.md dist/LICENSE.md
+          python3 tools/licenses.py > dist/THIRD_PARTY_LICENSES.txt
+          (cd dist && sha256sum * > ../SHA256SUMS.txt) && mv SHA256SUMS.txt dist/
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)
+          tag="v${version}-test.${GITHUB_RUN_NUMBER}"
+          if [ "$GITHUB_RUN_ATTEMPT" != "1" ]; then tag="${tag}.${GITHUB_RUN_ATTEMPT}"; fi
+          {
+            echo "Тестова збірка, не підписана. Не для ведення обліку без перевірки."
+            echo
+            echo "- Гілка: ${GITHUB_REF_NAME}"
+            echo "- Коміт: ${GITHUB_SHA}"
+            echo "- Перевірки та збірка: ${BUILD_RESULT} (${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})"
+            echo "- Windows: файл .exe; macOS: файл .dmg (Apple Silicon). Якщо файлу немає, ця система не зібралась."
+          } > notes.md
+          gh release create "$tag" dist/* --prerelease --target "$GITHUB_SHA" --title "oblik $tag" --notes-file notes.md
