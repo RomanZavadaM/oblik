@@ -12,7 +12,7 @@ Choose the language at the top right of the database list. The choice is remembe
 4. Compare the trial balance for several periods with 1C.
 
 ## Browsing
-The sections at the top group journals by function; “All data” shows every imported table. “Trial balance” → account → account card → document. In the card you can choose an analytics dimension.
+Click a column header to sort; type in the field below it to filter (Enter); numbers accept `>100` or `100..200`. The sections at the top group journals by function; “All data” shows every imported table. “Trial balance” → account → account card → document. In the card you can choose an analytics dimension.
 
 ## Entering documents
 In a journal press “+ New”. “Show entries” saves nothing; “Save and post” saves. Only documents entered in this program can be edited or deleted; imported documents of the supported types can be copied too.

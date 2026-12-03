@@ -273,4 +273,7 @@ const STRINGS = [
   ["Вкажіть назву бази.", "Enter a database name.", "Geben Sie einen Namen an.", "Indique el nombre de la base.", "Indiquez le nom de la base.", "데이터베이스 이름을 입력하세요.", "データベース名を入力してください。", "请输入数据库名称。"],
   ["База з такою назвою вже є у списку.", "A database with this name is already listed.", "Eine Datenbank mit diesem Namen steht schon in der Liste.", "Ya hay una base con ese nombre.", "Une base de ce nom figure déjà dans la liste.", "같은 이름의 데이터베이스가 이미 있습니다.", "同じ名前のデータベースがすでにあります。", "列表中已有同名数据库。"],
   ["Цей файл бази вже є у списку.", "This database file is already listed.", "Diese Datenbankdatei steht schon in der Liste.", "Este archivo de base ya está en la lista.", "Ce fichier de base figure déjà dans la liste.", "이 데이터베이스 파일은 이미 목록에 있습니다.", "このファイルはすでに一覧にあります。", "该数据库文件已在列表中。"]
+,
+  ["відбір", "filter", "Filter", "filtrar", "filtre", "필터", "絞込", "筛选"],
+  ["Числа: 100, >100, <=200, 100..200", "Numbers: 100, >100, <=200, 100..200", "Zahlen: 100, >100, <=200, 100..200", "Números: 100, >100, <=200, 100..200", "Nombres : 100, >100, <=200, 100..200", "숫자: 100, >100, <=200, 100..200", "数値：100、>100、<=200、100..200", "数字：100、>100、<=200、100..200"]
 ];

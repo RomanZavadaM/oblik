@@ -1,4 +1,5 @@
 //! Перегляд, відбір і групування будь-якого перенесеного довідника, документа чи регістру.
+use crate::input::parse_scaled;
 use crate::{date_ua, hex, key, presentation, scaled, shown, unkey, PAGE};
 use oblik_storage::rusqlite::{
     functions::FunctionFlags, params_from_iter, types::Value, types::ValueRef, Connection,
@@ -33,6 +34,8 @@ pub struct Page {
     pub groupable: Vec<GroupColumn>,
     /// Чи є колонка дати, тобто чи діє відбір за періодом.
     pub dated: bool,
+    /// Номери показаних колонок: за ними задаються відбір і сортування.
+    pub positions: Vec<i64>,
 }
 
 #[derive(Debug, Serialize, Default)]
@@ -57,6 +60,10 @@ pub struct Filter {
     pub group: Option<(i64, String)>,
     /// Лише колонки журналу документів замість усіх.
     pub journal: bool,
+    /// Відбір по окремих колонках: (колонка, введений текст).
+    pub columns: Vec<(i64, String)>,
+    /// Сортування: (колонка, за спаданням).
+    pub sort: Option<(i64, bool)>,
 }
 
 /// Реквізити, що показуються в журналі документів, у такому порядку.
@@ -125,6 +132,72 @@ fn add_search(c: &Connection) -> Result<()> {
         },
     )?;
     Ok(())
+}
+
+/// Порядок літер для сортування тексту (українська абетка; російські літери — поруч).
+const ALPHABET: &str = "абвгґдеёєжзиіїйклмнопрстуфхцчшщъыьэюя";
+
+fn letters(text: &str) -> impl Iterator<Item = u32> + '_ {
+    text.chars()
+        .flat_map(char::to_lowercase)
+        .map(|c| match ALPHABET.chars().position(|a| a == c) {
+            Some(at) => 'а' as u32 + at as u32,
+            None => c as u32,
+        })
+}
+
+fn add_order(c: &Connection) -> Result<()> {
+    c.create_collation("ua", |a, b| letters(a).cmp(letters(b)))?;
+    Ok(())
+}
+
+/// Умова для числової колонки: `100`, `>100`, `<=200`, `100..200`.
+fn number(col: &Column, text: &str, params: &mut Vec<Value>) -> Result<String> {
+    let mut bound = |test: &str, text: &str| -> Result<String> {
+        params.push(Value::Integer(parse_scaled(text, col.scale)?));
+        Ok(format!("{} {test} ?{}", col.sql, params.len()))
+    };
+    if let Some((low, high)) = text.split_once("..") {
+        return Ok(format!("{} AND {}", bound(">=", low)?, bound("<=", high)?));
+    }
+    for test in [">=", "<=", ">", "<", "="] {
+        if let Some(rest) = text.strip_prefix(test) {
+            return bound(test, rest);
+        }
+    }
+    bound("=", text)
+}
+
+/// Умова відбору по одній колонці: порівнюється те, що бачить користувач.
+fn column_condition(col: &Column, text: &str, params: &mut Vec<Value>) -> Result<String> {
+    if col.kind == "num" {
+        return number(col, text, params);
+    }
+    params.push(Value::Text(text.to_lowercase()));
+    let p = params.len();
+    let n = &col.sql;
+    let refs = format!("{n} IN (SELECT id FROM ref WHERE has(text, ?{p}))");
+    let yes_no = format!("has(CASE {n} WHEN 0 THEN 'ні' ELSE 'так' END, ?{p}) AND {n} IS NOT NULL");
+    Ok(match col.kind.as_str() {
+        "ref" => refs,
+        "bool" => yes_no,
+        "any" => format!("(has({n}, ?{p}) OR {refs})"),
+        // дата зберігається як рррр-мм-дд, а шукають дд.мм.рррр
+        "date" => format!(
+            "has(substr({n},9,2)||'.'||substr({n},6,2)||'.'||substr({n},1,4)||substr({n},11), ?{p})"
+        ),
+        _ => format!("has({n}, ?{p})"),
+    })
+}
+
+fn order_expression(col: &Column) -> String {
+    let n = &col.sql;
+    match col.kind.as_str() {
+        "ref" => format!("(SELECT text FROM ref WHERE id = {n}) COLLATE ua"),
+        "any" => format!("coalesce((SELECT text FROM ref WHERE id = {n}), {n}) COLLATE ua"),
+        "str" => format!("{n} COLLATE ua"),
+        _ => n.clone(),
+    }
 }
 
 struct Table {
@@ -201,13 +274,28 @@ impl Table {
         }
     }
 
+    fn column(&self, pos: i64) -> Result<&Column> {
+        self.columns
+            .iter()
+            .find(|c| c.pos == pos)
+            .ok_or_else(|| Error("Такої колонки немає.".into()))
+    }
+
     /// Умова відбору та її параметри.
     fn condition(&self, c: &Connection, filter: &Filter) -> Result<(String, Vec<Value>)> {
         let mut sql = String::from("1");
         let mut params = Vec::new();
         let needle = filter.search.trim().to_lowercase();
+        add_search(c)?;
+        for (pos, text) in &filter.columns {
+            let text = text.trim();
+            if !text.is_empty() {
+                let col = self.column(*pos)?;
+                let test = column_condition(col, text, &mut params)?;
+                sql.push_str(&format!(" AND ({test})"));
+            }
+        }
         if !needle.is_empty() {
-            add_search(c)?;
             params.push(Value::Text(needle));
             let p = params.len();
             let mut any = vec!["0".to_string()];
@@ -238,11 +326,7 @@ impl Table {
             }
         }
         if let Some((pos, group)) = &filter.group {
-            let col = self
-                .columns
-                .iter()
-                .find(|c| c.pos == *pos)
-                .ok_or_else(|| Error("Такої колонки немає.".into()))?;
+            let col = self.column(*pos)?;
             params.push(unkey(group)?);
             sql.push_str(&format!(
                 " AND {} IS ?{}",
@@ -302,9 +386,16 @@ pub fn table_rows(c: &Connection, table: i64, filter: &Filter, page: usize) -> R
     let mut list: Vec<&str> = columns.iter().map(|c| c.sql.as_str()).collect();
     list.push(t.document().map_or("NULL", |c| c.sql.as_str()));
     // документи й записи регістрів — спочатку найновіші
-    let order = t
-        .date()
-        .map_or("rowid".to_string(), |c| format!("{} DESC, rowid", c.sql));
+    let order = match filter.sort {
+        Some((pos, down)) => {
+            add_order(c)?;
+            let direction = if down { "DESC" } else { "ASC" };
+            format!("{} {direction}, rowid", order_expression(t.column(pos)?))
+        }
+        None => t
+            .date()
+            .map_or("rowid".to_string(), |c| format!("{} DESC, rowid", c.sql)),
+    };
     let mut q = c.prepare(&format!(
         "SELECT {} FROM t{} WHERE {condition} ORDER BY {order} LIMIT {PAGE} OFFSET {}",
         list.join(","),
@@ -329,6 +420,7 @@ pub fn table_rows(c: &Connection, table: i64, filter: &Filter, page: usize) -> R
         });
     }
     out.columns = columns.iter().map(|c| c.title.clone()).collect();
+    out.positions = columns.iter().map(|c| c.pos).collect();
     out.groupable = columns
         .iter()
         .filter(|c| c.kind != "num")

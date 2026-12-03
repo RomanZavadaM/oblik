@@ -12,7 +12,7 @@ Choisissez la langue en haut à droite de la liste des bases. Le choix est mémo
 4. Comparez la balance de plusieurs périodes avec 1C.
 
 ## Consultation
-Les sections en haut regroupent les journaux par fonction ; « Toutes les données » montre chaque table importée. « Balance » → compte → fiche de compte → document. La fiche permet de choisir un axe analytique.
+Un clic sur l’en-tête trie la colonne ; le champ en dessous filtre (Entrée) ; pour les nombres : `>100` ou `100..200`. Les sections en haut regroupent les journaux par fonction ; « Toutes les données » montre chaque table importée. « Balance » → compte → fiche de compte → document. La fiche permet de choisir un axe analytique.
 
 ## Saisir des documents
 Dans un journal, appuyez sur « + Nouveau ». « Afficher les écritures » n’enregistre rien ; « Enregistrer et comptabiliser » enregistre. Seuls les documents saisis dans ce programme sont modifiables ou supprimables ; tout document de ces types peut être copié.

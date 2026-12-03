@@ -80,6 +80,28 @@ fn any_table_can_be_read_and_searched() {
     assert_eq!(page.rows[0], ["Цукор", "1\u{a0}234,56"]);
     assert_eq!(table_rows(&c, 7, &search(""), 0).unwrap().total, 2);
     assert!(table_rows(&c, 8, &search(""), 0).is_err());
+
+    // відбір по колонці та сортування по будь-якій колонці
+    let by = |columns: &[(i64, &str)], sort| Filter {
+        columns: columns.iter().map(|(p, t)| (*p, t.to_string())).collect(),
+        sort,
+        ..Filter::default()
+    };
+    let all = table_rows(&c, 7, &by(&[], None), 0).unwrap();
+    let (name, price) = (all.positions[0], all.positions[1]);
+    let names = |filter: &Filter| -> Vec<String> {
+        let page = table_rows(&c, 7, filter, 0).unwrap();
+        page.rows.into_iter().map(|mut r| r.remove(0)).collect()
+    };
+    assert_eq!(names(&by(&[(name, "цу")], None)), ["Цукор"]);
+    assert_eq!(names(&by(&[(price, ">1000")], None)), ["Цукор"]);
+    assert_eq!(names(&by(&[(price, "1234,56")], None)), ["Цукор"]);
+    assert!(names(&by(&[(price, "0..1"), (name, "цу")], None)).is_empty());
+    assert!(table_rows(&c, 7, &by(&[(price, "абв")], None), 0).is_err());
+    let up = names(&by(&[], Some((name, false))));
+    let mut down = names(&by(&[], Some((name, true))));
+    down.reverse();
+    assert_eq!(up, down);
 }
 
 #[test]

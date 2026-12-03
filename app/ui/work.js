@@ -244,9 +244,9 @@ async function showAnalytics(kind) {
     },
   }));
   rows.push({ cells: [T("Разом"), ...data.total, ""], className: "total" });
-  $("analytics-table").replaceChildren(table(
+  $("analytics-table").replaceChildren(localTools(table(
     [title, T("Сальдо поч. Дт"), T("Сальдо поч. Кт"), T("Оборот Дт"), T("Оборот Кт"), T("Сальдо кін. Дт"), T("Сальдо кін. Кт"), T("Кількість кін.")],
-    rows, i => i > 0));
+    rows, i => i > 0)));
 }
 
 async function openDocument(id) {
@@ -293,7 +293,7 @@ function selectTable(t) {
   view.table = t.id;
   view.tableName = t.name;
   $("new-doc").hidden = t.kind !== "Документ" || !view.forms.some(f => f.name === t.name);
-  view.filter = { search: "", from: "", to: "", group: null, journal: false };
+  view.filter = { search: "", from: "", to: "", group: null, journal: false, columns: [], sort: null };
   view.filter.journal = t.kind === "Документ" && !$("all-fields").checked;
   view.by = "";
   view.document = t.kind === "Документ";
@@ -321,8 +321,105 @@ async function showRows(page) {
     cells,
     onclick: data.documents[i] ? () => openDocument(data.documents[i]) : undefined,
   }));
-  $("rows-table").replaceChildren(table(data.columns.map(TR), rows, () => false));
+  const shown = table(data.columns.map(TR), rows, () => false);
+  columnTools(shown, data.positions);
+  const { scrollLeft } = $("rows-table");
+  // таблиця перемальовується, а користувач уже міг перейти в інше поле відбору
+  const active = $("rows-table").contains(document.activeElement) ? document.activeElement : null;
+  const typed = active?.dataset.pos !== undefined ? { pos: active.dataset.pos, value: active.value } : null;
+  $("rows-table").replaceChildren(shown);
   $("rows-table").scrollTop = 0;
+  $("rows-table").scrollLeft = scrollLeft;
+  const field = typed && shown.querySelector(`input[data-pos="${typed.pos}"]`);
+  if (field) {
+    field.value = typed.value;
+    field.focus();
+  }
+}
+
+// заголовок сортує (за зростанням, за спаданням, як було); під ним — відбір по колонці
+function columnTools(shown, positions) {
+  const [head] = shown.tHead.rows;
+  const inputs = shown.tHead.insertRow();
+  const apply = changes => {
+    view.filter = { ...view.filter, ...changes };
+    showRows(0);
+  };
+  positions.forEach((pos, i) => {
+    const th = head.cells[i];
+    const [sorted, down] = view.filter.sort ?? [];
+    th.classList.add("link");
+    if (sorted === pos) th.textContent += down ? " ▼" : " ▲";
+    th.onclick = () => apply({ sort: sorted !== pos ? [pos, false] : down ? null : [pos, true] });
+    const field = el("input");
+    field.dataset.pos = pos;
+    field.value = view.filter.columns?.find(([p]) => p === pos)?.[1] ?? "";
+    field.placeholder = T("відбір");
+    field.title = T("Числа: 100, >100, <=200, 100..200");
+    field.setAttribute("aria-label", `${T("відбір")}: ${th.textContent}`);
+    field.onchange = () => {
+      const others = (view.filter.columns ?? []).filter(([p]) => p !== pos);
+      apply({ columns: field.value.trim() ? [...others, [pos, field.value]] : others });
+    };
+    field.onkeydown = e => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      field.onchange();
+    };
+    const cell = el("th");
+    cell.append(field);
+    inputs.append(cell);
+  });
+}
+
+// готовий (повністю завантажений) список сортується й відбирається на місці
+function localTools(shown) {
+  const [head] = shown.tHead.rows;
+  const body = shown.tBodies[0];
+  const all = [...body.rows];
+  const total = all.filter(r => r.classList.contains("total"));
+  const rows = all.filter(r => !r.classList.contains("total"));
+  const inputs = shown.tHead.insertRow();
+  const wanted = [];
+  let sort = null;
+  const value = (row, i) => row.cells[i].textContent;
+  const asNumber = text => Number(text.replace(/\s/g, "").replace(",", "."));
+  const compare = new Intl.Collator("uk", { numeric: true }).compare;
+  const apply = () => {
+    const found = rows.filter(r => wanted.every((w, i) => !w || value(r, i).toLocaleLowerCase("uk").includes(w)));
+    if (sort) {
+      const [i, direction] = sort;
+      found.sort((a, b) => {
+        const [x, y] = [asNumber(value(a, i)), asNumber(value(b, i))];
+        const order = Number.isNaN(x) || Number.isNaN(y) ? compare(value(a, i), value(b, i)) : x - y;
+        return order * direction;
+      });
+    } else {
+      found.sort((a, b) => rows.indexOf(a) - rows.indexOf(b));
+    }
+    body.replaceChildren(...found, ...total);
+  };
+  [...head.cells].forEach((th, i) => {
+    const title = th.textContent;
+    th.classList.add("link");
+    th.onclick = () => {
+      sort = sort?.[0] !== i ? [i, 1] : sort[1] === 1 ? [i, -1] : null;
+      [...head.cells].forEach(c => c.textContent = c.textContent.replace(/ [▲▼]$/, ""));
+      if (sort) th.textContent = `${title} ${sort[1] === 1 ? "▲" : "▼"}`;
+      apply();
+    };
+    const field = el("input");
+    field.placeholder = T("відбір");
+    field.setAttribute("aria-label", `${T("відбір")}: ${title}`);
+    field.oninput = () => {
+      wanted[i] = field.value.trim().toLocaleLowerCase("uk");
+      apply();
+    };
+    const cell = el("th");
+    cell.append(field);
+    inputs.append(cell);
+  });
+  return shown;
 }
 
 async function showGroups() {
@@ -341,7 +438,7 @@ async function showGroups() {
   }));
   const more = data.total > data.rows.length ? T(" (перші {})", data.rows.length) : "";
   $("rows-pager").replaceChildren(el("span", T("груп: {}{}", data.total.toLocaleString(lang), more)));
-  $("rows-table").replaceChildren(table(data.columns.map(TR), rows, i => i >= data.text_columns));
+  $("rows-table").replaceChildren(localTools(table(data.columns.map(TR), rows, i => i >= data.text_columns)));
   $("rows-table").scrollTop = 0;
 }
 
@@ -363,7 +460,7 @@ $("table-filter").oninput = renderTables;
 $("search-form").onsubmit = e => {
   e.preventDefault();
   if (view.table === null) return;
-  view.filter = { search: $("search").value, from: $("data-from").value, to: $("data-to").value, group: view.filter.group, journal: view.document && !$("all-fields").checked };
+  view.filter = { search: $("search").value, from: $("data-from").value, to: $("data-to").value, group: view.filter.group, journal: view.document && !$("all-fields").checked, columns: view.filter.columns ?? [], sort: view.filter.sort ?? null };
   view.by = $("group").value;
   if (view.by === "") showRows(0); else showGroups();
 };

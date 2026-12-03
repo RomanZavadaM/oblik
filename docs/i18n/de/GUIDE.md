@@ -12,7 +12,7 @@ Wählen Sie die Sprache oben rechts in der Datenbankliste. Die Wahl wird gespeic
 4. Die Saldenliste für mehrere Zeiträume mit 1C vergleichen.
 
 ## Ansicht
-Die Bereiche oben gruppieren Journale nach Funktionen; „Alle Daten“ zeigt jede importierte Tabelle. „Saldenliste“ → Konto → Kontenblatt → Beleg. Im Kontenblatt lässt sich eine Analytik wählen.
+Ein Klick auf die Spaltenüberschrift sortiert, das Feld darunter filtert (Enter); bei Zahlen auch `>100` oder `100..200`. Die Bereiche oben gruppieren Journale nach Funktionen; „Alle Daten“ zeigt jede importierte Tabelle. „Saldenliste“ → Konto → Kontenblatt → Beleg. Im Kontenblatt lässt sich eine Analytik wählen.
 
 ## Belege erfassen
 Im Journal „+ Neu“ drücken. „Buchungen anzeigen“ speichert nichts; „Speichern und buchen“ speichert. Ändern und löschen lassen sich nur in diesem Programm erfasste Belege; kopieren kann man auch importierte Belege dieser Arten.

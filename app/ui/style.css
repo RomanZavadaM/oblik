@@ -45,7 +45,10 @@ th, td { border: solid #8885; border-width: 0 1px 1px 0; padding: 3px 7px; text-
 td.short { white-space: nowrap; }
 #rows-table table { width: max-content; }
 #rows-table td, #rows-table th { min-width: 70px; }
-th { position: sticky; top: 0; background: Canvas; }
+th { background: Canvas; }
+thead { position: sticky; top: 0; z-index: 1; }
+th input { font: inherit; font-weight: 400; width: 100%; min-width: 0; box-sizing: border-box; }
+th.link { cursor: pointer; user-select: none; }
 td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 tr.link { cursor: pointer; }
 tr.link:hover { background: #2f6fed22; }
@@ -56,7 +59,7 @@ tr.off { opacity: .7; }
 tr.total { font-weight: 700; }
 section h2 { font-size: 1rem; margin: 12px 8px 4px; }
 table.fields { min-width: 0; }
-table.fields th { position: static; font-weight: 400; opacity: .75; }
+table.fields th { font-weight: 400; opacity: .75; }
 #data .bar input[type="date"] { width: 9.5em; }
 #data .bar select { max-width: 220px; }
 #form-body { padding: 8px; }
