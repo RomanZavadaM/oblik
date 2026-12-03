@@ -11,6 +11,9 @@ permissions:
 
 jobs:
   test-and-build:
+    env:
+      # номер тестової збірки: у заголовку вікна, назві теки й архіву
+      OBLIK_BUILD: test.${{ github.run_number }}
     strategy:
       fail-fast: false
       matrix:
@@ -39,16 +42,19 @@ jobs:
         shell: pwsh
         run: |
           $v = (Select-String -Path Cargo.toml -Pattern '^version = "(.*)"' | Select-Object -First 1).Matches.Groups[1].Value
-          New-Item -ItemType Directory -Force portable/Oblik, target/release/bundle/portable | Out-Null
-          Copy-Item target/release/oblik.exe portable/Oblik/
-          Set-Content portable/Oblik/oblik.portable "Portable: the base list (bases.json) is kept in this folder."
-          Compress-Archive portable/Oblik "target/release/bundle/portable/Oblik_${v}_x64-portable.zip"
+          $name = "Oblik-$v-$env:OBLIK_BUILD"
+          New-Item -ItemType Directory -Force "portable/$name", target/release/bundle/portable | Out-Null
+          Copy-Item target/release/oblik.exe "portable/$name/"
+          Set-Content "portable/$name/oblik.portable" "Portable: the base list (bases.json) is kept in this folder."
+          Compress-Archive "portable/$name" "target/release/bundle/portable/${name}_windows-x64-portable.zip"
       - name: Портативна версія (macOS)
         if: runner.os == 'macOS'
         run: |
           v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)
-          mkdir -p target/release/bundle/portable
-          ditto -c -k --keepParent target/release/bundle/macos/Oblik.app "target/release/bundle/portable/Oblik_${v}_aarch64-portable.zip"
+          name="Oblik-$v-$OBLIK_BUILD"
+          mkdir -p "portable/$name" target/release/bundle/portable
+          ditto target/release/bundle/macos/Oblik.app "portable/$name/Oblik.app"
+          ditto -c -k --keepParent "portable/$name" "target/release/bundle/portable/${name}_macos-arm64-portable.zip"
       # Передача в завдання release; постійне місце збірок — Releases
       - uses: actions/upload-artifact@v4
         with:

@@ -110,6 +110,14 @@ fn safe_file_name(name: &str) -> String {
         .collect()
 }
 
+fn version() -> String {
+    let number = env!("CARGO_PKG_VERSION");
+    match option_env!("OBLIK_BUILD") {
+        Some(build) => format!("{number}-{build}"),
+        None => number.to_string(),
+    }
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -129,7 +137,9 @@ fn main() {
             if let Some(dir) = portable {
                 window = window.data_directory(dir.join("webview"));
             }
-            window.build()?;
+            // номер версії в заголовку, щоб під час тестування було видно, яка збірка
+            let title = format!("{} — {}", app.config().app.windows[0].title, version());
+            window.title(title).build()?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
