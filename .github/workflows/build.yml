@@ -34,6 +34,21 @@ jobs:
       - name: Збірка програми
         working-directory: app
         run: cargo tauri build --ci
+      - name: Портативна версія (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path Cargo.toml -Pattern '^version = "(.*)"' | Select-Object -First 1).Matches.Groups[1].Value
+          New-Item -ItemType Directory -Force portable/Oblik, target/release/bundle/portable | Out-Null
+          Copy-Item target/release/oblik.exe portable/Oblik/
+          Set-Content portable/Oblik/oblik.portable "Portable: the base list (bases.json) is kept in this folder."
+          Compress-Archive portable/Oblik "target/release/bundle/portable/Oblik_${v}_x64-portable.zip"
+      - name: Портативна версія (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)
+          mkdir -p target/release/bundle/portable
+          ditto -c -k --keepParent target/release/bundle/macos/Oblik.app "target/release/bundle/portable/Oblik_${v}_aarch64-portable.zip"
       # Передача в завдання release; постійне місце збірок — Releases
       - uses: actions/upload-artifact@v4
         with:
@@ -41,6 +56,7 @@ jobs:
           path: |
             target/release/bundle/nsis/*.exe
             target/release/bundle/dmg/*.dmg
+            target/release/bundle/portable/*.zip
           if-no-files-found: error
           retention-days: 14
 
@@ -63,7 +79,7 @@ jobs:
           BUILD_RESULT: ${{ needs.test-and-build.result }}
         run: |
           mkdir -p dist
-          find artifacts -type f \( -name '*.exe' -o -name '*.dmg' \) -exec cp {} dist/ \; 2>/dev/null || true
+          find artifacts -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.zip' \) -exec cp {} dist/ \; 2>/dev/null || true
           if [ -z "$(ls -A dist)" ]; then echo "Нічого не скомпільовано"; exit 0; fi
           cp LICENSE.md dist/LICENSE.md
           python3 tools/licenses.py > dist/THIRD_PARTY_LICENSES.txt
@@ -77,6 +93,7 @@ jobs:
             echo "- Гілка: ${GITHUB_REF_NAME}"
             echo "- Коміт: ${GITHUB_SHA}"
             echo "- Перевірки та збірка: ${BUILD_RESULT} (${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})"
-            echo "- Windows: файл .exe; macOS: файл .dmg (Apple Silicon). Якщо файлу немає, ця система не зібралась."
+            echo "- Портативні (без встановлення): *-portable.zip. Установники: .exe (Windows), .dmg (macOS)."
+            echo "- macOS лише Apple Silicon. Якщо файлів системи немає, вона не зібралась."
           } > notes.md
           gh release create "$tag" dist/* --prerelease --target "$GITHUB_SHA" --title "oblik $tag" --notes-file notes.md

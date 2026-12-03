@@ -49,3 +49,13 @@ fn damaged_list_is_reported_not_overwritten() {
     assert!(Registry::load(&list).is_err());
     assert_eq!(std::fs::read_to_string(&list).unwrap(), "{зламано");
 }
+
+#[test]
+fn portable_mark_moves_registry_next_to_program() {
+    let program = tempfile::tempdir().unwrap();
+    let config = tempfile::tempdir().unwrap();
+    let file = || oblik_storage::registry_file(Some(program.path()), config.path());
+    assert_eq!(file(), config.path().join("bases.json"));
+    std::fs::write(program.path().join("oblik.portable"), "").unwrap();
+    assert_eq!(file(), program.path().join("bases.json"));
+}

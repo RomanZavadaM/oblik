@@ -3,7 +3,7 @@ mod base;
 mod registry;
 
 pub use base::{backup, create, verify};
-pub use registry::{Entry, Registry};
+pub use registry::{registry_file, Entry, Registry};
 
 #[derive(Debug)]
 pub struct Error(pub String);

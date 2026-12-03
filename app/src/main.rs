@@ -114,7 +114,9 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
-            let file = app.path().app_config_dir()?.join("bases.json");
+            let program = std::env::current_exe()?;
+            let file =
+                oblik_storage::registry_file(program.parent(), &app.path().app_config_dir()?);
             app.manage(Bases(Mutex::new(Registry::load(file))));
             Ok(())
         })
