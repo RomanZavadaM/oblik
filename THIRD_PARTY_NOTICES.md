@@ -8,6 +8,7 @@ Third-party components remain governed by their own licenses; the oblik license 
 |---|---|---|
 | Tauri (`tauri`, `tauri-build`, `tauri-plugin-dialog`) | Apache-2.0 OR MIT | windows and dialogs |
 | `rusqlite` (with bundled SQLite) | MIT; SQLite is public domain | database files |
+| `flate2` | MIT OR Apache-2.0 | reading compressed import files |
 | `serde`, `serde_json` | MIT OR Apache-2.0 | data serialization |
 | `tempfile` (tests only) | MIT OR Apache-2.0 | tests |
 

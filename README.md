@@ -8,7 +8,7 @@
 | `app` | вікна (Tauri); без бухгалтерської логіки |
 | `crates/core` | ядро обліку (ще порожнє) |
 | `crates/storage` | файли баз і їх список |
-| `crates/import-1c` | імпорт з 1С (ще порожнє) |
+| `crates/import-1c` | імпорт з 1С (поки лише читання потоку `.dt`) |
 
 ## Збірка
 `cargo test --workspace`, програма: `cd app && cargo tauri build` (потрібен `tauri-cli` 2).
