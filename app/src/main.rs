@@ -132,7 +132,8 @@ fn safe_file_name(name: &str) -> String {
 
 fn version() -> String {
     let number = env!("CARGO_PKG_VERSION");
-    match option_env!("OBLIK_BUILD") {
+    // у стабільному випуску номера тестової збірки немає
+    match option_env!("OBLIK_BUILD").filter(|build| !build.is_empty()) {
         Some(build) => format!("{number}-{build}"),
         None => number.to_string(),
     }

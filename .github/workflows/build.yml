@@ -3,6 +3,8 @@ name: build
 on:
   push:
     branches: ['**']
+    # тег вигляду v1.2.3 — стабільний випуск (лише за рішенням власника)
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
   pull_request:
   workflow_dispatch:
 
@@ -12,8 +14,8 @@ permissions:
 jobs:
   test-and-build:
     env:
-      # номер тестової збірки: у заголовку вікна, назві теки й архіву
-      OBLIK_BUILD: test.${{ github.run_number }}
+      # номер тестової збірки (у стабільній порожній): заголовок вікна, назва теки й архіву
+      OBLIK_BUILD: ${{ github.ref_type != 'tag' && format('test.{0}', github.run_number) || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -45,7 +47,8 @@ jobs:
         shell: pwsh
         run: |
           $v = (Select-String -Path Cargo.toml -Pattern '^version = "(.*)"' | Select-Object -First 1).Matches.Groups[1].Value
-          $name = "Oblik-$v-$env:OBLIK_BUILD"
+          $name = "Oblik-$v"
+          if ($env:OBLIK_BUILD) { $name += "-$env:OBLIK_BUILD" }
           New-Item -ItemType Directory -Force "portable/$name", target/release/bundle/portable | Out-Null
           Copy-Item target/release/oblik.exe "portable/$name/"
           Set-Content "portable/$name/oblik.portable" "Portable: the base list (bases.json) is kept in this folder."
@@ -54,7 +57,7 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)
-          name="Oblik-$v-$OBLIK_BUILD"
+          name="Oblik-$v${OBLIK_BUILD:+-$OBLIK_BUILD}"
           mkdir -p "portable/$name" target/release/bundle/portable
           ditto target/release/bundle/macos/Oblik.app "portable/$name/Oblik.app"
           ditto -c -k --keepParent "portable/$name" "target/release/bundle/portable/${name}_macos-arm64-portable.zip"
@@ -94,6 +97,14 @@ jobs:
           python3 tools/licenses.py > dist/THIRD_PARTY_LICENSES.txt
           (cd dist && sha256sum * > ../SHA256SUMS.txt) && mv SHA256SUMS.txt dist/
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            # стабільний випуск — лише коли всі перевірки й обидві збірки успішні
+            [ "$BUILD_RESULT" = "success" ] || { echo "Збірка не пройшла"; exit 1; }
+            [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "Тег не відповідає версії $version"; exit 1; }
+            gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --latest \
+              --title "Oblik $version" --notes-file "docs/releases/$GITHUB_REF_NAME.md"
+            exit 0
+          fi
           tag="v${version}-test.${GITHUB_RUN_NUMBER}"
           if [ "$GITHUB_RUN_ATTEMPT" != "1" ]; then tag="${tag}.${GITHUB_RUN_ATTEMPT}"; fi
           {
