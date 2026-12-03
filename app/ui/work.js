@@ -7,7 +7,7 @@ const view = { base: null, session: 0 };
 function reset(name) {
   Object.assign(view, {
     base: name, session: view.session + 1, current: "balance", history: [],
-    tables: [], table: null, filter: {}, by: "", account: null, kinds: [], only: null,
+    sections: [], menu: [], menuKey: null, table: null, filter: {}, by: "", account: null, kinds: [], only: null,
   });
 }
 
@@ -37,8 +37,14 @@ async function load(command, args) {
 function show(section) {
   view.current = section;
   for (const id of SECTIONS) $(id).hidden = id !== section;
-  $("tab-balance").classList.toggle("active", section === "balance");
-  $("tab-data").classList.toggle("active", section === "data");
+  mark();
+}
+
+// підсвічується розділ, з якого починався перегляд
+function mark() {
+  const root = view.history[0] ?? view.current;
+  const key = root === "data" ? view.menuKey : root === "balance" ? "balance" : null;
+  for (const b of $("tabs").children) b.classList.toggle("active", b.dataset.key === key);
 }
 
 // перехід углиб із можливістю повернутися
@@ -52,16 +58,66 @@ function tab(section) {
   show(section);
 }
 
+function renderTabs() {
+  const button = (key, title, onclick) => {
+    const b = el("button", title, "tab");
+    b.type = "button";
+    b.dataset.key = key;
+    b.onclick = onclick;
+    return b;
+  };
+  $("tabs").replaceChildren(
+    ...view.sections.map((s, i) => button(`s${i}`, s.title, () => openMenu(`s${i}`, s.groups))),
+    button("balance", "Відомість", () => tab("balance")),
+    button("all", "Усі дані", openAll),
+  );
+  mark();
+}
+
+// усі таблиці за видами: нічого не приховано
+async function openAll() {
+  const all = await load("tables", {});
+  if (!all) return;
+  const groups = [];
+  for (const t of all) {
+    if (groups.at(-1)?.title !== t.kind) groups.push({ title: t.kind, tables: [] });
+    groups.at(-1).tables.push(t);
+  }
+  openMenu("all", groups);
+}
+
+function openMenu(key, groups) {
+  const same = view.menuKey === key;
+  view.menu = groups;
+  view.menuKey = key;
+  tab("data");
+  if (same) return renderTables();
+  $("table-filter").value = "";
+  // у розділі відразу відкривається перший журнал
+  if (key !== "all" && groups[0]) return selectTable(groups[0].tables[0]);
+  view.table = null;
+  view.filter = {};
+  $("table-title").textContent = "Виберіть зліва";
+  $("rows-table").replaceChildren();
+  $("rows-pager").replaceChildren();
+  $("group").replaceChildren();
+  $("dates").hidden = $("group-off").hidden = $("all-fields-label").hidden = true;
+  renderTables();
+}
+
 async function openWork(name) {
   reset(name);
   $("title").textContent = name;
-  for (const id of ["balance-table", "card-table", "analytics-table", "document-body", "rows-table", "tables", "rows-pager", "group"]) $(id).replaceChildren();
-  $("table-title").textContent = "Виберіть таблицю зліва";
+  for (const id of ["balance-table", "card-table", "analytics-table", "document-body", "rows-table", "tables", "rows-pager", "group", "tabs"]) $(id).replaceChildren();
+  $("table-title").textContent = "Виберіть зліва";
   $("search").value = $("table-filter").value = $("data-from").value = $("data-to").value = "";
-  $("dates").hidden = $("group-off").hidden = true;
+  $("dates").hidden = $("group-off").hidden = $("all-fields-label").hidden = true;
+  $("all-fields").checked = false;
   $("launcher").hidden = true;
   $("work").hidden = false;
   show("balance");
+  view.sections = await load("sections", {}) ?? [];
+  renderTabs();
   const period = await load("data_period", {});
   if (!period) {
     $("balance-table").replaceChildren(el("p", "У базі немає проводок. Завантажте дані з 1С у списку баз.", "hint"));
@@ -196,25 +252,30 @@ async function openDocument(id) {
 function renderTables() {
   const needle = $("table-filter").value.toLocaleLowerCase("uk");
   const items = [];
-  let kind = null;
-  for (const t of view.tables) {
-    if (!`${t.kind} ${t.title}`.toLocaleLowerCase("uk").includes(needle)) continue;
-    if (t.kind !== kind) { kind = t.kind; items.push(el("li", kind, "group")); }
-    const li = el("li", `${t.title} (${t.rows.toLocaleString("uk")})`);
-    li.setAttribute("aria-selected", t.id === view.table);
-    li.onclick = () => selectTable(t);
-    items.push(li);
+  for (const group of view.menu) {
+    const found = group.tables.filter(t => `${group.title} ${t.title}`.toLocaleLowerCase("uk").includes(needle));
+    if (!found.length) continue;
+    items.push(el("li", group.title, "group"));
+    for (const t of found) {
+      const li = el("li", `${t.title} (${t.rows.toLocaleString("uk")})`);
+      li.setAttribute("aria-selected", t.id === view.table);
+      li.onclick = () => selectTable(t);
+      items.push(li);
+    }
   }
   $("tables").replaceChildren(...items);
 }
 
 function selectTable(t) {
   view.table = t.id;
-  view.filter = { search: "", from: "", to: "", group: null };
+  view.filter = { search: "", from: "", to: "", group: null, journal: false };
+  view.filter.journal = t.kind === "Документ" && !$("all-fields").checked;
   view.by = "";
+  view.document = t.kind === "Документ";
   $("search").value = $("data-from").value = $("data-to").value = "";
   $("group").replaceChildren();
   $("dates").hidden = $("group-off").hidden = true;
+  $("all-fields-label").hidden = !view.document;
   $("table-title").textContent = `${t.kind}: ${t.title}`;
   $("rows-table").replaceChildren();
   $("rows-pager").replaceChildren();
@@ -273,23 +334,19 @@ $("kinds").onchange = () => {
   enter("analytics");
   showAnalytics(kind);
 };
-$("tab-balance").onclick = () => tab("balance");
-$("tab-data").onclick = async () => {
-  tab("data");
-  if (!view.tables.length) {
-    view.tables = await load("tables", {}) ?? [];
-    renderTables();
-  }
-};
 $("table-filter").oninput = renderTables;
 $("search-form").onsubmit = e => {
   e.preventDefault();
   if (view.table === null) return;
-  view.filter = { search: $("search").value, from: $("data-from").value, to: $("data-to").value, group: view.filter.group };
+  view.filter = { search: $("search").value, from: $("data-from").value, to: $("data-to").value, group: view.filter.group, journal: view.document && !$("all-fields").checked };
   view.by = $("group").value;
   if (view.by === "") showRows(0); else showGroups();
 };
 $("group").onchange = () => $("search-form").requestSubmit();
+$("all-fields").onchange = () => {
+  $("group").replaceChildren();
+  $("search-form").requestSubmit();
+};
 $("group-off").onclick = () => {
   view.filter = { ...view.filter, group: null };
   $("group-off").hidden = true;

@@ -6,8 +6,10 @@ use oblik_storage::rusqlite::{
 use oblik_storage::{Error, Result};
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 pub struct TableInfo {
+    /// Внутрішня назва, наприклад `ОперацияБух`.
+    pub name: String,
     pub id: i64,
     pub kind: String,
     pub title: String,
@@ -53,10 +55,36 @@ pub struct Filter {
     pub to: String,
     /// Лише рядки однієї групи: (колонка, ключ).
     pub group: Option<(i64, String)>,
+    /// Лише колонки журналу документів замість усіх.
+    pub journal: bool,
 }
 
+/// Реквізити, що показуються в журналі документів, у такому порядку.
+const JOURNAL: [&str; 20] = [
+    "Date_Time",
+    "Number",
+    "ВидОперации",
+    "Контрагент",
+    "ФизЛицо",
+    "Сотрудник",
+    "ДоговорКонтрагента",
+    "Склад",
+    "СкладОтправитель",
+    "СкладПолучатель",
+    "СчетОрганизации",
+    "СчетКасса",
+    "СуммаДокумента",
+    "СуммаОперации",
+    "Posted",
+    "Выдать",
+    "ПринятоОт",
+    "НазначениеПлатежа",
+    "Содержание",
+    "Комментарий",
+];
+
 pub fn tables(c: &Connection) -> Result<Vec<TableInfo>> {
-    let mut q = c.prepare("SELECT id, kind, title, rows FROM src_table")?;
+    let mut q = c.prepare("SELECT id, kind, title, rows, name FROM src_table")?;
     let mut out: Vec<TableInfo> = q
         .query_map([], |r| {
             Ok(TableInfo {
@@ -64,6 +92,7 @@ pub fn tables(c: &Connection) -> Result<Vec<TableInfo>> {
                 kind: r.get(1)?,
                 title: r.get(2)?,
                 rows: r.get(3)?,
+                name: r.get(4)?,
             })
         })?
         .collect::<std::result::Result<_, _>>()?;
@@ -78,6 +107,7 @@ struct Column {
     kind: String,
     scale: u32,
     field: String,
+    name: String,
 }
 
 /// Пошук без урахування регістру, зокрема для кирилиці.
@@ -110,7 +140,7 @@ fn load(c: &Connection, id: i64) -> Result<Table> {
         })
         .map_err(|_| Error("Такої таблиці немає.".into()))?;
     let mut q = c.prepare(
-        "SELECT pos, title, kind, scale, field FROM src_column WHERE table_id = ?1 ORDER BY pos",
+        "SELECT pos, title, kind, scale, field, name FROM src_column WHERE table_id = ?1 ORDER BY pos",
     )?;
     let columns = q
         .query_map([id], |r| {
@@ -121,6 +151,7 @@ fn load(c: &Connection, id: i64) -> Result<Table> {
                 kind: r.get(2)?,
                 scale: r.get(3)?,
                 field: r.get(4)?,
+                name: r.get(5)?,
             })
         })?
         .collect::<std::result::Result<_, _>>()?;
@@ -248,7 +279,17 @@ fn cell(c: &Connection, col: &Column, value: ValueRef) -> Result<String> {
 
 pub fn table_rows(c: &Connection, table: i64, filter: &Filter, page: usize) -> Result<Page> {
     let t = load(c, table)?;
-    let columns: Vec<&Column> = t.visible().collect();
+    let mut columns: Vec<&Column> = t.visible().collect();
+    if filter.journal {
+        let brief: Vec<&Column> = JOURNAL
+            .iter()
+            .filter_map(|n| columns.iter().find(|c| c.name == *n).copied())
+            .collect();
+        // таблиця без жодного з цих реквізитів показується повністю
+        if !brief.is_empty() {
+            columns = brief;
+        }
+    }
     if columns.is_empty() {
         return Ok(Page::default());
     }

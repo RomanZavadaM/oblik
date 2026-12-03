@@ -24,6 +24,8 @@ body.busy, body.loading { cursor: progress; }
 #work header, .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 0; }
 #work header h1 { flex: 1; }
 .tab.active { font-weight: 600; border-bottom: 3px solid #2f6fed; }
+#tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+#tabs .tab { padding: 5px 9px; }
 .error { color: #d33; margin: 0; }
 .error:empty { display: none; }
 .hint { opacity: .65; font-size: .85rem; }

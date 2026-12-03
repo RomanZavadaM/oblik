@@ -191,3 +191,31 @@ fn any_register_can_be_grouped() {
     assert_eq!((page.total, page.documents[0].as_deref()), (1, Some("cc")));
     assert!(table_groups(&c, 3, 9, &all).is_err());
 }
+
+#[test]
+fn sections_group_tables_by_function() {
+    let (_dir, c) = base();
+    with_document(&c);
+    c.execute_batch(
+        "UPDATE src_table SET name = 'ОперацияБух' WHERE id = 1;
+         INSERT INTO src_table VALUES (4,'Document9','Невідомий','Невідомий','Документ',1),
+             (5,'Reference1','Контрагенты','Контрагенти','Довідник',1),
+             (6,'Reference2','УдалитьСтаре','Старе','Довідник',1);",
+    )
+    .unwrap();
+    let all = sections(&c).unwrap();
+    let titles: Vec<&str> = all.iter().map(|s| s.title.as_str()).collect();
+    assert_eq!(
+        titles,
+        [
+            "Купівлі",
+            "Продажі",
+            "Операції",
+            "Інші документи",
+            "Довідники"
+        ]
+    );
+    assert_eq!(all[2].groups[0].tables[0].id, 1);
+    assert_eq!(all[3].groups[0].tables[0].id, 4);
+    assert_eq!(all[4].groups[0].tables.len(), 1);
+}

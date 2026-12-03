@@ -1,6 +1,8 @@
 //! Команди для даних бази: імпорт з 1С і перегляд.
 use crate::{err, safe_file_name, with, Bases, R};
-use oblik_core::{Analytics, Balance, Card, Document, Filter, Groups, Kind, Only, Page, TableInfo};
+use oblik_core::{
+    Analytics, AppSection, Balance, Card, Document, Filter, Groups, Kind, Only, Page, TableInfo,
+};
 use oblik_storage::rusqlite::Connection;
 use serde::Serialize;
 use std::path::PathBuf;
@@ -167,4 +169,9 @@ pub async fn groups(
         oblik_core::table_groups(c, table, by, &filter)
     })
     .await
+}
+
+#[tauri::command]
+pub async fn sections(s: State<'_, Bases>, name: String) -> R<Vec<AppSection>> {
+    query(s, name, oblik_core::sections).await
 }

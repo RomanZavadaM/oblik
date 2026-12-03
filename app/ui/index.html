@@ -26,9 +26,8 @@
   <header>
     <button id="close">← До списку баз</button>
     <h1 id="title"></h1>
-    <button id="tab-balance" class="tab">Оборотна відомість</button>
-    <button id="tab-data" class="tab">Дані з 1С</button>
   </header>
+  <div id="tabs" role="tablist"></div>
   <p id="error" class="error" role="alert"></p>
 
   <section id="balance">
@@ -70,18 +69,19 @@
 
   <section id="data" hidden>
     <aside>
-      <input id="table-filter" placeholder="Знайти таблицю" aria-label="Знайти таблицю">
+      <input id="table-filter" placeholder="Знайти в списку" aria-label="Знайти в списку">
       <ul id="tables"></ul>
     </aside>
     <div class="content">
       <form class="bar" id="search-form">
-        <strong id="table-title">Виберіть таблицю зліва</strong>
+        <strong id="table-title">Виберіть зліва</strong>
         <input id="search" placeholder="Пошук у рядках" aria-label="Пошук у рядках">
         <span id="dates">
           <label>з <input type="date" id="data-from"></label>
           <label>по <input type="date" id="data-to"></label>
         </span>
         <label>Групувати: <select id="group"></select></label>
+        <label id="all-fields-label"><input type="checkbox" id="all-fields"> усі реквізити</label>
         <button>Показати</button>
         <button type="button" id="group-off" hidden></button>
         <span class="pager" id="rows-pager"></span>

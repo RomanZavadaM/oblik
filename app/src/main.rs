@@ -160,6 +160,7 @@ fn main() {
             data::analytics,
             data::document,
             data::tables,
+            data::sections,
             data::rows,
             data::groups
         ])
