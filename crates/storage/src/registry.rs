@@ -6,13 +6,9 @@ use std::path::{Path, PathBuf};
 /// Файл-позначка портативної версії поряд із програмою.
 const PORTABLE_MARK: &str = "oblik.portable";
 
-/// Де лежить список баз: у портативній версії поряд із програмою,
-/// інакше в теці налаштувань користувача.
-pub fn registry_file(program_dir: Option<&Path>, config_dir: &Path) -> PathBuf {
-    program_dir
-        .filter(|dir| dir.join(PORTABLE_MARK).is_file())
-        .unwrap_or(config_dir)
-        .join("bases.json")
+/// Тека портативної версії: тека програми, якщо в ній є файл-позначка.
+pub fn portable_dir(program_dir: Option<&Path>) -> Option<&Path> {
+    program_dir.filter(|dir| dir.join(PORTABLE_MARK).is_file())
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

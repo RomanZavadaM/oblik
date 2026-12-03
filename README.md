@@ -14,7 +14,7 @@
 `cargo test --workspace`, програма: `cd app && cargo tauri build` (потрібен `tauri-cli` 2).
 GitHub Actions перевіряє й збирає під Windows і macOS; кожна збірка публікується в Releases як тестова (pre-release). Вони не підписані.
 
-Для проби без встановлення: `*-portable.zip`. Під Windows розпакуйте й запустіть `Oblik\oblik.exe` (потрібен WebView2, є у Windows 11); список баз лежить поряд із програмою. Під macOS це просто `Oblik.app` у zip, список баз у звичайній теці налаштувань.
+Для проби без встановлення: `*-portable.zip`. Під Windows розпакуйте й запустіть `Oblik\oblik.exe` (потрібен WebView2, є у Windows 11); список баз і службові дані вікна (`webview`) лежать поряд із програмою, тож для видалення досить прибрати теку. Тека має бути доступна для запису. Під macOS це просто `Oblik.app` у zip, список баз у звичайній теці налаштувань.
 
 Ліцензія: пропрієтарна, [LICENSE.md](LICENSE.md). Copyright © 2026 Roman Zavada.
 

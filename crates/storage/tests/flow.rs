@@ -51,11 +51,10 @@ fn damaged_list_is_reported_not_overwritten() {
 }
 
 #[test]
-fn portable_mark_moves_registry_next_to_program() {
+fn portable_only_with_mark_next_to_program() {
     let program = tempfile::tempdir().unwrap();
-    let config = tempfile::tempdir().unwrap();
-    let file = || oblik_storage::registry_file(Some(program.path()), config.path());
-    assert_eq!(file(), config.path().join("bases.json"));
+    let dir = Some(program.path());
+    assert_eq!(oblik_storage::portable_dir(dir), None);
     std::fs::write(program.path().join("oblik.portable"), "").unwrap();
-    assert_eq!(file(), program.path().join("bases.json"));
+    assert_eq!(oblik_storage::portable_dir(dir), dir);
 }

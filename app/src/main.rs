@@ -4,7 +4,7 @@
 use oblik_storage::{Entry, Registry};
 use std::path::PathBuf;
 use std::sync::Mutex;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Manager, State, WebviewWindowBuilder};
 use tauri_plugin_dialog::DialogExt;
 
 /// Список баз або причина, чому його не вдалося прочитати (тоді вікно її покаже).
@@ -115,9 +115,21 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let program = std::env::current_exe()?;
-            let file =
-                oblik_storage::registry_file(program.parent(), &app.path().app_config_dir()?);
-            app.manage(Bases(Mutex::new(Registry::load(file))));
+            // портативна версія тримає все своє поряд із програмою
+            let portable = oblik_storage::portable_dir(program.parent());
+            let settings = match portable {
+                Some(dir) => dir.to_path_buf(),
+                None => app.path().app_config_dir()?,
+            };
+            app.manage(Bases(Mutex::new(Registry::load(
+                settings.join("bases.json"),
+            ))));
+            let mut window =
+                WebviewWindowBuilder::from_config(app.handle(), &app.config().app.windows[0])?;
+            if let Some(dir) = portable {
+                window = window.data_directory(dir.join("webview"));
+            }
+            window.build()?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
