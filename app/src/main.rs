@@ -32,14 +32,20 @@ fn list(s: State<Bases>) -> R<Vec<Entry>> {
 
 // Команди з діалогами асинхронні, щоб не блокувати головний потік.
 #[tauri::command]
-async fn create_base(app: AppHandle, s: State<'_, Bases>, name: String) -> R<bool> {
+async fn create_base(
+    app: AppHandle,
+    s: State<'_, Bases>,
+    name: String,
+    title: String,
+    filter: String,
+) -> R<bool> {
     let name = with(&s, |r| r.check_name(&name))?;
     let Some(file) = app
         .dialog()
         .file()
-        .set_title("Де зберегти нову базу")
+        .set_title(title)
         .set_file_name(format!("{}.oblik", safe_file_name(&name)))
-        .add_filter("База обліку", &["oblik"])
+        .add_filter(filter, &["oblik"])
         .blocking_save_file()
     else {
         return Ok(false);
@@ -51,13 +57,19 @@ async fn create_base(app: AppHandle, s: State<'_, Bases>, name: String) -> R<boo
 }
 
 #[tauri::command]
-async fn add_existing(app: AppHandle, s: State<'_, Bases>, name: String) -> R<bool> {
+async fn add_existing(
+    app: AppHandle,
+    s: State<'_, Bases>,
+    name: String,
+    title: String,
+    filter: String,
+) -> R<bool> {
     let name = with(&s, |r| r.check_name(&name))?;
     let Some(file) = app
         .dialog()
         .file()
-        .set_title("Виберіть файл бази")
-        .add_filter("База обліку", &["oblik"])
+        .set_title(title)
+        .add_filter(filter, &["oblik"])
         .blocking_pick_file()
     else {
         return Ok(false);
@@ -85,13 +97,19 @@ fn open_base(s: State<Bases>, name: String) -> R<()> {
 }
 
 #[tauri::command]
-async fn backup_base(app: AppHandle, s: State<'_, Bases>, name: String) -> R<bool> {
+async fn backup_base(
+    app: AppHandle,
+    s: State<'_, Bases>,
+    name: String,
+    title: String,
+    file: String,
+) -> R<bool> {
     let source = with(&s, |r| Ok(r.get(&name)?.path.clone()))?;
     let Some(file) = app
         .dialog()
         .file()
-        .set_title("Куди зберегти копію")
-        .set_file_name(format!("{} копія.oblik", safe_file_name(&name)))
+        .set_title(title)
+        .set_file_name(format!("{}.oblik", safe_file_name(&file)))
         .blocking_save_file()
     else {
         return Ok(false);
@@ -118,6 +136,14 @@ fn version() -> String {
         Some(build) => format!("{number}-{build}"),
         None => number.to_string(),
     }
+}
+
+/// Заголовок вікна вибраною мовою; номер збірки лишається видимим.
+#[tauri::command]
+fn set_title(window: tauri::WebviewWindow, title: String) -> R<()> {
+    window
+        .set_title(&format!("{title} — {}", version()))
+        .map_err(err)
 }
 
 fn main() {
@@ -151,6 +177,7 @@ fn main() {
             rename_base,
             remove_base,
             open_base,
+            set_title,
             backup_base,
             data::import_base,
             data::data_period,

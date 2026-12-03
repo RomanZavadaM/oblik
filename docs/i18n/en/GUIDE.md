@@ -1,0 +1,24 @@
+# User guide
+
+🇺🇦 [Українська](../../GUIDE.md) · 🇬🇧 [English](../en/GUIDE.md) · 🇩🇪 [Deutsch](../de/GUIDE.md) · 🇪🇸 [Español](../es/GUIDE.md) · 🇫🇷 [Français](../fr/GUIDE.md) · 🇰🇷 [한국어](../ko/GUIDE.md) · 🇯🇵 [日本語](../ja/GUIDE.md) · 🇨🇳 [简体中文](../zh-CN/GUIDE.md)
+
+## Language
+Choose the language at the top right of the database list. The choice is remembered. Only what the program displays is translated: account, document and field names from the 1C configuration and catalog data stay as they are in the database.
+
+## Importing from 1C
+1. Close 1C and make a copy of the `1Cv8.1CD` file (or a `.dt` export from the Designer).
+2. “Import from 1C…”, enter the company name, choose the copy and where to save the new database (`.oblik`).
+3. Wait for the message with the number of tables, rows and entries.
+4. Compare the trial balance for several periods with 1C.
+
+## Browsing
+The sections at the top group journals by function; “All data” shows every imported table. “Trial balance” → account → account card → document. In the card you can choose an analytics dimension.
+
+## Entering documents
+In a journal press “+ New”. “Show entries” saves nothing; “Save and post” saves. Only documents entered in this program can be edited or deleted; imported documents of the supported types can be copied too.
+
+## Closed period
+The button at the top right sets the date through which (inclusive) changes are forbidden. An empty field removes the lock.
+
+## Backups
+“Backup…” in the database list saves a separate database file. “Remove from list” does not delete the file.

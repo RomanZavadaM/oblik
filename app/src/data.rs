@@ -26,13 +26,21 @@ pub struct Imported {
 }
 
 #[tauri::command]
-pub async fn import_base(app: AppHandle, s: State<'_, Bases>, name: String) -> R<Option<Imported>> {
+pub async fn import_base(
+    app: AppHandle,
+    s: State<'_, Bases>,
+    name: String,
+    source_title: String,
+    source_filter: String,
+    target_title: String,
+    filter: String,
+) -> R<Option<Imported>> {
     let name = with(&s, |r| r.check_name(&name))?;
     let Some(source) = app
         .dialog()
         .file()
-        .set_title("Дані 1С: вивантаження .dt або файл бази 1Cv8.1CD")
-        .add_filter("Дані 1С", &["dt", "1cd", "1CD"])
+        .set_title(source_title)
+        .add_filter(source_filter, &["dt", "1cd", "1CD"])
         .blocking_pick_file()
     else {
         return Ok(None);
@@ -41,9 +49,9 @@ pub async fn import_base(app: AppHandle, s: State<'_, Bases>, name: String) -> R
     let Some(target) = app
         .dialog()
         .file()
-        .set_title("Де зберегти нову базу")
+        .set_title(target_title)
         .set_file_name(format!("{}.oblik", safe_file_name(&name)))
-        .add_filter("База обліку", &["oblik"])
+        .add_filter(filter, &["oblik"])
         .blocking_save_file()
     else {
         return Ok(None);

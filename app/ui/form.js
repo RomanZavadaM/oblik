@@ -18,7 +18,7 @@ function pickValue(label, kind, owner) {
         li.onclick = () => { chosen = v; dialog.close(); };
         return li;
       }));
-      if (!found.length) list.append(el("li", "Нічого не знайдено", "empty"));
+      if (!found.length) list.append(el("li", T("Нічого не знайдено"), "empty"));
     };
     search.oninput = find;
     search.onkeydown = e => { if (e.key === "Enter") e.preventDefault(); };
@@ -57,7 +57,7 @@ function sideFields(side, title, auto) {
   const box = el("div", undefined, "side");
   const accounts = entering.data.accounts;
   const chosen = select(
-    [["", "— рахунок —"], ...accounts.map(a => [a.id, `${a.code} ${a.title}`])],
+    [["", T("— рахунок —")], ...accounts.map(a => [a.id, `${a.code} ${a.title}`])],
     side.account,
     id => { side.account = id; side.dims = []; side.quantity = ""; renderForm(); });
   box.append(field(title, chosen));
@@ -66,7 +66,7 @@ function sideFields(side, title, auto) {
   for (const kind of account.dims) {
     let dim = side.dims.find(d => d.kind === kind.id);
     if (!dim) side.dims.push(dim = { kind: kind.id, value: "", title: "" });
-    const b = el("button", dim.title || (auto && kind.auto ? "визначиться саме" : "—"), "value");
+    const b = el("button", dim.title || (auto && kind.auto ? T("визначиться саме") : "—"), "value");
     b.type = "button";
     b.onclick = async () => {
       // договори обмежуються вибраним контрагентом
@@ -81,7 +81,7 @@ function sideFields(side, title, auto) {
     };
     box.append(field(kind.title, b));
   }
-  if (account.quantitative) box.append(field("Кількість", input(side.quantity, v => side.quantity = v)));
+  if (account.quantitative) box.append(field(T("Кількість"), input(side.quantity, v => side.quantity = v)));
   return box;
 }
 
@@ -92,44 +92,44 @@ function renderForm() {
   const scroll = $("form-body").scrollTop;
   const head = el("div", undefined, "form-head");
   head.append(
-    field("Дата", input(doc.date, v => doc.date = v, "date")),
-    field("Номер", Object.assign(input(doc.number, v => doc.number = v), { placeholder: "наступний" })));
+    field(T("Дата"), input(doc.date, v => doc.date = v, "date")),
+    field(T("Номер"), Object.assign(input(doc.number, v => doc.number = v), { placeholder: T("наступний") })));
   if (data.operations.length) {
-    head.append(field("Вид операції", select(
+    head.append(field(T("Вид операції"), select(
       [["", "—"], ...data.operations.map(o => [o.value, o.title])],
       doc.operation,
       operation => changeOperation(operation))));
   }
-  head.append(field("Коментар", input(doc.comment, v => doc.comment = v)));
+  head.append(field(T("Коментар"), input(doc.comment, v => doc.comment = v)));
   const body = [head];
 
   const cash = money === "dt" ? "dt" : "ct", other = money === "dt" ? "ct" : "dt";
   if (money !== "no") {
-    body.push(el("h2", money === "dt" ? "Куди надійшли гроші" : "Звідки списані гроші"));
+    body.push(el("h2", money === "dt" ? T("Куди надійшли гроші") : T("Звідки списані гроші")));
     // грошова сторона одна на весь документ
-    body.push(sideFields(doc.lines[0][cash], "Рахунок", false));
+    body.push(sideFields(doc.lines[0][cash], T("Рахунок"), false));
   }
-  body.push(el("h2", "Рядки"));
+  body.push(el("h2", T("Рядки")));
   doc.lines.forEach((line, i) => {
     const row = el("fieldset");
-    row.append(el("legend", `Рядок ${i + 1}`));
+    row.append(el("legend", T("Рядок {}", i + 1)));
     if (money === "no") {
-      row.append(sideFields(line.dt, "Дебет", false), sideFields(line.ct, "Кредит", false));
+      row.append(sideFields(line.dt, T("Дебет"), false), sideFields(line.ct, T("Кредит"), false));
     } else {
-      row.append(sideFields(line[other], "Рахунок розрахунків", true));
+      row.append(sideFields(line[other], T("Рахунок розрахунків"), true));
     }
     const tail = el("div", undefined, "side");
     tail.append(
-      field("Сума", input(line.amount, v => line.amount = v)),
-      field("Зміст", input(line.note, v => line.note = v)));
+      field(T("Сума"), input(line.amount, v => line.amount = v)),
+      field(T("Зміст"), input(line.note, v => line.note = v)));
     if (money !== "no" && data.articles.length) {
-      tail.append(field("У книгу доходів", select(
-        [["", "не записувати"], ...data.articles.map(a => [`b${a.value}`, a.title])],
+      tail.append(field(T("У книгу доходів"), select(
+        [["", T("не записувати")], ...data.articles.map(a => [`b${a.value}`, a.title])],
         line.income,
         v => line.income = v)));
     }
     if (doc.lines.length > 1) {
-      const remove = el("button", "Прибрати рядок");
+      const remove = el("button", T("Прибрати рядок"));
       remove.type = "button";
       remove.onclick = () => {
         const kept = doc.lines[0][cash];
@@ -142,7 +142,7 @@ function renderForm() {
     row.append(tail);
     body.push(row);
   });
-  const add = el("button", "+ Рядок");
+  const add = el("button", T("+ Рядок"));
   add.type = "button";
   add.onclick = () => {
     const last = structuredClone(doc.lines.at(-1));
@@ -174,7 +174,7 @@ function choose(label, holder, key, catalog, owner = () => "", cleared = []) {
   return field(label, b);
 }
 
-function account(label, holder, key, empty = "— рахунок —", filter = () => true) {
+function account(label, holder, key, empty = T("— рахунок —"), filter = () => true) {
   return field(label, select(
     [["", empty], ...entering.data.accounts.filter(a => filter(a) || a.id === holder[key]).map(a => [a.id, `${a.code} ${a.title}`])],
     holder[key],
@@ -191,49 +191,49 @@ function renderGoods() {
   const scroll = $("form-body").scrollTop;
   const head = el("div", undefined, "form-head");
   head.append(
-    field("Дата", input(doc.date, v => doc.date = v, "date")),
-    field("Номер", Object.assign(input(doc.number, v => doc.number = v), { placeholder: "наступний" })));
+    field(T("Дата"), input(doc.date, v => doc.date = v, "date")),
+    field(T("Номер"), Object.assign(input(doc.number, v => doc.number = v), { placeholder: T("наступний") })));
   if (data.operations.length) {
-    head.append(field("Вид операції", select(
+    head.append(field(T("Вид операції"), select(
       [["", "—"], ...data.operations.map(o => [o.value, o.title])],
       doc.operation,
       v => doc.operation = v)));
   }
-  head.append(field("Коментар", input(doc.comment, v => doc.comment = v)));
+  head.append(field(T("Коментар"), input(doc.comment, v => doc.comment = v)));
   const body = [head];
 
   const who = el("div", undefined, "form-head");
   if (trade) {
     who.append(
-      choose("Контрагент", goods, "counterparty", "Контрагенты", undefined, ["contract"]),
-      choose("Договір", goods, "contract", "ДоговорыКонтрагентов", () => goods.counterparty),
-      account("Рахунок розрахунків", goods, "settlement"));
+      choose(T("Контрагент"), goods, "counterparty", "Контрагенты", undefined, ["contract"]),
+      choose(T("Договір"), goods, "contract", "ДоговорыКонтрагентов", () => goods.counterparty),
+      account(T("Рахунок розрахунків"), goods, "settlement"));
   }
   if (scheme === "transfer") {
-    who.append(choose("Зі складу", goods, "warehouse", "Склады"), choose("На склад", goods, "warehouse_to", "Склады"));
+    who.append(choose(T("Зі складу"), goods, "warehouse", "Склады"), choose(T("На склад"), goods, "warehouse_to", "Склады"));
   } else if (scheme !== "sale") {
-    who.append(choose("Склад", goods, "warehouse", "Склады"));
+    who.append(choose(T("Склад"), goods, "warehouse", "Склады"));
   }
   body.push(who);
   if (scheme === "writeoff") {
-    body.push(el("h2", "Куди списати"), sideFields(goods.expense, "Рахунок витрат", false));
+    body.push(el("h2", T("Куди списати")), sideFields(goods.expense, T("Рахунок витрат"), false));
   }
 
-  body.push(el("h2", "Рядки"));
+  body.push(el("h2", T("Рядки")));
   goods.rows.forEach((row, i) => {
     const box = el("fieldset");
-    box.append(el("legend", `Рядок ${i + 1}${scheme === "purchase" ? (row.service ? " — послуга" : " — товар") : ""}`));
+    box.append(el("legend", T("Рядок {}", i + 1) + (scheme === "purchase" ? ` — ${row.service ? T("послуга") : T("товар")}` : "")));
     const main = el("div", undefined, "side");
     // з новим товаром податкове призначення визначається наново
-    main.append(choose(row.service ? "Послуга" : "Номенклатура", row, "item", "Номенклатура", undefined, ["tax"]));
-    if (!row.service) main.append(account("Рахунок обліку", row, "account", "— рахунок —", stockAccount));
-    if (scheme === "transfer") main.append(account("Рахунок в отримувача", row, "account_to", "той самий", stockAccount));
-    main.append(field("Кількість", input(row.quantity, v => row.quantity = v)));
-    if (trade) main.append(field("Сума", input(row.amount, v => row.amount = v)));
+    main.append(choose(row.service ? T("Послуга") : T("Номенклатура"), row, "item", "Номенклатура", undefined, ["tax"]));
+    if (!row.service) main.append(account(T("Рахунок обліку"), row, "account", T("— рахунок —"), stockAccount));
+    if (scheme === "transfer") main.append(account(T("Рахунок в отримувача"), row, "account_to", T("той самий"), stockAccount));
+    main.append(field(T("Кількість"), input(row.quantity, v => row.quantity = v)));
+    if (trade) main.append(field(T("Сума"), input(row.amount, v => row.amount = v)));
     box.append(main);
-    if (row.service) box.append(sideFields(row.side, scheme === "sale" ? "Рахунок доходу" : "Рахунок витрат", false));
+    if (row.service) box.append(sideFields(row.side, scheme === "sale" ? T("Рахунок доходу") : T("Рахунок витрат"), false));
     if (goods.rows.length > 1) {
-      const remove = el("button", "Прибрати рядок");
+      const remove = el("button", T("Прибрати рядок"));
       remove.type = "button";
       remove.onclick = () => { goods.rows.splice(i, 1); renderForm(); };
       box.append(remove);
@@ -253,8 +253,8 @@ function renderGoods() {
     };
     return b;
   };
-  if (scheme === "purchase") body.push(adding("+ Товар", false), adding("+ Послуга", true));
-  else body.push(adding("+ Рядок", scheme === "sale"));
+  if (scheme === "purchase") body.push(adding(T("+ Товар"), false), adding(T("+ Послуга"), true));
+  else body.push(adding(T("+ Рядок"), scheme === "sale"));
   body.push(el("div", undefined, "preview"));
   $("form-body").replaceChildren(...body);
   $("form-body").scrollTop = scroll;
@@ -300,20 +300,20 @@ async function changeOperation(operation) {
 
 async function newDocument() {
   const doc = await load("blank", { form: view.tableName, operation: "" });
-  if (doc) await openForm(view.tableName, doc, "новий");
+  if (doc) await openForm(view.tableName, doc, T("новий"));
 }
 
 $("new-doc").onclick = newDocument;
 $("doc-copy").onclick = async () => {
   const doc = await load("draft", { id: view.doc.id });
-  if (doc) await openForm(view.doc.form, doc, "копія");
+  if (doc) await openForm(view.doc.form, doc, T("копія"));
 };
 $("doc-edit").onclick = async () => {
   const doc = await load("own", { id: view.doc.id });
-  if (doc) await openForm(view.doc.form, doc, "зміна");
+  if (doc) await openForm(view.doc.form, doc, T("зміна"));
 };
 $("doc-delete").onclick = async () => {
-  if (!await ask(`Вилучити «${$("document-title").textContent}» разом із проводками?`)) return;
+  if (!await ask(T("Вилучити «{}» разом із проводками?", $("document-title").textContent))) return;
   const done = await load("delete_document", { id: view.doc.id });
   if (done === undefined || $("error").textContent) return;
   show(view.history.pop() ?? "data");
@@ -326,7 +326,7 @@ $("form-preview").onclick = async () => {
   const rows = await load("preview", { input: collected() });
   if (!rows) return;
   const box = $("form-body").querySelector(".preview");
-  box.replaceChildren(el("h2", "Проводки"), entryTable(rows, false));
+  box.replaceChildren(el("h2", T("Проводки")), entryTable(rows, false));
   box.scrollIntoView();
 };
 $("form-save").onclick = async () => {

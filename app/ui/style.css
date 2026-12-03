@@ -69,3 +69,4 @@ fieldset { border: 1px solid #8886; margin: 0 0 8px; }
 #pick-list { height: 300px; width: 460px; max-width: 80vw; }
 #pick-list li { padding: 4px 8px; cursor: pointer; }
 #pick-list li:hover { background: #2f6fed22; }
+.top { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }

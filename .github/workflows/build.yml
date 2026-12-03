@@ -29,6 +29,9 @@ jobs:
         run: cargo fmt --all --check
       - name: Зауваження компілятора
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Переклади
+        if: runner.os == 'macOS'
+        run: python3 tools/i18n_check.py
       - name: Тести
         run: cargo test --workspace --locked
       - uses: taiki-e/install-action@v2

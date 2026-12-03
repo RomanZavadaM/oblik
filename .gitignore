@@ -10,3 +10,4 @@ target/
 *.key
 *.pem
 app/gen/
+__pycache__/

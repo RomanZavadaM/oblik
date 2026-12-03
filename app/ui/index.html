@@ -7,7 +7,10 @@
 </head>
 <body>
 <main id="launcher">
-  <h1>Інформаційні бази</h1>
+  <div class="top">
+    <h1>Інформаційні бази</h1>
+    <select id="language" aria-label="Мова"></select>
+  </div>
   <ul id="list" role="listbox" tabindex="0" aria-label="Список баз"></ul>
   <nav>
     <button id="open" class="primary">Відкрити</button>
@@ -131,6 +134,8 @@
     </div>
   </form>
 </dialog>
+<script src="strings.js"></script>
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 <script src="work.js"></script>
 <script src="form.js"></script>

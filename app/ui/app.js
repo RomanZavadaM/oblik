@@ -20,7 +20,7 @@ function render() {
   if (!bases.length) {
     const li = document.createElement("li");
     li.className = "empty";
-    li.textContent = "Список порожній. Створіть базу або додайте наявну.";
+    li.textContent = T("Список порожній. Створіть базу або додайте наявну.");
     $("list").append(li);
   }
   const current = bases.find(b => b.name === selected);
@@ -52,31 +52,37 @@ function action(id, run) {
     busy = true;
     say("");
     try { await run(); await refresh(); }
-    catch (e) { say(String(e), true); }
+    catch (e) { say(TR(String(e)), true); }
     finally { busy = false; }
   };
 }
 
-async function withNewName(command) {
-  const name = await ask("Назва бази", "");
+async function withNewName(command, title) {
+  const name = await ask(T("Назва бази"), "");
   if (typeof name !== "string") return;
-  if (await invoke(command, { name })) selected = name.trim();
+  if (await invoke(command, { name, title, filter: T("База обліку") })) selected = name.trim();
 }
 
-action("create", () => withNewName("create_base"));
-action("add", () => withNewName("add_existing"));
+action("create", () => withNewName("create_base", T("Де зберегти нову базу")));
+action("add", () => withNewName("add_existing", T("Виберіть файл бази")));
 action("import", async () => {
-  const name = await ask("Назва нової бази (підприємство)", "");
+  const name = await ask(T("Назва нової бази (підприємство)"), "");
   if (typeof name !== "string") return;
   const stop = await window.__TAURI__.event.listen("import", ({ payload: p }) => {
-    const of = p.total ? ` — таблиця ${p.done} з ${p.total}` : "";
-    say(`${p.stage}${of}, рядків ${p.rows.toLocaleString("uk")}`);
+    const of = p.total ? T(" — таблиця {} з {}", p.done, p.total) : "";
+    say(T("{}{}, рядків {}", TR(p.stage), of, p.rows.toLocaleString(lang)));
   });
   document.body.classList.add("busy");
   try {
-    say("Виберіть файл вивантаження…");
-    const done = await invoke("import_base", { name });
-    say(done ? `Завантажено: таблиць ${done.tables}, рядків ${done.rows.toLocaleString("uk")}, проводок ${done.entries.toLocaleString("uk")}.` : "");
+    say(T("Виберіть файл вивантаження…"));
+    const done = await invoke("import_base", {
+      name,
+      sourceTitle: T("Дані 1С: вивантаження .dt або файл бази 1Cv8.1CD"),
+      sourceFilter: T("Дані 1С"),
+      targetTitle: T("Де зберегти нову базу"),
+      filter: T("База обліку"),
+    });
+    say(done ? T("Завантажено: таблиць {}, рядків {}, проводок {}.", done.tables, done.rows.toLocaleString(lang), done.entries.toLocaleString(lang)) : "");
     if (done) selected = name.trim();
   } finally {
     stop();
@@ -84,17 +90,18 @@ action("import", async () => {
   }
 });
 action("rename", async () => {
-  const name = await ask("Нова назва", selected);
+  const name = await ask(T("Нова назва"), selected);
   if (typeof name !== "string") return;
   await invoke("rename_base", { old: selected, new: name });
   selected = name.trim();
 });
 action("remove", async () => {
-  if (await ask(`Прибрати «${selected}» зі списку? Файл бази залишиться на диску.`))
+  if (await ask(T("Прибрати «{}» зі списку? Файл бази залишиться на диску.", selected)))
     await invoke("remove_base", { name: selected });
 });
 action("backup", async () => {
-  if (await invoke("backup_base", { name: selected })) say("Копію збережено.");
+  const args = { name: selected, title: T("Куди зберегти копію"), file: T("{} копія", selected) };
+  if (await invoke("backup_base", args)) say(T("Копію збережено."));
 });
 action("open", async () => {
   await invoke("open_base", { name: selected });
@@ -108,4 +115,19 @@ $("list").onkeydown = e => {
   if (e.key === "Enter" && selected) $("open").click();
 };
 
-refresh().catch(e => say(String(e), true));
+$("language").append(...LANGS.map(([code, own]) => new Option(own, code)));
+$("language").value = lang;
+$("language").onchange = () => {
+  setLanguage($("language").value);
+  showLanguage();
+  say("");
+  render();
+};
+
+function showLanguage() {
+  translatePage();
+  invoke("set_title", { title: T("Запуск обліку") }).catch(() => {});
+}
+
+showLanguage();
+refresh().catch(e => say(TR(String(e)), true));

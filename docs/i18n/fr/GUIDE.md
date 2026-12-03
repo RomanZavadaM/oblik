@@ -1,0 +1,24 @@
+# Guide d’utilisation
+
+🇺🇦 [Українська](../../GUIDE.md) · 🇬🇧 [English](../en/GUIDE.md) · 🇩🇪 [Deutsch](../de/GUIDE.md) · 🇪🇸 [Español](../es/GUIDE.md) · 🇫🇷 [Français](../fr/GUIDE.md) · 🇰🇷 [한국어](../ko/GUIDE.md) · 🇯🇵 [日本語](../ja/GUIDE.md) · 🇨🇳 [简体中文](../zh-CN/GUIDE.md)
+
+## Langue
+Choisissez la langue en haut à droite de la liste des bases. Le choix est mémorisé. Seul l’affichage du programme est traduit : les noms de comptes, documents et champs issus de la configuration 1C et les données des référentiels restent tels que dans la base.
+
+## Importer depuis 1C
+1. Fermez 1C et copiez le fichier `1Cv8.1CD` (ou faites un export `.dt` depuis le Configurateur).
+2. « Importer depuis 1C… », saisissez le nom de l’entreprise, choisissez la copie et l’emplacement de la nouvelle base (`.oblik`).
+3. Attendez le message indiquant le nombre de tables, de lignes et d’écritures.
+4. Comparez la balance de plusieurs périodes avec 1C.
+
+## Consultation
+Les sections en haut regroupent les journaux par fonction ; « Toutes les données » montre chaque table importée. « Balance » → compte → fiche de compte → document. La fiche permet de choisir un axe analytique.
+
+## Saisir des documents
+Dans un journal, appuyez sur « + Nouveau ». « Afficher les écritures » n’enregistre rien ; « Enregistrer et comptabiliser » enregistre. Seuls les documents saisis dans ce programme sont modifiables ou supprimables ; tout document de ces types peut être copié.
+
+## Période clôturée
+Le bouton en haut à droite fixe la date jusqu’à laquelle (incluse) les modifications sont interdites. Un champ vide lève le verrou.
+
+## Sauvegardes
+« Sauvegarde… » dans la liste des bases enregistre un fichier distinct. « Retirer de la liste » ne supprime pas le fichier.

@@ -1,0 +1,24 @@
+# Benutzerhandbuch
+
+🇺🇦 [Українська](../../GUIDE.md) · 🇬🇧 [English](../en/GUIDE.md) · 🇩🇪 [Deutsch](../de/GUIDE.md) · 🇪🇸 [Español](../es/GUIDE.md) · 🇫🇷 [Français](../fr/GUIDE.md) · 🇰🇷 [한국어](../ko/GUIDE.md) · 🇯🇵 [日本語](../ja/GUIDE.md) · 🇨🇳 [简体中文](../zh-CN/GUIDE.md)
+
+## Sprache
+Wählen Sie die Sprache oben rechts in der Datenbankliste. Die Wahl wird gespeichert. Übersetzt wird nur die Anzeige des Programms: Namen von Konten, Belegen und Feldern aus der 1C-Konfiguration sowie Stammdaten bleiben wie in der Datenbank.
+
+## Import aus 1C
+1. 1C schließen und die Datei `1Cv8.1CD` kopieren (oder im Konfigurator eine `.dt` exportieren).
+2. „Aus 1C importieren…“, Unternehmensnamen eingeben, die Kopie und den Speicherort der neuen Datenbank (`.oblik`) wählen.
+3. Auf die Meldung mit der Anzahl der Tabellen, Zeilen und Buchungen warten.
+4. Die Saldenliste für mehrere Zeiträume mit 1C vergleichen.
+
+## Ansicht
+Die Bereiche oben gruppieren Journale nach Funktionen; „Alle Daten“ zeigt jede importierte Tabelle. „Saldenliste“ → Konto → Kontenblatt → Beleg. Im Kontenblatt lässt sich eine Analytik wählen.
+
+## Belege erfassen
+Im Journal „+ Neu“ drücken. „Buchungen anzeigen“ speichert nichts; „Speichern und buchen“ speichert. Ändern und löschen lassen sich nur in diesem Programm erfasste Belege; kopieren kann man auch importierte Belege dieser Arten.
+
+## Gesperrter Zeitraum
+Die Schaltfläche oben rechts legt das Datum fest, bis zu dem (einschließlich) Änderungen gesperrt sind. Ein leeres Feld hebt die Sperre auf.
+
+## Sicherungen
+„Sicherung…“ in der Datenbankliste speichert eine eigene Datenbankdatei. „Aus Liste entfernen“ löscht die Datei nicht.
