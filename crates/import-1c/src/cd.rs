@@ -384,8 +384,10 @@ fn date(d: &[u8]) -> Option<String> {
 
 fn utf16(data: &[u8]) -> String {
     let units: Vec<u16> = data
-        .chunks_exact(2)
-        .map(|p| u16::from_le_bytes([p[0], p[1]]))
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|p| u16::from_le_bytes(*p))
         .collect();
     String::from_utf16_lossy(&units)
 }
