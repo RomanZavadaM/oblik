@@ -3,10 +3,13 @@ name: build
 on:
   push:
     branches: ['**']
-    # тег вигляду v1.2.3 — стабільний випуск (лише за рішенням власника)
-    tags: ['v[0-9]+.[0-9]+.[0-9]+']
   pull_request:
   workflow_dispatch:
+    inputs:
+      stable:
+        description: 'Стабільний випуск (лише з main, за рішенням власника)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -15,7 +18,7 @@ jobs:
   test-and-build:
     env:
       # номер тестової збірки (у стабільній порожній): заголовок вікна, назва теки й архіву
-      OBLIK_BUILD: ${{ github.ref_type != 'tag' && format('test.{0}', github.run_number) || '' }}
+      OBLIK_BUILD: ${{ inputs.stable != true && format('test.{0}', github.run_number) || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -89,6 +92,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           BUILD_RESULT: ${{ needs.test-and-build.result }}
+          STABLE: ${{ inputs.stable }}
         run: |
           mkdir -p dist
           find artifacts -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.zip' \) -exec cp {} dist/ \; 2>/dev/null || true
@@ -97,12 +101,12 @@ jobs:
           python3 tools/licenses.py > dist/THIRD_PARTY_LICENSES.txt
           (cd dist && sha256sum * > ../SHA256SUMS.txt) && mv SHA256SUMS.txt dist/
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)
-          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
-            # стабільний випуск — лише коли всі перевірки й обидві збірки успішні
+          if [ "$STABLE" = "true" ]; then
+            # лише з main і лише коли всі перевірки та обидві збірки успішні
+            [ "$GITHUB_REF_NAME" = "main" ] || { echo "Стабільний випуск лише з main"; exit 1; }
             [ "$BUILD_RESULT" = "success" ] || { echo "Збірка не пройшла"; exit 1; }
-            [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "Тег не відповідає версії $version"; exit 1; }
-            gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --latest \
-              --title "Oblik $version" --notes-file "docs/releases/$GITHUB_REF_NAME.md"
+            gh release create "v$version" dist/* --latest --target "$GITHUB_SHA" \
+              --title "Oblik $version" --notes-file "docs/releases/v$version.md"
             exit 0
           fi
           tag="v${version}-test.${GITHUB_RUN_NUMBER}"
