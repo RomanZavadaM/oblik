@@ -14,6 +14,9 @@ Choose the language at the top right of the database list. The choice is remembe
 ## Browsing
 Click a column header to sort; type in the field below it to filter (Enter); numbers accept `>100` or `100..200`. The sections at the top group journals by function; “All data” shows every imported table. “Trial balance” → account → account card → document. In the card you can choose an analytics dimension.
 
+## Links
+Every value with a dotted underline opens the card of its object. “Where used” at the bottom of a card lists all catalogs, documents, registers and entries with that object; you can go on from there. “Back” retraces the chain.
+
 ## Entering documents
 In a journal press “+ New”. “Show entries” saves nothing; “Save and post” saves. Only documents entered in this program can be edited or deleted; imported documents of the supported types can be copied too.
 

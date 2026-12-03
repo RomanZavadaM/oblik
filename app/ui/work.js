@@ -42,14 +42,26 @@ function show(section) {
 
 // підсвічується розділ, з якого починався перегляд
 function mark() {
-  const root = view.history[0] ?? view.current;
+  const first = view.history[0] ?? view.current;
+  const root = typeof first === "object" ? "document" : first;
   const key = root === "data" ? view.menuKey : root === "balance" ? "balance" : null;
   for (const b of $("tabs").children) b.classList.toggle("active", b.dataset.key === key);
 }
 
+// де ми зараз: розділ, а для картки об'єкта — ще й чия вона
+const here = () => view.current === "document" ? { id: view.doc.id } : view.current;
+
+function goBack(otherwise) {
+  const previous = view.history.pop() ?? otherwise;
+  if (typeof previous === "object") return openDocument(previous.id, true);
+  // з відібраних проводок повертаємось до повної картки
+  if (view.current === "card" && previous === "analytics") view.only = null;
+  show(previous);
+}
+
 // перехід углиб із можливістю повернутися
 function enter(section) {
-  view.history.push(view.current);
+  view.history.push(here());
   show(section);
 }
 
@@ -152,16 +164,38 @@ async function openWork(name) {
 
 const dateUa = d => d.split("-").reverse().join(".");
 
+// значення з посиланням відкриває картку свого об'єкта; кожна частина — свою
+function linked(text, link) {
+  if (Array.isArray(link)) {
+    const all = document.createDocumentFragment();
+    link.forEach((part, i) => all.append(...(i ? ["; "] : []), linked(part.text, part.id)));
+    return all;
+  }
+  if (!link) return document.createTextNode(text ?? "");
+  const a = el("a", text);
+  a.href = "#";
+  a.onclick = e => {
+    e.preventDefault();
+    e.stopPropagation();
+    openDocument(link);
+  };
+  return a;
+}
+
 function table(headers, rows, numeric, short = () => false) {
   const t = el("table");
   const head = t.createTHead().insertRow();
   headers.forEach(h => head.append(el("th", h)));
   const body = t.createTBody();
-  for (const { cells, onclick, className } of rows) {
+  for (const { cells, onclick, className, links } of rows) {
     const tr = body.insertRow();
     if (className) tr.className = className;
     if (onclick) { tr.onclick = onclick; tr.classList.add("link"); }
-    cells.forEach((c, i) => tr.append(el("td", c, numeric(i) ? "num" : short(i) ? "short" : "")));
+    cells.forEach((c, i) => {
+      const td = el("td", undefined, numeric(i) ? "num" : short(i) ? "short" : "");
+      td.append(linked(c, links?.[i]));
+      tr.append(td);
+    });
   }
   return t;
 }
@@ -213,6 +247,8 @@ function entryTable(entries, withDocument) {
   const rows = entries.map(r => ({
     cells: [r.period, r.document, r.debit_account, r.debit_analytics, r.debit_quantity,
       r.credit_account, r.credit_analytics, r.credit_quantity, r.amount, r.note],
+    links: [null, r.id, r.debit_account_link, r.debit_links, null,
+      r.credit_account_link, r.credit_links, null, null, null],
     onclick: withDocument && r.id ? () => openDocument(r.id) : undefined,
   }));
   return table(headers, rows, i => i === 4 || i === 7 || i === 8, i => i === 0 || i === 2 || i === 5);
@@ -237,6 +273,7 @@ async function showAnalytics(kind) {
   if (!data) return;
   const rows = data.rows.map(r => ({
     cells: [r.title === "(не заповнено)" ? T("(не заповнено)") : r.title, ...r.cells, r.quantity],
+    links: [r.link],
     onclick: () => {
       view.only = { kind, value: r.key, title: `${title}: ${r.title}` };
       enter("card");
@@ -249,27 +286,103 @@ async function showAnalytics(kind) {
     rows, i => i > 0)));
 }
 
-async function openDocument(id) {
+// Картка будь-якого об'єкта: довідника, документа, рахунку.
+async function openDocument(id, back = false) {
   const doc = await load("document", { id });
   if (!doc) return;
+  if (!back && !(view.current === "document" && view.doc.id === id)) view.history.push(here());
   view.doc = { id, form: doc.form };
   $("doc-copy").hidden = !doc.form;
   $("doc-edit").hidden = $("doc-delete").hidden = !doc.own;
-  $("document-title").textContent = doc.title;
+  $("document-title").textContent = doc.kind === "Документ" ? doc.title
+    : doc.account ? `${TR("Рахунок")} ${doc.title}`
+    : `${TR(doc.kind)} «${doc.table}»: ${doc.title}`;
   const fields = el("table", undefined, "fields");
-  for (const [name, value] of doc.fields) {
+  for (const { name, value, link } of doc.fields) {
     const tr = fields.insertRow();
-    tr.append(el("th", TR(name)), el("td", value));
+    const td = el("td");
+    td.append(linked(value, link));
+    tr.append(el("th", TR(name)), td);
   }
   const body = [el("h2", T("Реквізити")), fields];
-  const section = s => body.push(el("h2", TR(s.title)), table(s.columns.map(TR), s.rows.map(cells => ({ cells })), () => false));
+  if (doc.account) {
+    const open = el("button", T("Картка рахунку"));
+    open.type = "button";
+    open.onclick = () => accountCard(id, doc.title);
+    body.push(open);
+  }
+  const section = s => body.push(el("h2", TR(s.title)),
+    table(s.columns.map(TR), s.rows.map((cells, i) => ({ cells, links: s.links[i] })), () => false));
   doc.parts.forEach(section);
-  body.push(el("h2", T("Проводки")), doc.entries.length ? entryTable(doc.entries, false) : el("p", T("Документ не робить проводок."), "hint"));
+  if (doc.kind === "Документ") {
+    body.push(el("h2", T("Проводки")), doc.entries.length ? entryTable(doc.entries, false) : el("p", T("Документ не робить проводок."), "hint"));
+  }
   if (doc.movements.length) body.push(el("h2", T("Рухи регістрів"), "group"));
   doc.movements.forEach(section);
+  const usage = el("div", undefined, "usages");
+  usage.append(el("h2", T("Де використано")), el("p", T("Пошук…"), "hint"));
+  body.push(usage);
   $("document-body").replaceChildren(...body);
-  if (view.current !== "document") enter("document");
+  show("document");
   $("document-body").scrollTop = 0;
+  showUsages(id, usage);
+}
+
+async function accountCard(id, title) {
+  const code = title.split(" ")[0];
+  if (!$("from").value) return;
+  await openCard({ id, code, title: title.slice(code.length + 1) });
+}
+
+// усі місця, де згадано об'єкт; кожне розгортається тут же, а з нього — далі
+async function showUsages(id, box) {
+  const found = await load("usages", { id });
+  if (!found || view.doc?.id !== id || !box.isConnected) return;
+  const title = el("h2", T("Де використано"));
+  const places = found.places.map(p => place(
+    `${TR(p.kind)} «${p.title}» — ${TR(p.column)}`, p.count,
+    async page => {
+      const data = await load("usage_rows", { id, table: p.table, pos: p.pos, page });
+      if (!data) return null;
+      const rows = data.rows.map((cells, i) => ({
+        cells,
+        links: data.links[i],
+        onclick: data.documents[i] ? () => openDocument(data.documents[i]) : undefined,
+      }));
+      return localTools(table(data.columns.map(TR), rows, () => false));
+    }));
+  if (found.entries) {
+    places.push(place(T("Проводки з цим об'єктом"), found.entries, async page => {
+      const card = await load("usage_entries", { id, page });
+      return card && entryTable(card.rows, true);
+    }));
+  }
+  box.replaceChildren(title, ...(places.length ? places : [el("p", T("Ніде не використано."), "hint")]));
+}
+
+function place(label, count, rows) {
+  const details = el("details");
+  details.append(el("summary", `${label}: ${count.toLocaleString(lang)}`));
+  const content = el("div");
+  details.append(content);
+  const show = async page => {
+    const shown = await rows(page);
+    if (!shown) return;
+    const pages = el("span", undefined, "pager");
+    content.replaceChildren(shown);
+    if (count > PAGE) {
+      const back = el("button", "‹"), next = el("button", "›");
+      back.type = next.type = "button";
+      back.disabled = page === 0;
+      next.disabled = (page + 1) * PAGE >= count;
+      back.onclick = () => show(page - 1);
+      next.onclick = () => show(page + 1);
+      pages.append(back, el("span", T("{}–{} з {}", page * PAGE + 1, Math.min((page + 1) * PAGE, count), count.toLocaleString(lang))), next);
+      content.prepend(pages);
+    }
+  };
+  details.ontoggle = () => { if (details.open && !content.firstChild) show(0); };
+  return details;
 }
 
 function renderTables() {
@@ -319,6 +432,7 @@ async function showRows(page) {
   pager("rows-pager", page, data.total, showRows);
   const rows = data.rows.map((cells, i) => ({
     cells,
+    links: data.links[i],
     onclick: data.documents[i] ? () => openDocument(data.documents[i]) : undefined,
   }));
   const shown = table(data.columns.map(TR), rows, () => false);
@@ -428,6 +542,7 @@ async function showGroups() {
   if (!data || id !== view.table || filter !== view.filter) return;
   const rows = data.rows.map((cells, i) => ({
     cells,
+    links: [data.links[i]],
     onclick: () => {
       view.filter = { ...filter, group: [Number(by), data.keys[i]] };
       view.by = $("group").value = "";
@@ -443,12 +558,7 @@ async function showGroups() {
 }
 
 $("period").onsubmit = e => { e.preventDefault(); tab("balance"); showBalance(); };
-for (const button of document.querySelectorAll(".back")) button.onclick = () => {
-  const previous = view.history.pop() ?? "balance";
-  // з відібраних проводок повертаємось до повної картки
-  if (view.current === "card" && previous === "analytics") view.only = null;
-  show(previous);
-};
+for (const button of document.querySelectorAll(".back")) button.onclick = () => goBack("balance");
 $("kinds").onchange = () => {
   const kind = $("kinds").value;
   $("kinds").value = "";

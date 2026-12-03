@@ -2,7 +2,7 @@
 use crate::{err, safe_file_name, with, Bases, R};
 use oblik_core::{
     Analytics, AppSection, Balance, Card, CardRow, Choice, Document, Filter, Form, FormData,
-    Groups, Input, Kind, Only, Page, TableInfo,
+    Groups, Input, Kind, Only, Page, TableInfo, Usages,
 };
 use oblik_storage::rusqlite::Connection;
 use serde::Serialize;
@@ -153,6 +153,31 @@ pub async fn analytics(
 #[tauri::command]
 pub async fn document(s: State<'_, Bases>, name: String, id: String) -> R<Document> {
     query(s, name, move |c| oblik_core::document(c, &id)).await
+}
+
+#[tauri::command]
+pub async fn usages(s: State<'_, Bases>, name: String, id: String) -> R<Usages> {
+    query(s, name, move |c| oblik_core::usages(c, &id)).await
+}
+
+#[tauri::command]
+pub async fn usage_rows(
+    s: State<'_, Bases>,
+    name: String,
+    id: String,
+    table: i64,
+    pos: i64,
+    page: usize,
+) -> R<Page> {
+    query(s, name, move |c| {
+        oblik_core::usage_rows(c, &id, table, pos, page)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn usage_entries(s: State<'_, Bases>, name: String, id: String, page: usize) -> R<Card> {
+    query(s, name, move |c| oblik_core::usage_entries(c, &id, page)).await
 }
 
 #[tauri::command]

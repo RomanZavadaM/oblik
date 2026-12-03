@@ -1,6 +1,6 @@
-//! Картка документа: реквізити, табличні частини, проводки та рухи регістрів.
+//! Картка будь-якого об'єкта: реквізити, табличні частини, проводки та рухи регістрів.
 use crate::card::{entry_row, CardRow, ENTRY_COLUMNS};
-use crate::{browse, presentation, unhex};
+use crate::{browse, hex, links, presentation, unhex};
 use oblik_storage::rusqlite::{types::Value, Connection};
 use oblik_storage::{Error, Result};
 use serde::Serialize;
@@ -10,16 +10,30 @@ pub struct Section {
     pub title: String,
     pub columns: Vec<String>,
     pub rows: Vec<Vec<String>>,
+    /// Куди веде кожна клітинка.
+    pub links: Vec<Vec<Option<String>>>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct Field {
+    pub name: String,
+    pub value: String,
+    pub link: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
 pub struct Document {
     pub title: String,
+    /// Вид і назва таблиці об'єкта: «Довідник», «Контрагенти».
+    pub kind: String,
+    pub table: String,
+    /// Це рахунок плану: для нього є картка рахунку.
+    pub account: bool,
     /// Вид, якщо такі документи можна вводити (і копіювати).
     pub form: Option<String>,
     /// Введений у цій програмі: можна змінити й вилучити.
     pub own: bool,
-    pub fields: Vec<(String, String)>,
+    pub fields: Vec<Field>,
     pub parts: Vec<Section>,
     pub entries: Vec<CardRow>,
     pub movements: Vec<Section>,
@@ -30,6 +44,7 @@ struct Source {
     sql_name: String,
     title: String,
     kind: String,
+    name: String,
 }
 
 /// Індекс створюється за першої потреби; даних не змінює.
@@ -56,42 +71,58 @@ fn related(c: &Connection, source: &Source, field: &str, id: &Value) -> Result<O
         return Ok(None);
     };
     index(c, source.id, pos)?;
-    let (columns, rows) = browse::matching(c, source.id, pos, id, field)?;
-    Ok((!rows.is_empty()).then(|| Section {
+    let found = browse::matching(c, source.id, pos, id, field)?;
+    Ok((!found.rows.is_empty()).then(|| Section {
         title: source.title.clone(),
-        columns,
-        rows,
+        columns: found.columns,
+        rows: found.rows,
+        links: found.links,
     }))
 }
 
 pub fn document(c: &Connection, id: &str) -> Result<Document> {
+    links::ensure(c)?;
     let bytes = unhex(id)?;
     let value = Value::Blob(bytes.clone());
+    let missing = || Error("Об'єкта немає в базі.".into());
+    let table = links::table_of(c, &bytes)?.ok_or_else(missing)?;
+    if table == links::ACCOUNTS {
+        return account(c, &bytes);
+    }
     let sources: Vec<Source> = c
-        .prepare("SELECT id, sql_name, title, kind FROM src_table ORDER BY title")?
+        .prepare("SELECT id, sql_name, title, kind, name FROM src_table ORDER BY title")?
         .query_map([], |r| {
             Ok(Source {
                 id: r.get(0)?,
                 sql_name: r.get(1)?,
                 title: r.get(2)?,
                 kind: r.get(3)?,
+                name: r.get(4)?,
             })
         })?
         .collect::<std::result::Result<_, _>>()?;
-    let mut header = None;
-    for source in sources.iter().filter(|s| s.kind == "Документ") {
-        let Some(pos) = column(c, source.id, "ID")? else {
-            continue;
-        };
-        index(c, source.id, pos)?;
-        let (columns, mut rows) = browse::matching(c, source.id, pos, &value, "")?;
-        if let Some(row) = rows.pop() {
-            header = Some((source, columns.into_iter().zip(row).collect::<Vec<_>>()));
-            break;
-        }
-    }
-    let (source, fields) =
-        header.ok_or_else(|| Error("Це не документ або його немає в базі.".into()))?;
+    let source = sources.iter().find(|s| s.id == table).ok_or_else(missing)?;
+    let pos = column(c, source.id, "ID")?.ok_or_else(missing)?;
+    index(c, source.id, pos)?;
+    let mut found = browse::matching(c, source.id, pos, &value, "")?;
+    let (row, row_links) = found
+        .rows
+        .pop()
+        .zip(found.links.pop())
+        .ok_or_else(missing)?;
+    let fields = found
+        .columns
+        .into_iter()
+        .zip(row)
+        .zip(row_links)
+        .filter(|((_, value), _)| !value.is_empty())
+        .map(|((name, value), link)| Field {
+            name,
+            value,
+            // посилання на самого себе нікуди не веде
+            link: link.filter(|l| l != id),
+        })
+        .collect();
 
     let prefix = format!("{}.", source.sql_name);
     let mut parts = Vec::new();
@@ -103,45 +134,84 @@ pub fn document(c: &Connection, id: &str) -> Result<Document> {
         }
     }
     let mut movements = Vec::new();
-    for register in sources.iter().filter(|s| s.kind.starts_with("Регістр")) {
-        if register.sql_name.starts_with("AccRg") {
-            continue; // проводки показуються окремо
-        }
-        if let Some(section) = related(c, register, "Recorder", &value)? {
-            movements.push(section);
-        }
-    }
-
-    c.execute_batch("CREATE INDEX IF NOT EXISTS entry_doc ON entry (doc, line)")?;
-    let mut q = c.prepare(&format!(
-        "SELECT {ENTRY_COLUMNS} FROM entry WHERE doc = ?1 AND active = 1 ORDER BY line"
-    ))?;
-    let mut found = q.query([&value])?;
     let mut entries = Vec::new();
-    while let Some(r) = found.next()? {
-        entries.push(entry_row(c, r)?);
+    let mut form = None;
+    let mut own = false;
+    if source.kind == "Документ" {
+        for register in sources.iter().filter(|s| s.kind.starts_with("Регістр")) {
+            if register.sql_name.starts_with("AccRg") {
+                continue; // проводки показуються окремо
+            }
+            if let Some(section) = related(c, register, "Recorder", &value)? {
+                movements.push(section);
+            }
+        }
+
+        c.execute_batch("CREATE INDEX IF NOT EXISTS entry_doc ON entry (doc, line)")?;
+        let mut q = c.prepare(&format!(
+            "SELECT {ENTRY_COLUMNS} FROM entry WHERE doc = ?1 AND active = 1 ORDER BY line"
+        ))?;
+        let mut found = q.query([&value])?;
+        while let Some(r) = found.next()? {
+            entries.push(entry_row(c, r)?);
+        }
+        form = crate::input::forms(c)?
+            .iter()
+            .any(|f| f.name == source.name)
+            .then(|| source.name.clone());
+        own = c.query_row(
+            "SELECT count(*) FROM own_doc WHERE id = ?1",
+            [&bytes],
+            |r| r.get::<_, i64>(0),
+        )? > 0;
     }
-    let name: String = c.query_row(
-        "SELECT name FROM src_table WHERE id = ?1",
-        [source.id],
-        |r| r.get(0),
-    )?;
-    let form = crate::input::forms(c)?
-        .iter()
-        .any(|f| f.name == name)
-        .then_some(name);
-    let own = c.query_row(
-        "SELECT count(*) FROM own_doc WHERE id = ?1",
-        [&bytes],
-        |r| r.get::<_, i64>(0),
-    )? > 0;
     Ok(Document {
         title: presentation(c, &bytes)?,
+        kind: source.kind.clone(),
+        table: source.title.clone(),
+        account: false,
         form,
         own,
-        fields: fields.into_iter().filter(|(_, v)| !v.is_empty()).collect(),
+        fields,
         parts,
         entries,
         movements,
+    })
+}
+
+fn account(c: &Connection, id: &[u8]) -> Result<Document> {
+    let (code, title, parent, off): (String, String, Option<Vec<u8>>, bool) = c.query_row(
+        "SELECT code, title, parent, off_balance FROM account WHERE id = ?1",
+        [id],
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+    )?;
+    let field = |name: &str, value: String, link: Option<String>| Field {
+        name: name.into(),
+        value,
+        link,
+    };
+    let mut fields = vec![
+        field("Код", code.clone(), None),
+        field("Найменування", title.clone(), None),
+    ];
+    if let Some(parent) = parent {
+        let text = presentation(c, &parent)?;
+        let link = links::table_of(c, &parent)?.map(|_| hex(&parent));
+        fields.push(field("Група / батько", text, link));
+    }
+    if off {
+        fields.push(field("Позабалансовий", "так".into(), None));
+    }
+    Ok(Document {
+        title: format!("{code} {title}"),
+        kind: "План рахунків".into(),
+        table: "План рахунків".into(),
+        account: true,
+        form: None,
+        own: false,
+        fields,
+        parts: Vec::new(),
+        entries: Vec::new(),
+        movements: Vec::new(),
     })
 }

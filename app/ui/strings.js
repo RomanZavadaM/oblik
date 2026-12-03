@@ -275,5 +275,11 @@ const STRINGS = [
   ["Цей файл бази вже є у списку.", "This database file is already listed.", "Diese Datenbankdatei steht schon in der Liste.", "Este archivo de base ya está en la lista.", "Ce fichier de base figure déjà dans la liste.", "이 데이터베이스 파일은 이미 목록에 있습니다.", "このファイルはすでに一覧にあります。", "该数据库文件已在列表中。"]
 ,
   ["відбір", "filter", "Filter", "filtrar", "filtre", "필터", "絞込", "筛选"],
-  ["Числа: 100, >100, <=200, 100..200", "Numbers: 100, >100, <=200, 100..200", "Zahlen: 100, >100, <=200, 100..200", "Números: 100, >100, <=200, 100..200", "Nombres : 100, >100, <=200, 100..200", "숫자: 100, >100, <=200, 100..200", "数値：100、>100、<=200、100..200", "数字：100、>100、<=200、100..200"]
+  ["Числа: 100, >100, <=200, 100..200", "Numbers: 100, >100, <=200, 100..200", "Zahlen: 100, >100, <=200, 100..200", "Números: 100, >100, <=200, 100..200", "Nombres : 100, >100, <=200, 100..200", "숫자: 100, >100, <=200, 100..200", "数値：100、>100、<=200、100..200", "数字：100、>100、<=200、100..200"],
+  ["Картка рахунку", "Account card", "Kontenblatt", "Mayor de la cuenta", "Fiche de compte", "계정 원장", "勘定元帳", "科目明细账"],
+  ["Де використано", "Where used", "Verwendung", "Dónde se usa", "Utilisations", "사용처", "使用箇所", "引用位置"],
+  ["Пошук…", "Searching…", "Suche…", "Buscando…", "Recherche…", "검색 중…", "検索中…", "正在查找…"],
+  ["Проводки з цим об'єктом", "Entries with this object", "Buchungen mit diesem Objekt", "Asientos con este objeto", "Écritures avec cet objet", "이 객체의 분개", "このオブジェクトの仕訳", "含该对象的分录"],
+  ["Ніде не використано.", "Not used anywhere.", "Nirgends verwendet.", "No se usa en ningún sitio.", "Aucune utilisation.", "사용된 곳이 없습니다.", "どこにも使われていません。", "没有任何引用。"],
+  ["Об'єкта немає в базі.", "The object is not in the database.", "Das Objekt ist nicht in der Datenbank.", "El objeto no está en la base.", "L’objet est absent de la base.", "데이터베이스에 객체가 없습니다.", "オブジェクトがデータベースにありません。", "数据库中没有该对象。"]
 ];

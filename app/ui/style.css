@@ -74,3 +74,7 @@ fieldset { border: 1px solid #8886; margin: 0 0 8px; }
 #pick-list li { padding: 4px 8px; cursor: pointer; }
 #pick-list li:hover { background: #2f6fed22; }
 .top { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+td a { color: inherit; text-decoration: underline dotted; text-underline-offset: 2px; }
+td a:hover { color: #2f6fed; text-decoration-style: solid; }
+details { margin: 4px 8px; }
+summary { cursor: pointer; padding: 3px 0; }

@@ -29,6 +29,8 @@ const MIGRATIONS: &[&str] = &[
     // податкове призначення сторін проводки: партії товарів розділені й за ним
     "ALTER TABLE entry ADD COLUMN tax_dt BLOB;
      ALTER TABLE entry ADD COLUMN tax_ct BLOB;",
+    // у якій таблиці лежить об'єкт: за цим кожне посилання веде в картку
+    "CREATE TABLE object (id BLOB PRIMARY KEY, table_id INTEGER NOT NULL) WITHOUT ROWID;",
 ];
 
 fn pragma(c: &Connection, name: &str) -> Result<i64> {

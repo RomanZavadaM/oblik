@@ -18,6 +18,18 @@ pub struct CardRow {
     pub credit_quantity: String,
     pub amount: String,
     pub note: String,
+    /// Куди ведуть рахунки та кожне значення аналітики.
+    pub debit_account_link: Option<String>,
+    pub credit_account_link: Option<String>,
+    pub debit_links: Vec<Link>,
+    pub credit_links: Vec<Link>,
+}
+
+/// Текст і картка об'єкта, на яку він веде (якщо веде).
+#[derive(Debug, Serialize)]
+pub struct Link {
+    pub text: String,
+    pub id: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -50,14 +62,26 @@ pub(crate) fn entry_row(c: &Connection, r: &Row) -> Result<CardRow> {
             .map_or(String::new(), |q| scaled(q, 3))
     };
     let period: String = r.get(0)?;
+    let dt: Option<Vec<u8>> = r.get(3)?;
+    let ct: Option<Vec<u8>> = r.get(4)?;
+    let debit_links = analytics(c, doc.as_deref(), line, 0)?;
+    let credit_links = analytics(c, doc.as_deref(), line, 1)?;
+    let joined = |links: &[Link]| {
+        let texts: Vec<&str> = links.iter().map(|l| l.text.as_str()).collect();
+        texts.join("; ")
+    };
     Ok(CardRow {
         id: doc.as_deref().map(hex),
         period: date_ua(period.get(..10).unwrap_or(&period)),
-        debit_analytics: analytics(c, doc.as_deref(), line, 0)?,
-        credit_analytics: analytics(c, doc.as_deref(), line, 1)?,
+        debit_analytics: joined(&debit_links),
+        credit_analytics: joined(&credit_links),
+        debit_account_link: dt.as_deref().map(hex),
+        credit_account_link: ct.as_deref().map(hex),
+        debit_links,
+        credit_links,
         document: name(doc)?,
-        debit_account: name(r.get(3)?)?,
-        credit_account: name(r.get(4)?)?,
+        debit_account: name(dt)?,
+        credit_account: name(ct)?,
         amount: money(r.get(5)?),
         debit_quantity: quantity(r.get(6)?),
         credit_quantity: quantity(r.get(7)?),
@@ -73,6 +97,7 @@ pub fn account_card(
     only: Option<&Only>,
     page: usize,
 ) -> Result<Card> {
+    crate::links::ensure(c)?;
     check_date(from)?;
     check_date(to)?;
     let mut params = vec![
@@ -118,17 +143,21 @@ pub fn account_card(
 }
 
 /// Субконто однієї сторони проводки (0 — дебет, 1 — кредит).
-fn analytics(c: &Connection, doc: Option<&[u8]>, line: i64, side: i64) -> Result<String> {
+fn analytics(c: &Connection, doc: Option<&[u8]>, line: i64, side: i64) -> Result<Vec<Link>> {
     let mut q = c.prepare_cached(
         "SELECT value FROM entry_dim WHERE doc IS ?1 AND line = ?2 AND side = ?3 ORDER BY rowid",
     )?;
     let mut found = q.query((doc, line, side))?;
     let mut out = Vec::new();
     while let Some(r) = found.next()? {
-        let text = shown(c, r.get_ref(0)?)?;
+        let value = r.get_ref(0)?;
+        let text = shown(c, value)?;
         if !text.is_empty() {
-            out.push(text);
+            out.push(Link {
+                text,
+                id: crate::links::link(c, value)?,
+            });
         }
     }
-    Ok(out.join("; "))
+    Ok(out)
 }

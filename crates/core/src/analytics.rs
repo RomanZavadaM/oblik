@@ -1,7 +1,7 @@
 //! Відомість по аналітиці (субконто) рахунку з розгорнутим сальдо.
 use crate::card::SUBTREE;
-use crate::{check_date, hex, key, money, presentation, scaled, shown, unhex};
-use oblik_storage::rusqlite::{types::Value, Connection};
+use crate::{check_date, hex, key, money, presentation, scaled, shown, unhex, unkey};
+use oblik_storage::rusqlite::{types::Value, types::ValueRef, Connection};
 use oblik_storage::Result;
 use serde::Serialize;
 use std::collections::HashMap;
@@ -15,6 +15,8 @@ pub struct Kind {
 
 #[derive(Debug, Serialize)]
 pub struct AnalyticsRow {
+    /// Картка об'єкта цього рядка.
+    pub link: Option<String>,
     pub key: String,
     pub title: String,
     /// Сальдо Дт, Кт, оборот Дт, Кт, сальдо Дт, Кт.
@@ -115,9 +117,14 @@ pub fn analytics(
         .collect();
     list.sort_by_cached_key(|(k, g)| (g.title.to_lowercase(), k.clone()));
     let mut total = [0i64; 6];
+    crate::links::ensure(c)?;
     let rows = list
         .into_iter()
         .map(|(key, g)| {
+            let link = match unkey(&key)? {
+                Value::Blob(id) => crate::links::link(c, ValueRef::Blob(&id))?,
+                _ => None,
+            };
             let closing = g.opening + g.debit - g.credit;
             let cells = [
                 g.opening.max(0),
@@ -130,7 +137,8 @@ pub fn analytics(
             for (t, v) in total.iter_mut().zip(cells) {
                 *t += v;
             }
-            AnalyticsRow {
+            Ok(AnalyticsRow {
+                link,
                 key,
                 title: if g.title.is_empty() {
                     "(не заповнено)".into()
@@ -143,9 +151,9 @@ pub fn analytics(
                 } else {
                     scaled(g.quantity, 3)
                 },
-            }
+            })
         })
-        .collect();
+        .collect::<Result<_>>()?;
     Ok(Analytics {
         rows,
         total: total.map(money),

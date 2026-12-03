@@ -183,7 +183,10 @@ fn document_card_collects_everything() {
     with_document(&c);
     let d = document(&c, "bb").unwrap();
     assert_eq!(d.title, "Документ №1");
-    assert_eq!(d.fields[0], ("Дата".into(), "15.01.2026".into()));
+    assert_eq!(
+        (d.fields[0].name.as_str(), d.fields[0].value.as_str()),
+        ("Дата", "15.01.2026")
+    );
     assert_eq!(d.parts[0].title, "Товари");
     assert_eq!(d.parts[0].rows, [["1", "2,00"], ["2", "3,00"]]);
     assert_eq!(d.movements[0].rows, [["15.01.2026", "5,00"]]);
@@ -192,9 +195,61 @@ fn document_card_collects_everything() {
 }
 
 #[test]
+fn every_reference_leads_to_a_card_that_knows_where_it_is_used() {
+    let (_dir, c) = base();
+    with_document(&c);
+    // довідник покупців; документ і проводка посилаються на покупця
+    c.execute_batch(
+        "CREATE TABLE t4 (c0,c1);
+         INSERT INTO src_table VALUES (4,'Reference2','Контрагенты','Покупці','Довідник',1);
+         INSERT INTO src_column VALUES (4,0,'ID','ID','Посилання','ref',0),
+             (4,1,'Description','Description','Назва','str',0),
+             (1,3,'Fld20','Контрагент','Контрагент','ref',0);
+         ALTER TABLE t1 ADD COLUMN c3;
+         INSERT INTO t4 VALUES (x'f1','Покупець');
+         UPDATE t1 SET c3 = x'f1';",
+    )
+    .unwrap();
+    let doc = document(&c, "bb").unwrap();
+    let partner = doc.fields.iter().find(|f| f.name == "Контрагент").unwrap();
+    assert_eq!(partner.link.as_deref(), Some("f1"));
+    let entry = &doc.entries[0];
+    assert_eq!(entry.debit_account_link.as_deref(), Some("02"));
+    assert_eq!(entry.debit_links.len(), 0);
+    assert_eq!(entry.credit_links[0].id.as_deref(), Some("f1"));
+
+    let card = document(&c, "f1").unwrap();
+    assert_eq!(
+        (card.kind.as_str(), card.table.as_str()),
+        ("Довідник", "Покупці")
+    );
+    let used = usages(&c, "f1").unwrap();
+    assert_eq!(used.places.len(), 1);
+    assert_eq!(
+        (used.places[0].column.as_str(), used.places[0].count),
+        ("Контрагент", 1)
+    );
+    assert_eq!(used.entries, 1);
+    let rows = usage_rows(&c, "f1", used.places[0].table, used.places[0].pos, 0).unwrap();
+    assert_eq!((rows.total, rows.documents[0].as_deref()), (1, Some("bb")));
+    assert_eq!(usage_entries(&c, "f1", 0).unwrap().total, 1);
+
+    // з групи та з рядка аналітики теж можна перейти в картку
+    let by = table_groups(&c, 1, 3, &Filter::default()).unwrap();
+    assert_eq!(by.links, [Some("f1".to_string())]);
+    // рахунок — теж об'єкт
+    let account = document(&c, "02").unwrap();
+    assert!(account.account);
+    assert_eq!(account.fields[2].link.as_deref(), Some("01"));
+    assert!(usages(&c, "02").unwrap().entries > 0);
+}
+
+#[test]
 fn any_register_can_be_grouped() {
     let (_dir, c) = base();
     with_document(&c);
+    c.execute_batch("INSERT INTO t1 VALUES (x'cc','2026-02-01 00:00:00','2');")
+        .unwrap();
     let all = Filter::default();
     let months = table_groups(&c, 3, 0, &all).unwrap();
     assert_eq!(

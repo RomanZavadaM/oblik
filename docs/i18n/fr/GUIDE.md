@@ -14,6 +14,9 @@ Choisissez la langue en haut à droite de la liste des bases. Le choix est mémo
 ## Consultation
 Un clic sur l’en-tête trie la colonne ; le champ en dessous filtre (Entrée) ; pour les nombres : `>100` ou `100..200`. Les sections en haut regroupent les journaux par fonction ; « Toutes les données » montre chaque table importée. « Balance » → compte → fiche de compte → document. La fiche permet de choisir un axe analytique.
 
+## Liens
+Chaque valeur soulignée en pointillés ouvre la fiche de son objet. « Utilisations », en bas, liste référentiels, documents, registres et écritures qui le citent ; on peut continuer de là. « Retour » remonte la chaîne.
+
 ## Saisir des documents
 Dans un journal, appuyez sur « + Nouveau ». « Afficher les écritures » n’enregistre rien ; « Enregistrer et comptabiliser » enregistre. Seuls les documents saisis dans ce programme sont modifiables ou supprimables ; tout document de ces types peut être copié.
 

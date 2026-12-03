@@ -715,6 +715,7 @@ fn remove(c: &Connection, table: &Table, id: &[u8]) -> Result<()> {
         "DELETE FROM entry WHERE doc = ?1",
         "DELETE FROM ref WHERE id = ?1",
         "DELETE FROM own_doc WHERE id = ?1",
+        "DELETE FROM object WHERE id = ?1",
     ] {
         c.execute(sql, [id])?;
     }
@@ -1000,6 +1001,10 @@ fn finish(
         ("Комментарий", Value::Text(input.comment.clone())),
     ]);
     table.insert(c, header)?;
+    c.execute(
+        "INSERT OR REPLACE INTO object (id, table_id) VALUES (?1, ?2)",
+        (id, table.id),
+    )?;
     c.execute(
         "INSERT OR REPLACE INTO ref (id, text) VALUES (?1, ?2)",
         (

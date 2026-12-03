@@ -1,8 +1,8 @@
 //! Перегляд, відбір і групування будь-якого перенесеного довідника, документа чи регістру.
 use crate::input::parse_scaled;
-use crate::{date_ua, hex, key, presentation, scaled, shown, unkey, PAGE};
+use crate::{date_ua, key, presentation, scaled, shown, unkey, PAGE};
 use oblik_storage::rusqlite::{
-    functions::FunctionFlags, params_from_iter, types::Value, types::ValueRef, Connection,
+    functions::FunctionFlags, params_from_iter, types::Value, types::ValueRef, Connection, Row,
 };
 use oblik_storage::{Error, Result};
 use serde::{Deserialize, Serialize};
@@ -29,7 +29,9 @@ pub struct Page {
     pub columns: Vec<String>,
     pub rows: Vec<Vec<String>>,
     pub total: usize,
-    /// Для кожного рядка: документ, який можна відкрити.
+    /// Куди веде кожна клітинка.
+    pub links: Vec<Vec<Option<String>>>,
+    /// Для кожного рядка: картка, яку він відкриває.
     pub documents: Vec<Option<String>>,
     pub groupable: Vec<GroupColumn>,
     /// Чи є колонка дати, тобто чи діє відбір за періодом.
@@ -44,6 +46,8 @@ pub struct Groups {
     pub rows: Vec<Vec<String>>,
     /// Ключ групи для переходу до її рядків.
     pub keys: Vec<String>,
+    /// Картка об'єкта групи.
+    pub links: Vec<Option<String>>,
     /// Скільки перших колонок не є числами.
     pub text_columns: usize,
     pub total: usize,
@@ -261,16 +265,12 @@ impl Table {
             .collect()
     }
 
-    /// Колонка, значення якої є посиланням на документ рядка.
-    fn document(&self) -> Option<&Column> {
-        if self.sql_name.starts_with("Document") && !self.sql_name.starts_with("DocumentJournal") {
-            self.field(if self.sql_name.contains('.') {
-                "_Owner"
-            } else {
-                "ID"
-            })
+    /// Колонка з об'єктом, картку якого відкриває рядок.
+    fn target(&self) -> Option<&Column> {
+        if self.sql_name.contains('.') {
+            self.field("_Owner")
         } else {
-            self.field("Recorder")
+            self.field("ID").or_else(|| self.field("Recorder"))
         }
     }
 
@@ -362,6 +362,7 @@ fn cell(c: &Connection, col: &Column, value: ValueRef) -> Result<String> {
 }
 
 pub fn table_rows(c: &Connection, table: i64, filter: &Filter, page: usize) -> Result<Page> {
+    crate::links::ensure(c)?;
     let t = load(c, table)?;
     let mut columns: Vec<&Column> = t.visible().collect();
     if filter.journal {
@@ -384,7 +385,7 @@ pub fn table_rows(c: &Connection, table: i64, filter: &Filter, page: usize) -> R
         |r| r.get(0),
     )?;
     let mut list: Vec<&str> = columns.iter().map(|c| c.sql.as_str()).collect();
-    list.push(t.document().map_or("NULL", |c| c.sql.as_str()));
+    list.push(t.target().map_or("NULL", |c| c.sql.as_str()));
     // документи й записи регістрів — спочатку найновіші
     let order = match filter.sort {
         Some((pos, down)) => {
@@ -409,15 +410,11 @@ pub fn table_rows(c: &Connection, table: i64, filter: &Filter, page: usize) -> R
         ..Page::default()
     };
     while let Some(r) = found.next()? {
-        let mut row = Vec::with_capacity(columns.len());
-        for (i, col) in columns.iter().enumerate() {
-            row.push(cell(c, col, r.get_ref(i)?)?);
-        }
+        let (row, links) = cells(c, &columns, r)?;
         out.rows.push(row);
-        out.documents.push(match r.get_ref(columns.len())? {
-            ValueRef::Blob(id) => Some(hex(id)),
-            _ => None,
-        });
+        out.links.push(links);
+        out.documents
+            .push(crate::links::link(c, r.get_ref(columns.len())?)?);
     }
     out.columns = columns.iter().map(|c| c.title.clone()).collect();
     out.positions = columns.iter().map(|c| c.pos).collect();
@@ -441,6 +438,7 @@ const GROUPS: usize = 2000;
 
 /// Кількість рядків і суми числових колонок по кожному значенню колонки `by`.
 pub fn table_groups(c: &Connection, table: i64, by: i64, filter: &Filter) -> Result<Groups> {
+    crate::links::ensure(c)?;
     let t = load(c, table)?;
     let by = t
         .columns
@@ -485,6 +483,7 @@ pub fn table_groups(c: &Connection, table: i64, by: i64, filter: &Filter) -> Res
             let sum: f64 = r.get(i + 2)?;
             row.push(scaled(sum.round() as i64, col.scale));
         }
+        out.links.push(crate::links::link(c, value)?);
         out.keys.push(key(r.get_ref(0)?));
         out.rows.push(row);
     }
@@ -494,10 +493,34 @@ pub fn table_groups(c: &Connection, table: i64, by: i64, filter: &Filter) -> Res
         order.sort_by_cached_key(|i| out.rows[*i][0].to_lowercase());
         out.rows = order.iter().map(|i| out.rows[*i].clone()).collect();
         out.keys = order.iter().map(|i| out.keys[*i].clone()).collect();
+        out.links = order.iter().map(|i| out.links[*i].clone()).collect();
     }
     out.columns = vec![by.title.clone(), "Рядків".to_string()];
     out.columns.extend(sums.iter().map(|c| c.title.clone()));
     Ok(out)
+}
+
+/// Тексти клітинок рядка та куди вони ведуть.
+fn cells(
+    c: &Connection,
+    columns: &[&Column],
+    r: &Row,
+) -> Result<(Vec<String>, Vec<Option<String>>)> {
+    let mut row = Vec::with_capacity(columns.len());
+    let mut links = Vec::with_capacity(columns.len());
+    for (i, col) in columns.iter().enumerate() {
+        row.push(cell(c, col, r.get_ref(i)?)?);
+        links.push(crate::links::link(c, r.get_ref(i)?)?);
+    }
+    Ok((row, links))
+}
+
+/// Рядки з посиланнями під спільними заголовками.
+#[derive(Default)]
+pub(crate) struct Matched {
+    pub columns: Vec<String>,
+    pub rows: Vec<Vec<String>>,
+    pub links: Vec<Vec<Option<String>>>,
 }
 
 /// Заголовки та рядки, де колонка `pos` дорівнює `value`; без колонки `skip`.
@@ -507,11 +530,11 @@ pub(crate) fn matching(
     pos: i64,
     value: &Value,
     skip: &str,
-) -> Result<(Vec<String>, Vec<Vec<String>>)> {
+) -> Result<Matched> {
     let t = load(c, table)?;
     let columns: Vec<&Column> = t.visible().filter(|c| c.field != skip).collect();
     if columns.is_empty() {
-        return Ok(Default::default());
+        return Ok(Matched::default());
     }
     let list: Vec<&str> = columns.iter().map(|c| c.sql.as_str()).collect();
     let mut q = c.prepare(&format!(
@@ -521,15 +544,16 @@ pub(crate) fn matching(
     let mut found = q.query([value])?;
     let mut rows = Vec::new();
     while let Some(r) = found.next()? {
-        let mut row = Vec::with_capacity(columns.len());
-        for (i, col) in columns.iter().enumerate() {
-            row.push(cell(c, col, r.get_ref(i)?)?);
-        }
-        rows.push(row);
+        rows.push(cells(c, &columns, r)?);
     }
     // порядок рядків табличної частини задає номер рядка
     if let Some(line) = columns.iter().position(|c| c.field.starts_with("LineNo")) {
-        rows.sort_by_key(|r| r[line].replace('\u{a0}', "").parse::<i64>().unwrap_or(0));
+        rows.sort_by_key(|(r, _)| r[line].replace('\u{a0}', "").parse::<i64>().unwrap_or(0));
     }
-    Ok((columns.iter().map(|c| c.title.clone()).collect(), rows))
+    let (rows, links) = rows.into_iter().unzip();
+    Ok(Matched {
+        columns: columns.iter().map(|c| c.title.clone()).collect(),
+        rows,
+        links,
+    })
 }

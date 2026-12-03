@@ -316,12 +316,12 @@ $("doc-delete").onclick = async () => {
   if (!await ask(T("Вилучити «{}» разом із проводками?", $("document-title").textContent))) return;
   const done = await load("delete_document", { id: view.doc.id });
   if (done === undefined || $("error").textContent) return;
-  show(view.history.pop() ?? "data");
+  await goBack("data");
   const back = view.current;
   await refreshData();
   if (back === "card" || back === "analytics") tab("balance");
 };
-$("form-cancel").onclick = () => show(view.history.pop() ?? "data");
+$("form-cancel").onclick = () => goBack("data");
 $("form-preview").onclick = async () => {
   const rows = await load("preview", { input: collected() });
   if (!rows) return;
@@ -335,9 +335,10 @@ $("form-save").onclick = async () => {
     const id = await load("save_document", { input: collected() });
     if (!id) return;
     // форма й попередній перегляд документа прибираються з історії
-    view.history.pop();
-    if (view.history.at(-1) === "document") view.history.pop();
-    show(view.history.pop() ?? "data");
+    let from = view.history.pop() ?? "data";
+    if (typeof from === "object") from = view.history.pop() ?? "data";
+    if (typeof from === "object") await openDocument(from.id, true);
+    else show(from);
     await refreshData();
     await openDocument(id);
   } finally {
