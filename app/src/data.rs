@@ -31,8 +31,8 @@ pub async fn import_base(app: AppHandle, s: State<'_, Bases>, name: String) -> R
     let Some(source) = app
         .dialog()
         .file()
-        .set_title("Вивантаження з 1С (.dt)")
-        .add_filter("Вивантаження 1С", &["dt"])
+        .set_title("Дані 1С: вивантаження .dt або файл бази 1Cv8.1CD")
+        .add_filter("Дані 1С", &["dt", "1cd", "1CD"])
         .blocking_pick_file()
     else {
         return Ok(None);
@@ -228,6 +228,16 @@ pub async fn preview(s: State<'_, Bases>, name: String, input: Input) -> R<Vec<C
 #[tauri::command]
 pub async fn save_document(s: State<'_, Bases>, name: String, input: Input) -> R<String> {
     query(s, name, move |c| oblik_core::save(c, &input)).await
+}
+
+#[tauri::command]
+pub async fn lock(s: State<'_, Bases>, name: String) -> R<String> {
+    query(s, name, oblik_core::lock).await
+}
+
+#[tauri::command]
+pub async fn set_lock(s: State<'_, Bases>, name: String, date: String) -> R<()> {
+    query(s, name, move |c| oblik_core::set_lock(c, &date)).await
 }
 
 #[tauri::command]

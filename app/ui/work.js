@@ -125,6 +125,8 @@ function openMenu(key, groups) {
 async function openWork(name) {
   reset(name);
   $("title").textContent = name;
+  $("lock").textContent = "";
+  showLock();
   for (const id of ["balance-table", "card-table", "analytics-table", "document-body", "rows-table", "tables", "rows-pager", "group", "tabs"]) $(id).replaceChildren();
   $("table-title").textContent = "Виберіть зліва";
   $("search").value = $("table-filter").value = $("data-from").value = $("data-to").value = "";
@@ -375,6 +377,29 @@ $("group-off").onclick = () => {
   $("group-off").hidden = true;
   $("search-form").requestSubmit();
 };
+async function showLock() {
+  const date = await load("lock", {});
+  if (date === null || date === undefined) return;
+  $("lock").dataset.date = date;
+  $("lock").textContent = date ? `Закрито по ${date.split("-").reverse().join(".")}` : "Період відкритий";
+}
+
+$("lock").onclick = async () => {
+  const now = $("lock").dataset.date?.split("-").reverse().join(".") ?? "";
+  const answer = await ask("Заборонити зміни документів по дату (дд.мм.рррр); порожньо — зняти заборону", now);
+  if (answer === null) return;
+  let date = "";
+  if (typeof answer === "string" && answer.trim()) {
+    const parts = answer.trim().match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+    if (!parts) { $("error").textContent = "Дата має вигляд дд.мм.рррр."; return; }
+    date = `${parts[3]}-${parts[2]}-${parts[1]}`;
+  }
+  await load("set_lock", { date });
+  const failed = $("error").textContent;
+  await showLock();
+  if (failed) $("error").textContent = failed;
+};
+
 $("close").onclick = () => {
   view.session++;
   $("work").hidden = true;

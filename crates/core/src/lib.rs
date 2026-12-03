@@ -4,6 +4,7 @@ mod balance;
 mod browse;
 mod card;
 mod document;
+mod goods;
 mod input;
 mod meta;
 mod sections;
@@ -15,9 +16,10 @@ pub use balance::{period_of_data, trial_balance, Balance, BalanceRow, Sums};
 pub use browse::{table_groups, table_rows, tables, Filter, Groups, Page, TableInfo};
 pub use card::{account_card, Card, CardRow, Only};
 pub use document::{document, Document, Section};
+pub use goods::{Goods, Row};
 pub use input::{
-    blank, delete, draft, form_data, forms, own, preview, save, values, Choice, Dim, Form,
-    FormData, Input, Line, Side,
+    blank, delete, draft, form_data, forms, lock, own, preview, save, set_lock, values, Choice,
+    Dim, Form, FormData, Input, Line, Scheme, Side,
 };
 pub use sections::{sections, AppSection, Group};
 

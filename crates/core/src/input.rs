@@ -4,11 +4,13 @@
 //! Кожен рядок задає обидві сторони проводки. Які субконто має сторона, визначає
 //! план рахунків, тож нові рахунки й аналітики не потребують зміни коду.
 use crate::card::{entry_row, CardRow, ENTRY_COLUMNS};
+use crate::goods::{self, Goods};
 use crate::meta::{self, Table};
 use crate::{check_date, hex, key, money, presentation, scaled, shown, unhex, unkey};
 use oblik_storage::rusqlite::{params_from_iter, types::Value, Connection, OptionalExtension};
 use oblik_storage::{Error, Result};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 /// Сторона, на якій стоять гроші: для таких документів оплата сама лягає на борги.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -19,24 +21,61 @@ pub enum Money {
     No,
 }
 
+/// Як документ будує проводки.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Scheme {
+    Money,
+    Manual,
+    Transfer,
+    WriteOff,
+    Purchase,
+    Sale,
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct Form {
     /// Внутрішня назва документа.
     pub name: &'static str,
     pub title: String,
     pub money: Money,
+    pub scheme: Scheme,
     /// Реквізит шапки з рахунком грошей.
     #[serde(skip)]
     account_field: &'static str,
 }
 
 /// Документи, які можна вводити.
-const FORMS: [(&str, Money, &str); 5] = [
-    ("ПоступлениеНаРасчетныйСчет", Money::Dt, "СчетБанк"),
-    ("СписаниеСРасчетногоСчета", Money::Ct, "СчетБанк"),
-    ("ПриходныйКассовыйОрдер", Money::Dt, "СчетКасса"),
-    ("РасходныйКассовыйОрдер", Money::Ct, "СчетКасса"),
-    ("ОперацияБух", Money::No, ""),
+const FORMS: [(&str, Scheme, Money, &str); 9] = [
+    (
+        "ПоступлениеНаРасчетныйСчет",
+        Scheme::Money,
+        Money::Dt,
+        "СчетБанк",
+    ),
+    (
+        "СписаниеСРасчетногоСчета",
+        Scheme::Money,
+        Money::Ct,
+        "СчетБанк",
+    ),
+    (
+        "ПриходныйКассовыйОрдер",
+        Scheme::Money,
+        Money::Dt,
+        "СчетКасса",
+    ),
+    (
+        "РасходныйКассовыйОрдер",
+        Scheme::Money,
+        Money::Ct,
+        "СчетКасса",
+    ),
+    ("ОперацияБух", Scheme::Manual, Money::No, ""),
+    ("ПеремещениеТоваров", Scheme::Transfer, Money::No, ""),
+    ("СписаниеТоваров", Scheme::WriteOff, Money::No, ""),
+    ("ПоступлениеТоваровУслуг", Scheme::Purchase, Money::No, ""),
+    ("РеализацияТоваровУслуг", Scheme::Sale, Money::No, ""),
 ];
 
 const PART: &str = "РасшифровкаПлатежа";
@@ -83,6 +122,10 @@ pub struct Input {
     pub operation: String,
     pub comment: String,
     pub lines: Vec<Line>,
+    /// Заповнюється замість `lines` для товарних документів.
+    pub goods: Option<Goods>,
+    /// Назви вибраних значень за їхніми ключами; лише для показу.
+    pub titles: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -121,12 +164,13 @@ pub struct FormData {
 /// Типи документів, які можна вводити в цій базі.
 pub fn forms(c: &Connection) -> Result<Vec<Form>> {
     let mut out = Vec::new();
-    for (name, money, account_field) in FORMS {
+    for (name, scheme, money, account_field) in FORMS {
         if let Some(t) = meta::table(c, name, Some("Документ"))? {
             out.push(Form {
                 name,
                 title: t.title,
                 money,
+                scheme,
                 account_field,
             });
         }
@@ -144,14 +188,14 @@ fn form(c: &Connection, name: &str) -> Result<(Form, Table)> {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-enum Values {
+pub(crate) enum Values {
     Catalog(String),
     Documents,
     Unknown,
 }
 
 /// Звідки беруться значення виду субконто. Визначається один раз і запам'ятовується.
-fn values_of(c: &Connection, kind: &[u8]) -> Result<Values> {
+pub(crate) fn values_of(c: &Connection, kind: &[u8]) -> Result<Values> {
     let setting = format!("субконто.{}", hex(kind));
     let known: Option<String> = c
         .prepare_cached("SELECT value FROM settings WHERE key = ?1")?
@@ -225,7 +269,7 @@ fn detect(c: &Connection, kind: &[u8]) -> Result<Values> {
 }
 
 /// Види субконто рахунку по порядку.
-fn kinds_of(c: &Connection, account: &[u8]) -> Result<Vec<Vec<u8>>> {
+pub(crate) fn kinds_of(c: &Connection, account: &[u8]) -> Result<Vec<Vec<u8>>> {
     let table: Option<i64> = c
         .query_row(
             "SELECT t.id FROM src_table t JOIN src_column k ON k.table_id = t.id
@@ -357,14 +401,18 @@ pub fn form_data(c: &Connection, name: &str) -> Result<FormData> {
     })
 }
 
-/// Значення для вибору в субконто. `owner` обмежує, наприклад, договори контрагентом.
+/// Значення для вибору. `kind` — вид субконто або внутрішня назва довідника;
+/// `owner` обмежує, наприклад, договори контрагентом.
 pub fn values(c: &Connection, kind: &str, search: &str, owner: &str) -> Result<Vec<Choice>> {
-    index(c)?;
     const LIMIT: usize = 100;
-    let kind = unhex(kind)?;
+    index(c)?;
     let needle = search.trim().to_lowercase();
     let mut found: Vec<Vec<u8>> = Vec::new();
-    match values_of(c, &kind)? {
+    let (source, kind) = match unhex(kind) {
+        Ok(kind) => (values_of(c, &kind)?, kind),
+        Err(_) => (Values::Catalog(kind.into()), Vec::new()),
+    };
+    match source {
         Values::Catalog(name) => {
             let t = meta::table(c, &name, None)?
                 .ok_or_else(|| Error("Довідника немає в базі.".into()))?;
@@ -416,7 +464,7 @@ pub fn values(c: &Connection, kind: &str, search: &str, owner: &str) -> Result<V
 }
 
 /// `1 234,5` → 123450 для двох знаків.
-fn parse_scaled(text: &str, scale: u32) -> Result<i64> {
+pub(crate) fn parse_scaled(text: &str, scale: u32) -> Result<i64> {
     let bad = || Error(format!("Неправильне число: «{text}»."));
     let clean: String = text
         .chars()
@@ -459,15 +507,17 @@ fn blob(text: &str) -> Result<Option<Vec<u8>>> {
 
 /// Сторона проводки, готова до запису.
 #[derive(Clone)]
-struct Posting {
-    account: Vec<u8>,
+pub(crate) struct Posting {
+    pub account: Vec<u8>,
     /// (вид, значення, джерело значень)
-    dims: Vec<(Vec<u8>, Value, Values)>,
-    quantity: Option<i64>,
+    pub dims: Vec<(Vec<u8>, Value, Values)>,
+    pub quantity: Option<i64>,
+    /// Податкове призначення (лише в товарних проводках).
+    pub tax: Value,
 }
 
 impl Posting {
-    fn new(c: &Connection, side: &Side) -> Result<Self> {
+    pub fn new(c: &Connection, side: &Side) -> Result<Self> {
         if side.account.is_empty() {
             return Err(Error("У кожному рядку потрібні рахунки.".into()));
         }
@@ -504,11 +554,12 @@ impl Posting {
             account,
             dims,
             quantity,
+            tax: Value::Null,
         })
     }
 
     /// Значення субконто з заданого довідника.
-    fn value(&self, catalog: &str) -> Value {
+    pub fn value(&self, catalog: &str) -> Value {
         self.dims
             .iter()
             .find(|(_, _, source)| matches!(source, Values::Catalog(n) if n == catalog))
@@ -541,7 +592,9 @@ fn by_documents(c: &Connection, contract: &Value) -> Result<bool> {
 
 /// Ділить суму по боргах договору, починаючи з найстарішого; решта — на сам платіж.
 /// `side` — сторона, на яку пишеться рахунок розрахунків (0 — Дт, 1 — Кт).
-fn settle(
+/// `since` — старіші за цю дату залишки не зараховуються; порожньо — без обмеження.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn settle(
     c: &Connection,
     posting: &Posting,
     at: usize,
@@ -549,6 +602,7 @@ fn settle(
     period: &str,
     amount: i64,
     own: &[u8],
+    since: &str,
 ) -> Result<Vec<(Value, i64)>> {
     let own = Value::Blob(own.to_vec());
     let contract = posting.value(CONTRACTS);
@@ -595,7 +649,7 @@ fn settle(
     }
     // платіж по Кт гасить дебетові залишки, по Дт — кредитові
     let want = if side == 1 { 1 } else { -1 };
-    debts.retain(|d| d.1 * want > 0 && d.0 != Value::Null);
+    debts.retain(|d| d.1 * want > 0 && d.0 != Value::Null && d.2.as_str() >= since);
     debts.sort_by(|a, b| a.2.cmp(&b.2));
     let mut rest = amount;
     let mut out = Vec::new();
@@ -622,7 +676,7 @@ fn index(c: &Connection) -> Result<()> {
         // індекс entry_dim за видом свідомо не створюється: він збиває планувальник з'єднань
         "CREATE INDEX IF NOT EXISTS entry_doc ON entry (doc, line);",
     )?;
-    for (name, _, _) in FORMS {
+    for (name, ..) in FORMS {
         if let Some(t) = meta::table(c, name, Some("Документ"))? {
             t.index(c, "ID")?;
             t.index(c, "Date_Time")?;
@@ -640,15 +694,15 @@ fn index(c: &Connection) -> Result<()> {
 /// Прибирає все, що записав документ.
 fn remove(c: &Connection, table: &Table, id: &[u8]) -> Result<()> {
     let value = Value::Blob(id.to_vec());
-    let title: Option<String> = c
-        .query_row(
-            "SELECT name FROM src_table WHERE id = ?1",
-            [table.id],
-            |r| r.get(0),
-        )
-        .optional()?;
-    if let Some(name) = title {
-        if let Some(part) = meta::table(c, &format!("{name}.{PART}"), None)? {
+    let parts: Vec<String> = c
+        .prepare(
+            "SELECT p.name FROM src_table p JOIN src_table d ON d.id = ?1
+             WHERE p.name LIKE d.name || '.%'",
+        )?
+        .query_map([table.id], |r| r.get(0))?
+        .collect::<std::result::Result<_, _>>()?;
+    for name in parts {
+        if let Some(part) = meta::table(c, &name, None)? {
             part.delete(c, "_Owner", &value)?;
         }
     }
@@ -668,7 +722,7 @@ fn remove(c: &Connection, table: &Table, id: &[u8]) -> Result<()> {
 }
 
 /// Реквізит з останнього документа того ж виду: організація, валюта тощо.
-fn usual(c: &Connection, table: &Table, name: &str) -> Result<Value> {
+pub(crate) fn usual(c: &Connection, table: &Table, name: &str) -> Result<Value> {
     if table.column(name).is_none() {
         return Ok(Value::Null);
     }
@@ -698,6 +752,49 @@ fn next_number(c: &Connection, table: &Table) -> Result<String> {
     Ok(format!("{head}{next:0>width$}", width = digits.max(1)))
 }
 
+/// Додає проводку з аналітикою обох сторін.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn entry(
+    c: &Connection,
+    period: &str,
+    id: &[u8],
+    line: i64,
+    dt: &Posting,
+    ct: &Posting,
+    amount: i64,
+    organization: &Value,
+    note: &str,
+) -> Result<()> {
+    c.execute(
+        "INSERT INTO entry
+             (period, doc, line, dt, ct, amount, qty_dt, qty_ct, org, note, active, tax_dt, tax_ct)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 1, ?11, ?12)",
+        (
+            period,
+            id,
+            line,
+            &dt.account,
+            &ct.account,
+            amount,
+            dt.quantity,
+            ct.quantity,
+            organization,
+            note,
+            &dt.tax,
+            &ct.tax,
+        ),
+    )?;
+    for (side, posting) in [(0i64, dt), (1, ct)] {
+        for (kind, value, _) in &posting.dims {
+            c.execute(
+                "INSERT INTO entry_dim (doc, line, side, kind, value) VALUES (?1, ?2, ?3, ?4, ?5)",
+                (id, line, side, kind, value),
+            )?;
+        }
+    }
+    Ok(())
+}
+
 /// Записує документ і проводить його в межах відкритої транзакції.
 fn write(c: &Connection, input: &Input, id: &[u8]) -> Result<()> {
     index(c)?;
@@ -709,6 +806,17 @@ fn write(c: &Connection, input: &Input, id: &[u8]) -> Result<()> {
         _ => return Err(Error("Неправильний час.".into())),
     };
     let period = format!("{} {time}", input.date);
+    if matches!(
+        form.scheme,
+        Scheme::Transfer | Scheme::WriteOff | Scheme::Purchase | Scheme::Sale
+    ) {
+        let number = match input.number.trim() {
+            "" => next_number(c, &table)?,
+            n => n.to_string(),
+        };
+        let header = goods::post(c, &form, &table, input, id, &period)?;
+        return finish(c, &form, &table, input, id, &period, &number, header);
+    }
     if input.lines.is_empty() {
         return Err(Error("Додайте хоча б один рядок.".into()));
     }
@@ -756,7 +864,7 @@ fn write(c: &Connection, input: &Input, id: &[u8]) -> Result<()> {
                 .map(|at| (posting, at, side))
         });
         let split = match auto {
-            Some((posting, at, side)) => settle(c, posting, at, side, &period, amount, id)?
+            Some((posting, at, side)) => settle(c, posting, at, side, &period, amount, id, "")?
                 .into_iter()
                 .map(|(d, sum)| (Some((side, at, d)), sum))
                 .collect(),
@@ -768,37 +876,22 @@ fn write(c: &Connection, input: &Input, id: &[u8]) -> Result<()> {
         };
         for (settled, sum) in split {
             entry_line += 1;
-            // кількість не ділиться між частинами оплати
-            c.execute(
-                "INSERT INTO entry
-                     (period, doc, line, dt, ct, amount, qty_dt, qty_ct, org, note, active)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 1)",
-                (
-                    &period,
-                    id,
-                    entry_line,
-                    &dt.account,
-                    &ct.account,
-                    sum,
-                    dt.quantity,
-                    ct.quantity,
-                    &organization,
-                    &note,
-                ),
-            )?;
-            for (side, posting) in [(0i64, &dt), (1, &ct)] {
-                for (at, (kind, value, _)) in posting.dims.iter().enumerate() {
-                    let value = match &settled {
-                        Some((s, a, d)) if *s == side && *a == at => d,
-                        _ => value,
-                    };
-                    c.execute(
-                        "INSERT INTO entry_dim (doc, line, side, kind, value)
-                         VALUES (?1, ?2, ?3, ?4, ?5)",
-                        (id, entry_line, side, kind, value),
-                    )?;
-                }
+            let (mut dt, mut ct) = (dt.clone(), ct.clone());
+            if let Some((side, at, document)) = settled {
+                let posting = if side == 0 { &mut dt } else { &mut ct };
+                posting.dims[at].1 = document;
             }
+            entry(
+                c,
+                &period,
+                id,
+                entry_line,
+                &dt,
+                &ct,
+                sum,
+                &organization,
+                &note,
+            )?;
         }
         let number_of_line = index as i64 + 1;
         if let (Some(part), Some((posting, _))) = (&part, other) {
@@ -856,18 +949,8 @@ fn write(c: &Connection, input: &Input, id: &[u8]) -> Result<()> {
         Money::Ct => (&ct, &dt),
         _ => (&dt, &ct),
     };
-    let year = format!("{}-01-01 00:00:00", &input.date[..4]);
-    let mut header = vec![
-        ("ID", doc.clone()),
-        ("Marked", Value::Integer(0)),
-        ("Date_Time", Value::Text(period.clone())),
-        ("NumberPrefix", Value::Text(year)),
-        ("Number", Value::Text(number.clone())),
-        ("Posted", Value::Integer(1)),
-        ("Организация", organization),
-        ("ВидОперации", optional(operation)),
-        ("Комментарий", Value::Text(input.comment.clone())),
-    ];
+    let mut header = vec![("ВидОперации", optional(operation))];
+    header.push(("Организация", organization));
     if form.money == Money::No {
         header.push(("СуммаОперации", Value::Integer(total)));
         header.push(("Содержание", Value::Text(input.comment.clone())));
@@ -889,6 +972,33 @@ fn write(c: &Connection, input: &Input, id: &[u8]) -> Result<()> {
             ),
         ]);
     }
+    finish(c, &form, &table, input, id, &period, &number, header)
+}
+
+/// Спільна частина запису: шапка, назва посилання та введене користувачем.
+#[allow(clippy::too_many_arguments)]
+fn finish(
+    c: &Connection,
+    form: &Form,
+    table: &Table,
+    input: &Input,
+    id: &[u8],
+    period: &str,
+    number: &str,
+    mut header: Vec<(&str, Value)>,
+) -> Result<()> {
+    header.extend([
+        ("ID", Value::Blob(id.to_vec())),
+        ("Marked", Value::Integer(0)),
+        ("Date_Time", Value::Text(period.into())),
+        (
+            "NumberPrefix",
+            Value::Text(format!("{}-01-01 00:00:00", &input.date[..4])),
+        ),
+        ("Number", Value::Text(number.into())),
+        ("Posted", Value::Integer(1)),
+        ("Комментарий", Value::Text(input.comment.clone())),
+    ]);
     table.insert(c, header)?;
     c.execute(
         "INSERT OR REPLACE INTO ref (id, text) VALUES (?1, ?2)",
@@ -903,7 +1013,8 @@ fn write(c: &Connection, input: &Input, id: &[u8]) -> Result<()> {
     )?;
     let stored = Input {
         id: hex(id),
-        number,
+        number: number.into(),
+        titles: BTreeMap::new(),
         ..input.clone()
     };
     let json = serde_json::to_string(&stored).map_err(|e| Error(e.to_string()))?;
@@ -937,6 +1048,9 @@ pub fn own(c: &Connection, id: &str) -> Result<Option<Input>> {
             }
         }
     }
+    if let Some(goods) = &input.goods {
+        input.titles = goods::titles(c, goods)?;
+    }
     Ok(Some(input))
 }
 
@@ -944,9 +1058,44 @@ fn new_id(c: &Connection) -> Result<Vec<u8>> {
     Ok(c.query_row("SELECT randomblob(16)", [], |r| r.get(0))?)
 }
 
+/// Дата, по яку включно зміни заборонені; порожня — заборони немає.
+pub fn lock(c: &Connection) -> Result<String> {
+    Ok(
+        c.query_row("SELECT value FROM settings WHERE key = 'lock'", [], |r| {
+            r.get(0)
+        })
+        .optional()?
+        .unwrap_or_default(),
+    )
+}
+
+pub fn set_lock(c: &Connection, date: &str) -> Result<()> {
+    if !date.is_empty() {
+        check_date(date)?;
+    }
+    c.execute(
+        "INSERT OR REPLACE INTO settings (key, value) VALUES ('lock', ?1)",
+        [date],
+    )?;
+    Ok(())
+}
+
+fn open_period(c: &Connection, date: &str) -> Result<()> {
+    let lock = lock(c)?;
+    if !lock.is_empty() && date <= lock.as_str() {
+        return Err(Error(format!(
+            "Період по {} закритий для змін.",
+            crate::date_ua(&lock)
+        )));
+    }
+    Ok(())
+}
+
 /// Записує новий документ або переписує введений раніше. Повертає ідентифікатор.
 pub fn save(c: &Connection, input: &Input) -> Result<String> {
+    goods::taxes(c)?;
     let tx = c.unchecked_transaction()?;
+    open_period(&tx, &input.date)?;
     let mut input = input.clone();
     let id = if input.id.is_empty() {
         new_id(&tx)?
@@ -955,6 +1104,7 @@ pub fn save(c: &Connection, input: &Input) -> Result<String> {
         let old = own(&tx, &input.id)?.ok_or_else(|| {
             Error("Змінювати можна лише документи, введені в цій програмі.".into())
         })?;
+        open_period(&tx, &old.date)?;
         if old.form != input.form {
             return Err(Error("Вид документа не змінюється.".into()));
         }
@@ -973,6 +1123,7 @@ pub fn delete(c: &Connection, id: &str) -> Result<()> {
     let tx = c.unchecked_transaction()?;
     let input = own(&tx, id)?
         .ok_or_else(|| Error("Вилучати можна лише документи, введені в цій програмі.".into()))?;
+    open_period(&tx, &input.date)?;
     remove(&tx, &form(&tx, &input.form)?.1, &unhex(id)?)?;
     tx.commit()?;
     Ok(())
@@ -981,6 +1132,7 @@ pub fn delete(c: &Connection, id: &str) -> Result<()> {
 /// Проводки, які зробив би документ. Нічого не записує.
 /// Якщо `instead` — наявний документ, його власні рухи не враховуються.
 pub fn preview(c: &Connection, input: &Input, instead: &str) -> Result<Vec<CardRow>> {
+    goods::taxes(c)?;
     let tx = c.unchecked_transaction()?;
     let id = match instead {
         "" => new_id(&tx)?,
@@ -1031,6 +1183,21 @@ pub fn draft(c: &Connection, id: &str) -> Result<Input> {
     }
     let (form, (operation, comment)) =
         source.ok_or_else(|| Error("Такий документ копіювати не можна.".into()))?;
+    if !matches!(form.scheme, Scheme::Money | Scheme::Manual) {
+        let (_, table) = self::form(c, form.name)?;
+        let goods = goods::read(c, &form, &table, &value)?;
+        return Ok(Input {
+            form: form.name.into(),
+            operation: match operation {
+                Value::Blob(b) => hex(&b),
+                _ => String::new(),
+            },
+            comment: comment.unwrap_or_default(),
+            titles: goods::titles(c, &goods)?,
+            goods: Some(goods),
+            ..Input::default()
+        });
+    }
     let entries: Vec<Entry> = c
         .prepare(
             "SELECT line, dt, ct, amount, qty_dt, qty_ct, ifnull(note, '') FROM entry
@@ -1156,7 +1323,7 @@ pub fn blank(c: &Connection, name: &str, operation: &str) -> Result<Input> {
         lines: vec![Line::default()],
         ..Input::default()
     };
-    if form.money == Money::No {
+    if form.scheme == Scheme::Manual {
         return Ok(input);
     }
     let operation = match operation {
@@ -1177,6 +1344,17 @@ pub fn blank(c: &Connection, name: &str, operation: &str) -> Result<Input> {
             .unwrap_or(Value::Null),
         o => Value::Blob(unhex(o)?),
     };
+    if form.scheme != Scheme::Money {
+        let (goods, titles) = goods::blank(c, &form, &table)?;
+        input.operation = match operation {
+            Value::Blob(b) => hex(&b),
+            _ => String::new(),
+        };
+        input.lines.clear();
+        input.goods = Some(goods);
+        input.titles = titles;
+        return Ok(input);
+    }
     let last: Option<Vec<u8>> = c
         .query_row(
             &format!(

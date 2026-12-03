@@ -35,6 +35,39 @@ impl Table {
         Ok(())
     }
 
+    /// Рядки, де реквізит `name` дорівнює `value`: реквізит → значення.
+    pub fn rows(
+        &self,
+        c: &Connection,
+        name: &str,
+        value: &Value,
+    ) -> Result<Vec<HashMap<String, Value>>> {
+        let Some(column) = self.column(name) else {
+            return Ok(Vec::new());
+        };
+        let names: Vec<&String> = self.columns.keys().collect();
+        let list: Vec<String> = names.iter().map(|n| self.sql(n)).collect();
+        let order = self
+            .column("LineNo")
+            .map_or("rowid".to_string(), |c| format!("c{}", c.pos));
+        let mut q = c.prepare(&format!(
+            "SELECT {} FROM t{} WHERE c{} = ?1 ORDER BY {order}",
+            list.join(","),
+            self.id,
+            column.pos
+        ))?;
+        let mut found = q.query([value])?;
+        let mut out = Vec::new();
+        while let Some(r) = found.next()? {
+            let mut row = HashMap::new();
+            for (i, n) in names.iter().enumerate() {
+                row.insert((*n).clone(), r.get(i)?);
+            }
+            out.push(row);
+        }
+        Ok(out)
+    }
+
     /// Додає рядок; реквізити, яких немає в таблиці, пропускаються.
     pub fn insert(&self, c: &Connection, values: Vec<(&str, Value)>) -> Result<()> {
         let mut names = Vec::new();

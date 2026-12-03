@@ -170,6 +170,8 @@ fn main() {
             data::preview,
             data::save_document,
             data::delete_document,
+            data::lock,
+            data::set_lock,
             data::rows,
             data::groups
         ])

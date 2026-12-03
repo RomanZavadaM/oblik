@@ -1,9 +1,10 @@
 //! Перенесення вивантаження `.dt` у нову базу oblik.
+use crate::cd;
 use crate::config::{split_number, Metadata};
 use crate::events::{broken, Event, Events, Item, Node};
 use crate::rows::{self, Cell, Column, Kind};
-use crate::schema::{self, Table};
-use oblik_storage::rusqlite::{params_from_iter, types::Value as Sql, Connection};
+use crate::schema;
+use oblik_storage::rusqlite::{params_from_iter, types::Value as Sql, Connection, Transaction};
 use oblik_storage::{Error, Result};
 use std::collections::HashMap;
 use std::io::{BufRead, Read};
@@ -32,14 +33,14 @@ pub fn import(source: &Path, target: &Path, progress: &mut dyn FnMut(Progress)) 
     if target.exists() {
         return Err(Error("Файл бази вже існує. Виберіть іншу назву.".into()));
     }
-    let input = crate::open(source)?;
+    let source = Source::open(source)?;
     let mut part = target.as_os_str().to_owned();
     part.push(".part");
     let part = std::path::PathBuf::from(part);
     // залишок перерваного попереднього імпорту
     let _ = std::fs::remove_file(&part);
     oblik_storage::create(&part)?;
-    let done = fill(Events::new(input), &part, progress);
+    let done = source.fill(&part, progress);
     match done {
         Ok(summary) => {
             std::fs::rename(&part, target)?;
@@ -52,16 +53,47 @@ pub fn import(source: &Path, target: &Path, progress: &mut dyn FnMut(Progress)) 
     }
 }
 
+/// Звідки беруться дані.
+enum Source {
+    Dump(Box<dyn BufRead>),
+    File(cd::Database),
+}
+
+impl Source {
+    /// Вид файла визначається за вмістом, а не за назвою.
+    fn open(path: &Path) -> Result<Source> {
+        let mut head = [0; 8];
+        std::fs::File::open(path)?.read_exact(&mut head)?;
+        Ok(if &head == cd::SIGNATURE {
+            Source::File(cd::Database::open(path)?)
+        } else {
+            Source::Dump(Box::new(crate::open(path)?))
+        })
+    }
+
+    fn fill(self, base: &Path, progress: &mut dyn FnMut(Progress)) -> Result<Summary> {
+        match self {
+            Source::Dump(input) => fill(Events::new(input), base, progress),
+            Source::File(db) => fill_file(db, base, progress),
+        }
+    }
+}
+
+fn temporary(base: &Path) -> Result<Connection> {
+    let c = oblik_storage::open(base)?;
+    // база ще тимчасова: за збою її просто видаляють
+    c.pragma_update(None, "synchronous", "OFF")?;
+    c.pragma_update(None, "journal_mode", "MEMORY")?;
+    c.pragma_update(None, "cache_size", -200_000)?;
+    Ok(c)
+}
+
 fn fill<R: BufRead>(
     mut events: Events<R>,
     base: &Path,
     progress: &mut dyn FnMut(Progress),
 ) -> Result<Summary> {
-    let mut c = oblik_storage::open(base)?;
-    // база ще тимчасова: за збою її просто видаляють
-    c.pragma_update(None, "synchronous", "OFF")?;
-    c.pragma_update(None, "journal_mode", "MEMORY")?;
-    c.pragma_update(None, "cache_size", -200_000)?;
+    let mut c = temporary(base)?;
 
     let mut files: HashMap<String, Vec<u8>> = HashMap::new();
     let mut db_names = Vec::new();
@@ -108,14 +140,16 @@ fn fill<R: BufRead>(
                 Event::Open => {
                     let table = &tables[next];
                     next += 1;
-                    let mut plan = loader.plan(table, next)?;
+                    let columns = rows::columns(table);
+                    let mut plan = loader.plan(&table.name, columns, next)?;
                     let mut count = 0u64;
                     loop {
                         match events.next()?.ok_or_else(|| broken("дані обірвані"))? {
                             Event::Open => {
                                 let row = events.rest()?;
                                 if let Some(plan) = &mut plan {
-                                    loader.row(plan, &row).map_err(|e| {
+                                    let cells = rows::decode(&plan.columns, &row)?;
+                                    loader.row(plan, &cells).map_err(|e| {
                                         Error(format!(
                                             "{} (таблиця {}, рядок {})",
                                             e,
@@ -155,10 +189,19 @@ fn fill<R: BufRead>(
             }
         }
     }
+    finish_base(tx, summary, tables.len(), progress)
+}
+
+fn finish_base(
+    tx: Transaction,
+    summary: Summary,
+    tables: usize,
+    progress: &mut dyn FnMut(Progress),
+) -> Result<Summary> {
     progress(Progress {
         stage: "Індекси".into(),
-        done: tables.len(),
-        total: tables.len(),
+        done: tables,
+        total: tables,
         rows: summary.rows,
     });
     tx.execute_batch(
@@ -178,6 +221,152 @@ fn fill<R: BufRead>(
     Ok(summary)
 }
 
+/// Рядки таблиці `Config` чи `Params`: назва файла та його частини по порядку.
+fn stored_files(
+    db: &mut cd::Database,
+    table: &cd::Table,
+    wanted: &dyn Fn(&str) -> bool,
+) -> Result<HashMap<String, Vec<u8>>> {
+    let (Some(name), Some(data)) = (table.field("FILENAME"), table.field("BINARYDATA")) else {
+        return Err(Error("Незнайома будова сховища конфігурації.".into()));
+    };
+    let part = table.field("PARTNO");
+    let name_column = cd::Column::plain(name);
+    let part_column = part.map(cd::Column::plain);
+    let mut parts: HashMap<String, Vec<(i64, Vec<u8>)>> = HashMap::new();
+    db.records(table, &mut |db, record, blob| {
+        let Cell::Text(file) = cd::cell(db, table, &name_column, record, blob)? else {
+            return Ok(());
+        };
+        if !wanted(&file) {
+            return Ok(());
+        }
+        let number = match &part_column {
+            Some(c) => match cd::cell(db, table, c, record, blob)? {
+                Cell::Num(n) => n,
+                _ => 0,
+            },
+            None => 0,
+        };
+        let bytes = match cd::raw(&table.fields[data], record) {
+            Some(at) => db.blob(blob, at)?,
+            None => Vec::new(),
+        };
+        parts.entry(file).or_default().push((number, bytes));
+        Ok(())
+    })?;
+    Ok(parts
+        .into_iter()
+        .map(|(file, mut list)| {
+            list.sort_by_key(|p| p.0);
+            let packed: Vec<u8> = list.into_iter().flat_map(|p| p.1).collect();
+            (file, unpack(packed))
+        })
+        .collect())
+}
+
+fn fill_file(
+    mut db: cd::Database,
+    base: &Path,
+    progress: &mut dyn FnMut(Progress),
+) -> Result<Summary> {
+    let mut c = temporary(base)?;
+    progress(Progress {
+        stage: "Читання конфігурації".into(),
+        done: 0,
+        total: 0,
+        rows: 0,
+    });
+    let all = db.tables()?;
+    let find = |name: &str| {
+        all.iter()
+            .find(|t| t.name == name)
+            .ok_or_else(|| Error(format!("У базі немає таблиці {name}.")))
+    };
+    let files = stored_files(&mut db, find("CONFIG")?, &object_file)?;
+    let params = stored_files(&mut db, find("PARAMS")?, &|n| n == "DBNames")?;
+    let meta = Metadata::new(&files, params.get("DBNames").map_or(&[], Vec::as_slice));
+    drop(files);
+
+    // переліки й довідники — першими, щоб назви були вже під час перенесення
+    let data: Vec<(String, &cd::Table)> = all
+        .iter()
+        .filter_map(|t| Some((cd::logical_table(&t.name)?, t)))
+        .collect();
+    let total = data.len();
+    let mut summary = Summary::default();
+    let tx = c.transaction()?;
+    {
+        let mut loader = Loader {
+            c: &tx,
+            meta: &meta,
+            summary: &mut summary,
+        };
+        for (number, (name, table)) in data.iter().enumerate() {
+            let source = cd::columns(table);
+            let columns = source
+                .iter()
+                .map(|c| rows::Column::new(&c.name, c.kind, c.scale))
+                .collect();
+            if let Some(mut plan) = loader.plan(name, columns, number + 1)? {
+                let mut count = 0u64;
+                let mut failed = None;
+                db.records(table, &mut |db, record, blob| {
+                    if failed.is_some() {
+                        return Ok(());
+                    }
+                    let cells = source
+                        .iter()
+                        .map(|c| cd::cell(db, table, c, record, blob))
+                        .collect::<std::io::Result<Vec<_>>>()?;
+                    if let Err(e) = loader.row(&mut plan, &cells) {
+                        failed = Some(Error(format!("{e} (таблиця {name})")));
+                    }
+                    count += 1;
+                    if count.is_multiple_of(50_000) {
+                        progress(Progress {
+                            stage: plan.title.clone(),
+                            done: number + 1,
+                            total,
+                            rows: loader.summary.rows + count,
+                        });
+                    }
+                    Ok(())
+                })?;
+                if let Some(e) = failed {
+                    return Err(e);
+                }
+                loader.finish(&plan, count)?;
+            }
+            if (number + 1) % 50 == 0 || number + 1 == total {
+                progress(Progress {
+                    stage: "Перенесення таблиць".into(),
+                    done: number + 1,
+                    total,
+                    rows: loader.summary.rows,
+                });
+            }
+        }
+    }
+    finish_base(tx, summary, total, progress)
+}
+
+/// Опис об'єкта конфігурації має назву-uuid.
+fn object_file(name: &str) -> bool {
+    name.len() == 36 && name.bytes().all(|b| b == b'-' || b.is_ascii_hexdigit())
+}
+
+fn unpack(packed: Vec<u8>) -> Vec<u8> {
+    let mut data = Vec::new();
+    let unpacked = flate2::read::DeflateDecoder::new(packed.as_slice())
+        .take(64 << 20)
+        .read_to_end(&mut data);
+    if unpacked.is_err() {
+        data = packed;
+    }
+    data
+}
+
 fn is_schema(record: &[Node]) -> bool {
     let list = record.get(1).map(Node::list).unwrap_or_default();
     matches!(record.first(), Some(Node::Item(Item::Int(_))))
@@ -195,7 +384,7 @@ fn keep_file(record: &[Node], files: &mut HashMap<String, Vec<u8>>, db_names: &m
         return;
     };
     let name = String::from_utf8_lossy(name);
-    let object = name.len() == 36 && name.bytes().all(|b| b == b'-' || b.is_ascii_hexdigit());
+    let object = object_file(&name);
     if !object && name != "DBNames" {
         return;
     }
@@ -209,13 +398,7 @@ fn keep_file(record: &[Node], files: &mut HashMap<String, Vec<u8>>, db_names: &m
         .flatten()
         .copied()
         .collect();
-    let mut data = Vec::new();
-    let unpacked = flate2::read::DeflateDecoder::new(packed.as_slice())
-        .take(64 << 20)
-        .read_to_end(&mut data);
-    if unpacked.is_err() {
-        data = packed;
-    }
+    let data = unpack(packed);
     if object {
         files.entry(name.into_owned()).or_default().extend(data);
     } else {
@@ -369,10 +552,10 @@ fn plain_text(cell: &Cell, scale: u32) -> Option<String> {
 
 impl Loader<'_> {
     /// Чи переносити таблицю і як. `None` — службова або з секретами.
-    fn plan(&mut self, table: &Table, id: usize) -> Result<Option<Plan>> {
-        let (head, sub) = match table.name.split_once('.') {
+    fn plan(&mut self, table: &str, columns: Vec<Column>, id: usize) -> Result<Option<Plan>> {
+        let (head, sub) = match table.split_once('.') {
             Some((h, s)) => (h, Some(s)),
-            None => (table.name.as_str(), None),
+            None => (table, None),
         };
         let Some((prefix, _)) = split_number(head) else {
             return Ok(None);
@@ -397,7 +580,6 @@ impl Loader<'_> {
             self.summary.excluded += 1;
             return Ok(None);
         }
-        let columns = rows::columns(table);
         let names: Vec<_> = columns
             .iter()
             .map(|c| field_names(self.meta, &c.field))
@@ -413,7 +595,7 @@ impl Loader<'_> {
         };
         Ok(Some(Plan {
             id,
-            sql_name: table.name.clone(),
+            sql_name: table.to_string(),
             name,
             title,
             kind: if sub.is_some() {
@@ -434,11 +616,10 @@ impl Loader<'_> {
         }))
     }
 
-    fn row(&mut self, plan: &mut Plan, row: &[Node]) -> Result<()> {
-        let cells = rows::decode(&plan.columns, row)?;
+    fn row(&mut self, plan: &mut Plan, cells: &[Cell]) -> Result<()> {
         // переліки потрібні лише як назви значень
         if plan.prefix == "Enum" {
-            return self.presentation(plan, &cells);
+            return self.presentation(plan, cells);
         }
         if plan.kept.is_empty() {
             return Ok(());
@@ -456,12 +637,12 @@ impl Loader<'_> {
         self.c
             .prepare_cached(plan.insert.as_deref().unwrap_or_default())?
             .execute(params_from_iter(plan.kept.iter().map(|i| sql(&cells[*i]))))?;
-        self.presentation(plan, &cells)?;
+        self.presentation(plan, cells)?;
         match plan.role {
             Role::Plain => {}
-            Role::Account => self.account(plan, &cells)?,
-            Role::Entry => self.entry(plan, &cells)?,
-            Role::EntryDim => self.entry_dim(plan, &cells)?,
+            Role::Account => self.account(plan, cells)?,
+            Role::Entry => self.entry(plan, cells)?,
+            Role::EntryDim => self.entry_dim(plan, cells)?,
         }
         Ok(())
     }

@@ -54,6 +54,19 @@ pub struct Column {
     code: u8,
 }
 
+impl Column {
+    /// Колонка, значення якої вже розібрані.
+    pub fn new(field: &str, kind: Option<Kind>, scale: u32) -> Column {
+        Column {
+            field: field.to_string(),
+            kind,
+            scale,
+            parts: Vec::new(),
+            code: 0,
+        }
+    }
+}
+
 fn column(f: &Field) -> Option<Column> {
     // версія не зберігається у вивантаженні
     if f.types.len() == 1 && f.types[0].code == b'V' {

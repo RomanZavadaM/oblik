@@ -87,6 +87,7 @@ function sideFields(side, title, auto) {
 
 function renderForm() {
   const { data, input: doc } = entering;
+  if (doc.goods) return renderGoods();
   const money = data.form.money;
   const scroll = $("form-body").scrollTop;
   const head = el("div", undefined, "form-head");
@@ -154,6 +155,111 @@ function renderForm() {
   $("form-body").scrollTop = scroll;
 }
 
+const emptySide = () => ({ account: "", dims: [], quantity: "" });
+const emptyRow = service => ({ service, item: "", account: "", account_to: "", quantity: "", amount: "", tax: "", side: emptySide() });
+
+// вибір значення з довідника; `holder[key]` — ключ, назва — в `titles`
+function choose(label, holder, key, catalog, owner = () => "", cleared = []) {
+  const titles = entering.input.titles;
+  const b = el("button", titles[holder[key]] || "—", "value");
+  b.type = "button";
+  b.onclick = async () => {
+    const picked = await pickValue(label, catalog, owner());
+    if (!picked) return;
+    holder[key] = picked.value;
+    if (picked.value) titles[picked.value] = picked.title;
+    for (const other of cleared) holder[other] = "";
+    renderForm();
+  };
+  return field(label, b);
+}
+
+function account(label, holder, key, empty = "— рахунок —", filter = () => true) {
+  return field(label, select(
+    [["", empty], ...entering.data.accounts.filter(a => filter(a) || a.id === holder[key]).map(a => [a.id, `${a.code} ${a.title}`])],
+    holder[key],
+    id => { holder[key] = id; renderForm(); }));
+}
+
+// рахунки, на яких обліковується номенклатура
+const stockAccount = a => a.quantitative && a.dims.some(k => k.catalog === "Номенклатура");
+
+function renderGoods() {
+  const { data, input: doc } = entering;
+  const scheme = data.form.scheme, goods = doc.goods;
+  const trade = scheme === "purchase" || scheme === "sale";
+  const scroll = $("form-body").scrollTop;
+  const head = el("div", undefined, "form-head");
+  head.append(
+    field("Дата", input(doc.date, v => doc.date = v, "date")),
+    field("Номер", Object.assign(input(doc.number, v => doc.number = v), { placeholder: "наступний" })));
+  if (data.operations.length) {
+    head.append(field("Вид операції", select(
+      [["", "—"], ...data.operations.map(o => [o.value, o.title])],
+      doc.operation,
+      v => doc.operation = v)));
+  }
+  head.append(field("Коментар", input(doc.comment, v => doc.comment = v)));
+  const body = [head];
+
+  const who = el("div", undefined, "form-head");
+  if (trade) {
+    who.append(
+      choose("Контрагент", goods, "counterparty", "Контрагенты", undefined, ["contract"]),
+      choose("Договір", goods, "contract", "ДоговорыКонтрагентов", () => goods.counterparty),
+      account("Рахунок розрахунків", goods, "settlement"));
+  }
+  if (scheme === "transfer") {
+    who.append(choose("Зі складу", goods, "warehouse", "Склады"), choose("На склад", goods, "warehouse_to", "Склады"));
+  } else if (scheme !== "sale") {
+    who.append(choose("Склад", goods, "warehouse", "Склады"));
+  }
+  body.push(who);
+  if (scheme === "writeoff") {
+    body.push(el("h2", "Куди списати"), sideFields(goods.expense, "Рахунок витрат", false));
+  }
+
+  body.push(el("h2", "Рядки"));
+  goods.rows.forEach((row, i) => {
+    const box = el("fieldset");
+    box.append(el("legend", `Рядок ${i + 1}${scheme === "purchase" ? (row.service ? " — послуга" : " — товар") : ""}`));
+    const main = el("div", undefined, "side");
+    // з новим товаром податкове призначення визначається наново
+    main.append(choose(row.service ? "Послуга" : "Номенклатура", row, "item", "Номенклатура", undefined, ["tax"]));
+    if (!row.service) main.append(account("Рахунок обліку", row, "account", "— рахунок —", stockAccount));
+    if (scheme === "transfer") main.append(account("Рахунок в отримувача", row, "account_to", "той самий", stockAccount));
+    main.append(field("Кількість", input(row.quantity, v => row.quantity = v)));
+    if (trade) main.append(field("Сума", input(row.amount, v => row.amount = v)));
+    box.append(main);
+    if (row.service) box.append(sideFields(row.side, scheme === "sale" ? "Рахунок доходу" : "Рахунок витрат", false));
+    if (goods.rows.length > 1) {
+      const remove = el("button", "Прибрати рядок");
+      remove.type = "button";
+      remove.onclick = () => { goods.rows.splice(i, 1); renderForm(); };
+      box.append(remove);
+    }
+    body.push(box);
+  });
+  const adding = (title, service) => {
+    const b = el("button", title);
+    b.type = "button";
+    b.onclick = () => {
+      // рахунки й аналітика — як у попередньому такому самому рядку
+      const like = goods.rows.findLast(r => r.service === service);
+      const row = like ? structuredClone(like) : emptyRow(service);
+      row.item = row.tax = row.quantity = row.amount = "";
+      goods.rows.push(row);
+      renderForm();
+    };
+    return b;
+  };
+  if (scheme === "purchase") body.push(adding("+ Товар", false), adding("+ Послуга", true));
+  else body.push(adding("+ Рядок", scheme === "sale"));
+  body.push(el("div", undefined, "preview"));
+  $("form-body").replaceChildren(...body);
+  $("form-body").scrollTop = scroll;
+}
+
 // у грошових документах усі рядки мають ту саму грошову сторону
 function collected() {
   const doc = structuredClone(entering.input);
@@ -171,7 +277,8 @@ async function openForm(name, doc, title) {
   const data = await load("form_data", { form: name });
   if (!data) return;
   if (!doc.date) doc.date = today();
-  if (!doc.lines.length) doc.lines.push({ dt: { account: "", dims: [], quantity: "" }, ct: { account: "", dims: [], quantity: "" }, amount: "", note: "", income: "" });
+  doc.titles ??= {};
+  if (!doc.goods && !doc.lines.length) doc.lines.push({ dt: { account: "", dims: [], quantity: "" }, ct: { account: "", dims: [], quantity: "" }, amount: "", note: "", income: "" });
   Object.assign(entering, { data, input: doc });
   $("form-title").textContent = `${data.form.title}: ${title}`;
   renderForm();

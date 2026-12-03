@@ -1,0 +1,249 @@
+use super::*;
+use flate2::{write::DeflateEncoder, Compression};
+use oblik_storage::rusqlite::Connection;
+use std::io::Write;
+
+/// Складає файл `.1CD` з вигаданими даними.
+struct File1c {
+    pages: Vec<[u8; PAGE]>,
+}
+
+impl File1c {
+    fn page(&mut self) -> usize {
+        self.pages.push([0; PAGE]);
+        self.pages.len() - 1
+    }
+
+    fn put(&mut self, page: usize, at: usize, data: &[u8]) {
+        self.pages[page][at..at + data.len()].copy_from_slice(data);
+    }
+
+    /// Об'єкт у сторінці `head` (або новій) з одним листком розміщення.
+    fn object(&mut self, data: &[u8], head: Option<usize>) -> u32 {
+        let head = head.unwrap_or_else(|| self.page());
+        let table = self.page();
+        let mut count = 0u32;
+        for chunk in data.chunks(PAGE) {
+            let p = self.page();
+            self.put(p, 0, chunk);
+            self.put(table, 4 + count as usize * 4, &(p as u32).to_le_bytes());
+            count += 1;
+        }
+        self.put(table, 0, &count.to_le_bytes());
+        self.put(head, 0, OBJECT);
+        self.put(head, 8, &(data.len() as u32).to_le_bytes());
+        self.put(head, 24, &(table as u32).to_le_bytes());
+        head as u32
+    }
+}
+
+fn utf16le(text: &str) -> Vec<u8> {
+    text.encode_utf16().flat_map(u16::to_le_bytes).collect()
+}
+
+fn nvc(text: &str, length: usize) -> Vec<u8> {
+    let data = utf16le(text);
+    let mut out = ((data.len() / 2) as u16).to_le_bytes().to_vec();
+    out.extend(data);
+    out.resize(2 + length * 2, 0);
+    out
+}
+
+fn packed(value: i64, digits: usize) -> Vec<u8> {
+    let text = format!("{}{:0digits$}", i32::from(value >= 0), value.unsigned_abs());
+    let mut out = vec![0; (digits + 2) / 2];
+    for (i, c) in text.bytes().enumerate() {
+        out[i / 2] |= (c - b'0') << if i.is_multiple_of(2) { 4 } else { 0 };
+    }
+    out
+}
+
+fn stamp(text: &str) -> Vec<u8> {
+    text.as_bytes()
+        .chunks(2)
+        .map(|p| (p[0] - b'0') * 16 + p[1] - b'0')
+        .collect()
+}
+
+fn deflate(text: &str) -> Vec<u8> {
+    let mut e = DeflateEncoder::new(Vec::new(), Compression::default());
+    e.write_all(text.as_bytes()).unwrap();
+    e.finish().unwrap()
+}
+
+/// (назва, поля як в описі, записи без ознаки вилучення)
+type Sample = (&'static str, Vec<&'static str>, Vec<Vec<u8>>);
+
+fn build(tables: Vec<Sample>, blob: &[u8]) -> Vec<u8> {
+    let mut f = File1c {
+        pages: vec![[0; PAGE]; 3],
+    };
+    f.put(0, 0, SIGNATURE);
+    f.put(0, 8, &[8, 2, 14, 0]);
+    let blob = f.object(blob, None);
+    let mut root = vec![0; 32];
+    root.extend((tables.len() as u32).to_le_bytes());
+    for (name, fields, records) in tables {
+        // нульовий запис зарезервований і позначений вилученим
+        let size = records.first().map_or(4, Vec::len) + 1;
+        let mut data = vec![1; size.max(5)];
+        for r in records {
+            data.push(0);
+            data.extend(r);
+        }
+        let data = f.object(&data, None);
+        let text = format!(
+            "{{\"{name}\",0,\n{{\"Fields\",\n{}\n}},\n{{\"Files\",{data},{blob},0}}\n}}",
+            fields.join(",\n")
+        );
+        root.extend(f.object(text.as_bytes(), None).to_le_bytes());
+    }
+    f.object(&root, Some(2));
+    f.pages.concat()
+}
+
+/// Посилання так, як воно лежить у файлі.
+fn id(n: u8) -> Vec<u8> {
+    vec![n; 16]
+}
+
+#[test]
+fn imports_a_file_base() {
+    // блок 0 зарезервований; кожне значення тут вміщується в один блок
+    let mut blob = vec![0; 256];
+    let mut store = |data: Vec<u8>| {
+        let block = (blob.len() / 256) as u32;
+        let mut chunk = vec![0; 4];
+        chunk.extend((data.len() as u16).to_le_bytes());
+        chunk.extend(&data);
+        chunk.resize(256, 0);
+        blob.extend(chunk);
+        let mut value = block.to_le_bytes().to_vec();
+        value.extend((data.len() as u32).to_le_bytes());
+        value
+    };
+    let field = "11111111-1111-1111-1111-111111111111";
+    let object = "22222222-2222-2222-2222-222222222222";
+    let described = store(deflate(&format!(
+        "{{1,{{3,{{1,0,{field}}},\"Сумма\",{{1,\"uk\",\"Сума\"}},\"\"}}}}"
+    )));
+    let numbers = store(deflate(&format!("{{x,{{1,{{{field},\"Fld\",5}}}}}}")));
+    let storage = vec![
+        r#"{"FILENAME","NVC",0,40,0,"CI"}"#,
+        r#"{"BINARYDATA","I",0,0,0,"CS"}"#,
+        r#"{"PARTNO","N",0,10,0,"CS"}"#,
+    ];
+    let file = |name: &str, data: &[u8]| [nvc(name, 40), data.to_vec(), packed(0, 10)].concat();
+
+    let account = |n: u8, code: &str| [id(n), nvc(code, 5), nvc("Назва", 10), vec![0]].concat();
+    let entry = [
+        stamp("20240305101500"),
+        id(9),
+        packed(1, 9),
+        vec![1],
+        id(1),
+        id(2),
+        packed(-12345, 15),
+    ]
+    .concat();
+    let bytes = build(
+        vec![
+            ("CONFIG", storage.clone(), vec![file(object, &described)]),
+            ("PARAMS", storage, vec![file("DBNames", &numbers)]),
+            (
+                "_ACC1",
+                vec![
+                    r#"{"_IDRREF","B",0,16,0,"CS"}"#,
+                    r#"{"_CODE","NVC",0,5,0,"CS"}"#,
+                    r#"{"_DESCRIPTION","NVC",0,10,0,"CS"}"#,
+                    r#"{"_OFFBALANCE","L",0,0,0,"CS"}"#,
+                ],
+                vec![account(1, "311"), account(2, "361")],
+            ),
+            (
+                "_ACCRG2",
+                vec![
+                    r#"{"_PERIOD","DT",0,0,0,"CS"}"#,
+                    r#"{"_RECORDERRREF","B",0,16,0,"CS"}"#,
+                    r#"{"_LINENO","N",0,9,0,"CS"}"#,
+                    r#"{"_ACTIVE","L",0,0,0,"CS"}"#,
+                    r#"{"_ACCOUNTDTRREF","B",0,16,0,"CS"}"#,
+                    r#"{"_ACCOUNTCTRREF","B",0,16,0,"CS"}"#,
+                    r#"{"_FLD5","N",0,15,2,"CS"}"#,
+                ],
+                vec![entry],
+            ),
+        ],
+        &blob,
+    );
+
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("1Cv8.1CD");
+    std::fs::write(&source, bytes).unwrap();
+    let target = dir.path().join("base.oblik");
+    let summary = crate::import(&source, &target, &mut |_| {}).unwrap();
+    assert_eq!((summary.accounts, summary.entries), (2, 1));
+
+    let c = Connection::open(&target).unwrap();
+    let row: (String, String, i64, i64) = c
+        .query_row(
+            "SELECT e.period, a.code, e.amount, e.line
+             FROM entry e JOIN account a ON a.id = e.dt",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+        )
+        .unwrap();
+    assert_eq!(row, ("2024-03-05 10:15:00".into(), "311".into(), -12345, 1));
+}
+
+#[test]
+fn references_match_the_dump_order() {
+    let stored: Vec<u8> = (1..=16).collect();
+    assert_eq!(
+        reference(&stored),
+        Cell::Ref([16, 15, 14, 13, 12, 11, 10, 9, 1, 2, 3, 4, 5, 6, 7, 8])
+    );
+    assert_eq!(reference(&[0; 16]), Cell::Empty);
+}
+
+#[test]
+fn names_match_the_dump() {
+    assert_eq!(logical_table("_DOCUMENT34").as_deref(), Some("Document34"));
+    assert_eq!(
+        logical_table("_DOCUMENT34_VT567").as_deref(),
+        Some("Document34.VT567")
+    );
+    assert_eq!(
+        logical_table("_ACC12_EXTDIM3").as_deref(),
+        Some("Acc12.ExtDim3")
+    );
+    assert_eq!(logical_table("_ACCRGED7").as_deref(), Some("AccRgED7"));
+    assert_eq!(logical_table("_ACCRGCT7"), None);
+    assert_eq!(logical_table("_DOCUMENTCHNGR9"), None);
+    assert_eq!(logical_table("CONFIG"), None);
+    let name = |f: &str| logical(f).map(|(n, _)| n);
+    assert_eq!(name("_FLD12RREF").as_deref(), Some("Fld12"));
+    assert_eq!(name("_FLD12DT").as_deref(), Some("Fld12Dt"));
+    assert_eq!(name("_FLD12CTRREF").as_deref(), Some("Fld12Ct"));
+    assert_eq!(name("_FLD12_RRREF").as_deref(), Some("Fld12"));
+    assert_eq!(name("_IDRREF").as_deref(), Some("ID"));
+    assert_eq!(name("_DATE_TIME").as_deref(), Some("Date_Time"));
+    assert_eq!(name("_ACCOUNTDTRREF").as_deref(), Some("AccountDt"));
+    assert_eq!(name("_RECORDERRREF").as_deref(), Some("Recorder"));
+    assert_eq!(name("_LINENO45").as_deref(), Some("LineNo45"));
+    assert_eq!(name("_KEYFIELD"), None);
+}
+
+#[test]
+fn packed_values() {
+    // знак 1 — додатне; 12345,67
+    assert_eq!(number(&[0x11, 0x23, 0x45, 0x67], 7), Some(1_234_567));
+    assert_eq!(number(&[0x00, 0x50], 2), Some(-5));
+    assert_eq!(
+        date(&[0x20, 0x24, 0x03, 0x09, 0x23, 0x05, 0x59]).as_deref(),
+        Some("2024-03-09 23:05:59")
+    );
+    assert_eq!(date(&[0, 1, 1, 1, 0, 0, 0]), None);
+    assert_eq!(plain(-495_210, 2), "-4952.1");
+    assert_eq!(plain(1200, 2), "12");
+}

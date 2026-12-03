@@ -366,3 +366,120 @@ fn payment_closes_oldest_debts_and_can_be_edited_and_deleted() {
     assert_eq!(count(&c, "SELECT count(*) FROM t1"), 2);
     assert!(own(&c, &id).unwrap().is_none());
 }
+
+/// Склад із двома партіями товару (вигадані дані).
+fn with_stock(c: &Connection) {
+    c.execute_batch(
+        "CREATE TABLE t1 (c0,c1,c2,c3,c4); CREATE TABLE t2 (c0,c1,c2);
+         CREATE TABLE t3 (c0,c1,c2,c3); CREATE TABLE t4 (c0,c1);
+         INSERT INTO src_table VALUES
+             (1,'Document1','СписаниеТоваров','Списання товарів','Документ',0),
+             (2,'Acc2.ExtDim3','Хозрасчетный.ВидыСубконто','Рахунки: Види субконто','Таблична частина',3),
+             (3,'Document1.VT4','СписаниеТоваров.Товары','Списання: Товари','Таблична частина',0),
+             (4,'Reference5','Номенклатура','Номенклатура','Довідник',1);
+         INSERT INTO src_column VALUES
+             (1,0,'ID','ID','Посилання','ref',0), (1,1,'Date_Time','Date_Time','Дата','date',0),
+             (1,2,'Number','Number','Номер','str',0), (1,3,'Fld1','Склад','Склад','ref',0),
+             (1,4,'Fld2','СчетДт','Рахунок','ref',0),
+             (2,0,'_Owner','_Owner','Власник','ref',0), (2,1,'LineNo','LineNo','Рядок','num',0),
+             (2,2,'DimKind','DimKind','Вид','ref',0),
+             (3,0,'_Owner','_Owner','Власник','ref',0), (3,1,'LineNo4','LineNo','Рядок','num',0),
+             (3,2,'Fld3','Номенклатура','Товар','ref',0), (3,3,'Fld4','Количество','Кількість','num',3),
+             (4,0,'ID','ID','Посилання','ref',0), (4,1,'Description','Description','Назва','str',0);
+         INSERT INTO t2 VALUES (x'20',1,x'e0'), (x'20',2,x'd0'), (x'20',3,x'50');
+         INSERT INTO t4 VALUES (x'11','Цвяхи');
+         INSERT INTO settings VALUES ('субконто.e0','Номенклатура'), ('субконто.d0',''),
+             ('субконто.50','Склады');
+         INSERT INTO account VALUES (x'20','20','Товари',NULL,'20',0), (x'92','92','Витрати',NULL,'92',0);
+         INSERT INTO ref VALUES (x'20','20'), (x'92','92'), (x'11','Цвяхи'), (x'51','Склад'),
+             (x'a1','Партія 1'), (x'a2','Партія 2'), (x'e0','Номенклатура'), (x'd0','Партії'),
+             (x'50','Склади');
+         INSERT INTO entry (period,doc,line,dt,ct,amount,qty_dt,active) VALUES
+             ('2025-02-01 12:00:00',x'a2',1,x'20',NULL,20000,10000,1),
+             ('2025-01-01 12:00:00',x'a1',1,x'20',NULL,10000,10000,1);
+         INSERT INTO entry_dim VALUES
+             (x'a1',1,0,x'e0',x'11'), (x'a1',1,0,x'd0',x'a1'), (x'a1',1,0,x'50',x'51'),
+             (x'a2',1,0,x'e0',x'11'), (x'a2',1,0,x'd0',x'a2'), (x'a2',1,0,x'50',x'51');",
+    )
+    .unwrap();
+}
+
+fn write_off(quantities: &[&str]) -> Input {
+    Input {
+        form: "СписаниеТоваров".into(),
+        date: "2025-03-01".into(),
+        goods: Some(Goods {
+            warehouse: "b51".into(),
+            expense: Side {
+                account: "92".into(),
+                ..Side::default()
+            },
+            rows: quantities
+                .iter()
+                .map(|q| Row {
+                    item: "b11".into(),
+                    account: "20".into(),
+                    quantity: (*q).into(),
+                    ..Row::default()
+                })
+                .collect(),
+            ..Goods::default()
+        }),
+        ..Input::default()
+    }
+}
+
+#[test]
+fn goods_leave_by_fifo_and_the_closed_period_stays_closed() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("s.oblik");
+    oblik_storage::create(&path).unwrap();
+    let c = oblik_storage::open(&path).unwrap();
+    with_stock(&c);
+
+    let sums = |rows: &[CardRow]| -> Vec<(String, String)> {
+        rows.iter()
+            .map(|r| (r.credit_quantity.clone(), r.amount.clone()))
+            .collect()
+    };
+    let pair = |q: &str, a: &str| (q.to_string(), a.to_string());
+    // два рядки того самого товару не беруть ту саму партію двічі
+    let rows = preview(&c, &write_off(&["4", "11"]), "").unwrap();
+    assert_eq!(
+        sums(&rows),
+        [
+            pair("4,000", "40,00"),
+            pair("6,000", "60,00"),
+            pair("5,000", "100,00")
+        ]
+    );
+    assert!(rows[2].credit_analytics.contains("Партія 2"));
+
+    let short = preview(&c, &write_off(&["21"]), "")
+        .unwrap_err()
+        .to_string();
+    assert!(short.contains("лише 20,000"), "{short}");
+    assert_eq!(count(&c, "SELECT count(*) FROM entry"), 2);
+
+    let id = save(&c, &write_off(&["15"])).unwrap();
+    assert_eq!(
+        count(&c, "SELECT sum(amount) FROM entry WHERE ct = x'20'"),
+        20000
+    );
+    let copy = draft(&c, &id).unwrap();
+    assert_eq!(copy.goods.unwrap().rows[0].quantity, "15,000");
+    // зміна бачить залишки без власного попереднього списання
+    let mut edit = own(&c, &id).unwrap().unwrap();
+    edit.goods.as_mut().unwrap().rows[0].quantity = "20".into();
+    save(&c, &edit).unwrap();
+    assert_eq!(count(&c, "SELECT count(*) FROM t3"), 1);
+
+    set_lock(&c, "2025-03-31").unwrap();
+    assert_eq!(lock(&c).unwrap(), "2025-03-31");
+    assert!(delete(&c, &id).is_err());
+    assert!(save(&c, &edit).is_err());
+    set_lock(&c, "").unwrap();
+    delete(&c, &id).unwrap();
+    assert_eq!(count(&c, "SELECT count(*) FROM entry"), 2);
+    assert_eq!(count(&c, "SELECT count(*) FROM t3"), 0);
+}

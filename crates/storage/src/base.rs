@@ -26,6 +26,9 @@ const MIGRATIONS: &[&str] = &[
     // документи, введені в програмі: що саме ввів користувач
     "CREATE TABLE own_doc (id BLOB PRIMARY KEY, form TEXT NOT NULL, input TEXT NOT NULL,
          saved TEXT NOT NULL);",
+    // податкове призначення сторін проводки: партії товарів розділені й за ним
+    "ALTER TABLE entry ADD COLUMN tax_dt BLOB;
+     ALTER TABLE entry ADD COLUMN tax_ct BLOB;",
 ];
 
 fn pragma(c: &Connection, name: &str) -> Result<i64> {
@@ -74,6 +77,9 @@ fn open_own(path: &Path) -> Result<Connection> {
     if pragma(&c, "application_id")? != APP_ID {
         return Err(Error("Це не база цієї програми.".into()));
     }
+    // залишки рахуються проходом по сотнях тисяч проводок: потрібен більший кеш
+    c.pragma_update(None, "cache_size", -200_000)?;
+    c.pragma_update(None, "mmap_size", 1_i64 << 30)?;
     Ok(c)
 }
 
