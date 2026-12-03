@@ -77,6 +77,8 @@ fn open_own(path: &Path) -> Result<Connection> {
     if pragma(&c, "application_id")? != APP_ID {
         return Err(Error("Це не база цієї програми.".into()));
     }
+    // база може бути зайнята довгим записом (друге вікно програми): чекати, а не відмовляти
+    c.busy_timeout(std::time::Duration::from_secs(120))?;
     // залишки рахуються проходом по сотнях тисяч проводок: потрібен більший кеш
     c.pragma_update(None, "cache_size", -200_000)?;
     c.pragma_update(None, "mmap_size", 1_i64 << 30)?;

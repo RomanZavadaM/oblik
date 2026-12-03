@@ -39,8 +39,9 @@ li.group { font-weight: 700; padding-top: 10px; }
 .content { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .scroll { flex: 1; overflow: auto; border: 1px solid #8886; }
 .pager { display: flex; gap: 8px; align-items: center; margin-left: auto; }
-table { border-collapse: collapse; font-size: .88rem; min-width: 100%; }
-th, td { border: 1px solid #8885; padding: 3px 7px; text-align: left; vertical-align: top; max-width: 340px; overflow-wrap: break-word; }
+/* окремі рамки: зі злитими рядки просвічують над закріпленим заголовком */
+table { border-collapse: separate; border-spacing: 0; font-size: .88rem; min-width: 100%; }
+th, td { border: solid #8885; border-width: 0 1px 1px 0; padding: 3px 7px; text-align: left; vertical-align: top; max-width: 340px; overflow-wrap: break-word; }
 td.short { white-space: nowrap; }
 #rows-table table { width: max-content; }
 #rows-table td, #rows-table th { min-width: 70px; }

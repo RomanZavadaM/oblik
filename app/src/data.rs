@@ -7,6 +7,7 @@ use oblik_core::{
 use oblik_storage::rusqlite::Connection;
 use serde::Serialize;
 use std::path::PathBuf;
+use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, State};
 use tauri_plugin_dialog::DialogExt;
 
@@ -83,6 +84,10 @@ pub async fn import_base(
     }))
 }
 
+/// Запити до баз ідуть по одному: деякі з них уперше будують індекси (пишуть),
+/// і паралельний запит отримував би «database is locked».
+static DATA: Mutex<()> = Mutex::new(());
+
 /// Виконує запит до бази зі списку, не блокуючи вікно.
 async fn query<T: Send + 'static>(
     s: State<'_, Bases>,
@@ -90,10 +95,13 @@ async fn query<T: Send + 'static>(
     run: impl FnOnce(&Connection) -> oblik_storage::Result<T> + Send + 'static,
 ) -> R<T> {
     let path = with(&s, |r| Ok(r.get(&name)?.path.clone()))?;
-    tauri::async_runtime::spawn_blocking(move || run(&oblik_storage::open(&path)?))
-        .await
-        .map_err(err)?
-        .map_err(err)
+    tauri::async_runtime::spawn_blocking(move || {
+        let _turn = DATA.lock().unwrap_or_else(|broken| broken.into_inner());
+        run(&oblik_storage::open(&path)?)
+    })
+    .await
+    .map_err(err)?
+    .map_err(err)
 }
 
 #[tauri::command]
