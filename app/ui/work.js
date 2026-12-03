@@ -1,13 +1,13 @@
 // Вікна відкритої бази. Лише показ: усі суми й відбори рахує ядро.
 // Усі значення вставляються тільки як текст: вони походять із завантаженого файлу.
 const PAGE = 200;
-const SECTIONS = ["balance", "card", "analytics", "document", "data"];
+const SECTIONS = ["balance", "card", "analytics", "document", "form", "data"];
 const view = { base: null, session: 0 };
 
 function reset(name) {
   Object.assign(view, {
     base: name, session: view.session + 1, current: "balance", history: [],
-    sections: [], menu: [], menuKey: null, table: null, filter: {}, by: "", account: null, kinds: [], only: null,
+    sections: [], menu: [], menuKey: null, table: null, tableName: "", forms: [], doc: null, filter: {}, by: "", account: null, kinds: [], only: null,
   });
 }
 
@@ -58,6 +58,22 @@ function tab(section) {
   show(section);
 }
 
+// після запису чи вилучення перечитуються списки й відомість
+async function refreshData() {
+  view.sections = await load("sections", {}) ?? view.sections;
+  if (view.menuKey?.startsWith("s")) view.menu = view.sections[Number(view.menuKey.slice(1))]?.groups ?? view.menu;
+  if (view.table !== null) {
+    renderTables();
+    await showRows(0);
+  }
+  const period = await load("data_period", {});
+  if (period) {
+    if (!$("from").value) $("from").value = `${period[1].slice(0, 4)}-01-01`;
+    if (!$("to").value || $("to").value < period[1]) $("to").value = period[1];
+    await showBalance();
+  }
+}
+
 function renderTabs() {
   const button = (key, title, onclick) => {
     const b = el("button", title, "tab");
@@ -97,6 +113,7 @@ function openMenu(key, groups) {
   if (key !== "all" && groups[0]) return selectTable(groups[0].tables[0]);
   view.table = null;
   view.filter = {};
+  $("new-doc").hidden = true;
   $("table-title").textContent = "Виберіть зліва";
   $("rows-table").replaceChildren();
   $("rows-pager").replaceChildren();
@@ -111,12 +128,13 @@ async function openWork(name) {
   for (const id of ["balance-table", "card-table", "analytics-table", "document-body", "rows-table", "tables", "rows-pager", "group", "tabs"]) $(id).replaceChildren();
   $("table-title").textContent = "Виберіть зліва";
   $("search").value = $("table-filter").value = $("data-from").value = $("data-to").value = "";
-  $("dates").hidden = $("group-off").hidden = $("all-fields-label").hidden = true;
+  $("dates").hidden = $("group-off").hidden = $("all-fields-label").hidden = $("new-doc").hidden = true;
   $("all-fields").checked = false;
   $("launcher").hidden = true;
   $("work").hidden = false;
   show("balance");
   view.sections = await load("sections", {}) ?? [];
+  view.forms = await load("forms", {}) ?? [];
   renderTabs();
   const period = await load("data_period", {});
   if (!period) {
@@ -232,6 +250,9 @@ async function showAnalytics(kind) {
 async function openDocument(id) {
   const doc = await load("document", { id });
   if (!doc) return;
+  view.doc = { id, form: doc.form };
+  $("doc-copy").hidden = !doc.form;
+  $("doc-edit").hidden = $("doc-delete").hidden = !doc.own;
   $("document-title").textContent = doc.title;
   const fields = el("table", undefined, "fields");
   for (const [name, value] of doc.fields) {
@@ -268,6 +289,8 @@ function renderTables() {
 
 function selectTable(t) {
   view.table = t.id;
+  view.tableName = t.name;
+  $("new-doc").hidden = t.kind !== "Документ" || !view.forms.some(f => f.name === t.name);
   view.filter = { search: "", from: "", to: "", group: null, journal: false };
   view.filter.journal = t.kind === "Документ" && !$("all-fields").checked;
   view.by = "";

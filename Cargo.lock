@@ -2226,6 +2226,7 @@ version = "0.1.0"
 dependencies = [
  "oblik-storage",
  "serde",
+ "serde_json",
  "tempfile",
 ]
 

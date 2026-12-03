@@ -219,3 +219,150 @@ fn sections_group_tables_by_function() {
     assert_eq!(all[3].groups[0].tables[0].id, 4);
     assert_eq!(all[4].groups[0].tables.len(), 1);
 }
+
+/// Документ надходження грошей, рахунки з субконто та два борги за договором.
+fn with_forms(c: &Connection) {
+    c.execute_batch(
+        "CREATE TABLE t1 (c0,c1,c2,c3,c4,c5,c6); CREATE TABLE t2 (c0,c1,c2);
+         CREATE TABLE t3 (c0,c1); CREATE TABLE t4 (c0,c1,c2,c3,c4,c5,c6);
+         INSERT INTO src_table VALUES
+             (1,'Document1','ПриходныйКассовыйОрдер','Касовий ордер','Документ',0),
+             (2,'Acc2.VT3','Хозрасчетный.ВидыСубконто','Рахунки: Види субконто','Таблична частина',3),
+             (3,'Reference4','ДоговорыКонтрагентов','Договори','Довідник',1),
+             (4,'AccumRg5','КнигаДоходовРасходовПоЕдиномуНалогу','Книга доходів','Регістр накопичення',0);
+         INSERT INTO src_column VALUES
+             (1,0,'ID','ID','Посилання','ref',0), (1,1,'Date_Time','Date_Time','Дата','date',0),
+             (1,2,'Number','Number','Номер','str',0), (1,3,'Fld1','СуммаДокумента','Сума','num',2),
+             (1,4,'Fld2','СчетКасса','Каса','ref',0), (1,5,'Fld3','ДоговорКонтрагента','Договір','ref',0),
+             (1,6,'Posted','Posted','Проведено','bool',0),
+             (2,0,'_Owner','_Owner','Власник','ref',0), (2,1,'LineNo','LineNo','Рядок','num',0),
+             (2,2,'DimKind','DimKind','Вид','ref',0),
+             (3,0,'ID','ID','Посилання','ref',0), (3,1,'Description','Description','Назва','str',0),
+             (4,0,'Period','Period','Період','date',0), (4,1,'Recorder','Recorder','Реєстратор','ref',0),
+             (4,2,'LineNo','LineNo','Рядок','num',0), (4,3,'Active','Active','Активність','bool',0),
+             (4,4,'Fld4','Организация','Організація','ref',0), (4,5,'Fld5','Статья','Стаття','ref',0),
+             (4,6,'Fld6','Сумма','Сума','num',2);
+         INSERT INTO t2 VALUES (x'36',1,x'c0'), (x'36',2,x'd0');
+         INSERT INTO t3 VALUES (x'c1','Договір');
+         INSERT INTO account VALUES (x'30',  '30', 'Каса', NULL, '30', 0),
+             (x'36', '36', 'Покупці', NULL, '36', 0), (x'70', '70', 'Дохід', NULL, '70', 0);
+         INSERT INTO ref VALUES (x'30','30'), (x'36','36'), (x'70','70'), (x'c1','Договір'),
+             (x'c0','Договори'), (x'd0','Документи розрахунків'),
+             (x'e5','Продаж 1'), (x'e6','Продаж 2'), (x'5a','Виручка');
+         INSERT INTO t1 VALUES (x'e5','2025-01-01 12:00:00','КО-007',0,NULL,NULL,1),
+             (x'e6','2025-01-02 12:00:00','КО-009',0,NULL,NULL,1);
+         INSERT INTO entry (period,doc,line,dt,ct,amount,active) VALUES
+             ('2025-01-01 12:00:00',x'e5',1,x'36',x'70',1000,1),
+             ('2025-01-02 12:00:00',x'e6',1,x'36',x'70',500,1);
+         INSERT INTO entry_dim VALUES
+             (x'e5',1,0,x'c0',x'c1'), (x'e5',1,0,x'd0',x'e5'),
+             (x'e6',1,0,x'c0',x'c1'), (x'e6',1,0,x'd0',x'e6');",
+    )
+    .unwrap();
+}
+
+fn receipt(amount: &str) -> Input {
+    let side = |account: &str, dims: &[(&str, &str)]| Side {
+        account: account.into(),
+        dims: dims
+            .iter()
+            .map(|(kind, value)| Dim {
+                kind: (*kind).into(),
+                value: (*value).into(),
+                title: String::new(),
+            })
+            .collect(),
+        quantity: String::new(),
+    };
+    Input {
+        form: "ПриходныйКассовыйОрдер".into(),
+        date: "2025-02-01".into(),
+        lines: vec![Line {
+            dt: side("30", &[]),
+            ct: side("36", &[("c0", "bc1")]),
+            amount: amount.into(),
+            income: "b5a".into(),
+            ..Line::default()
+        }],
+        ..Input::default()
+    }
+}
+
+fn count(c: &Connection, sql: &str) -> i64 {
+    c.query_row(sql, [], |r| r.get(0)).unwrap()
+}
+
+#[test]
+fn payment_closes_oldest_debts_and_can_be_edited_and_deleted() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("f.oblik");
+    oblik_storage::create(&path).unwrap();
+    let c = oblik_storage::open(&path).unwrap();
+    with_forms(&c);
+    assert_eq!(forms(&c).unwrap().len(), 1);
+    let data = form_data(&c, "ПриходныйКассовыйОрдер").unwrap();
+    let debtor = data.accounts.iter().find(|a| a.code == "36").unwrap();
+    assert_eq!(debtor.dims[0].catalog, "ДоговорыКонтрагентов");
+    assert!(debtor.dims[1].auto);
+    assert_eq!(values(&c, "c0", "дог", "").unwrap()[0].value, "bc1");
+
+    // перегляд проводок нічого не записує
+    let rows = preview(&c, &receipt("17,00"), "").unwrap();
+    let amounts: Vec<&str> = rows.iter().map(|r| r.amount.as_str()).collect();
+    assert_eq!(amounts, ["10,00", "5,00", "2,00"]);
+    assert!(rows[0].credit_analytics.ends_with("Продаж 1"));
+    assert!(rows[2].credit_analytics.contains("Касовий ордер №КО-010"));
+    assert_eq!(count(&c, "SELECT count(*) FROM entry"), 2);
+
+    let id = save(&c, &receipt("12")).unwrap();
+    let doc = document(&c, &id).unwrap();
+    assert_eq!(doc.title, "Касовий ордер №КО-010 від 01.02.2025");
+    assert_eq!(doc.entries.len(), 2);
+    assert_eq!(doc.movements[0].title, "Книга доходів");
+    assert_eq!(count(&c, "SELECT sum(c6) FROM t4"), 1200);
+
+    // копіювання зливає розділену оплату в один рядок
+    let copy = draft(&c, &id).unwrap();
+    assert_eq!(copy.lines.len(), 1);
+    assert_eq!(copy.lines[0].amount, "12,00");
+    assert_eq!(copy.lines[0].ct.dims[1].value, "");
+    assert_eq!(copy.lines[0].income, "b5a");
+
+    // зміна переписує, а власний попередній платіж не вважається погашенням
+    let mut edit = own(&c, &id).unwrap().unwrap();
+    edit.lines[0].amount = "3".into();
+    assert_eq!(save(&c, &edit).unwrap(), id);
+    assert_eq!(document(&c, &id).unwrap().entries.len(), 1);
+    assert_eq!(count(&c, "SELECT count(*) FROM t1"), 3);
+    assert_eq!(count(&c, "SELECT rows FROM src_table WHERE id = 1"), 3);
+
+    // порожній документ: грошова сторона та стаття як в останньому, решта пуста
+    save(&c, &receipt("4")).unwrap();
+    let empty = blank(&c, "ПриходныйКассовыйОрдер", "").unwrap();
+    assert_eq!(empty.lines[0].amount, "");
+    assert_eq!(empty.lines[0].dt.account, "30");
+    assert!(empty.lines[0].ct.dims.iter().all(|d| d.value.is_empty()));
+    let last = document(&c, &id).unwrap();
+    assert!(last.own && last.form.as_deref() == Some("ПриходныйКассовыйОрдер"));
+    let added: String = c
+        .query_row(
+            "SELECT lower(hex(id)) FROM own_doc WHERE lower(hex(id)) <> ?1",
+            [&id],
+            |r| r.get(0),
+        )
+        .unwrap();
+    delete(&c, &added).unwrap();
+
+    // перенесені документи не змінюються
+    assert!(delete(&c, "e5").is_err());
+    let mut foreign = receipt("1");
+    foreign.id = "e5".into();
+    assert!(save(&c, &foreign).is_err());
+    assert!(save(&c, &receipt("0")).is_err());
+
+    delete(&c, &id).unwrap();
+    assert_eq!(count(&c, "SELECT count(*) FROM entry"), 2);
+    assert_eq!(count(&c, "SELECT count(*) FROM t4"), 0);
+    assert_eq!(count(&c, "SELECT count(*) FROM t1"), 2);
+    assert!(own(&c, &id).unwrap().is_none());
+}

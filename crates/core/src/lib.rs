@@ -4,6 +4,8 @@ mod balance;
 mod browse;
 mod card;
 mod document;
+mod input;
+mod meta;
 mod sections;
 #[cfg(test)]
 mod tests;
@@ -13,6 +15,10 @@ pub use balance::{period_of_data, trial_balance, Balance, BalanceRow, Sums};
 pub use browse::{table_groups, table_rows, tables, Filter, Groups, Page, TableInfo};
 pub use card::{account_card, Card, CardRow, Only};
 pub use document::{document, Document, Section};
+pub use input::{
+    blank, delete, draft, form_data, forms, own, preview, save, values, Choice, Dim, Form,
+    FormData, Input, Line, Side,
+};
 pub use sections::{sections, AppSection, Group};
 
 use oblik_storage::rusqlite::{types::Value, types::ValueRef, Connection, OptionalExtension};

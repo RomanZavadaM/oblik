@@ -23,6 +23,9 @@ const MIGRATIONS: &[&str] = &[
          qty_dt INTEGER, qty_ct INTEGER, org BLOB, note TEXT, active INTEGER NOT NULL);
      CREATE TABLE entry_dim (doc BLOB, line INTEGER NOT NULL, side INTEGER NOT NULL,
          kind BLOB, value);",
+    // документи, введені в програмі: що саме ввів користувач
+    "CREATE TABLE own_doc (id BLOB PRIMARY KEY, form TEXT NOT NULL, input TEXT NOT NULL,
+         saved TEXT NOT NULL);",
 ];
 
 fn pragma(c: &Connection, name: &str) -> Result<i64> {

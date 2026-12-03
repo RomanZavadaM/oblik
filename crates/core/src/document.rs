@@ -15,6 +15,10 @@ pub struct Section {
 #[derive(Debug, Serialize)]
 pub struct Document {
     pub title: String,
+    /// Вид, якщо такі документи можна вводити (і копіювати).
+    pub form: Option<String>,
+    /// Введений у цій програмі: можна змінити й вилучити.
+    pub own: bool,
     pub fields: Vec<(String, String)>,
     pub parts: Vec<Section>,
     pub entries: Vec<CardRow>,
@@ -117,8 +121,24 @@ pub fn document(c: &Connection, id: &str) -> Result<Document> {
     while let Some(r) = found.next()? {
         entries.push(entry_row(c, r)?);
     }
+    let name: String = c.query_row(
+        "SELECT name FROM src_table WHERE id = ?1",
+        [source.id],
+        |r| r.get(0),
+    )?;
+    let form = crate::input::forms(c)?
+        .iter()
+        .any(|f| f.name == name)
+        .then_some(name);
+    let own = c.query_row(
+        "SELECT count(*) FROM own_doc WHERE id = ?1",
+        [&bytes],
+        |r| r.get::<_, i64>(0),
+    )? > 0;
     Ok(Document {
         title: presentation(c, &bytes)?,
+        form,
+        own,
         fields: fields.into_iter().filter(|(_, v)| !v.is_empty()).collect(),
         parts,
         entries,

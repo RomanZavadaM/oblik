@@ -8,6 +8,7 @@ publish.workspace = true
 [dependencies]
 oblik-storage = { path = "../storage" }
 serde.workspace = true
+serde_json.workspace = true
 
 [dev-dependencies]
 tempfile = "3"

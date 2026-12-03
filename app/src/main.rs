@@ -161,6 +161,15 @@ fn main() {
             data::document,
             data::tables,
             data::sections,
+            data::forms,
+            data::form_data,
+            data::values,
+            data::blank,
+            data::draft,
+            data::own,
+            data::preview,
+            data::save_document,
+            data::delete_document,
             data::rows,
             data::groups
         ])

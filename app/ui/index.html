@@ -63,8 +63,25 @@
     <div class="bar">
       <button class="back">← Назад</button>
       <strong id="document-title"></strong>
+      <span class="pager">
+        <button type="button" id="doc-copy" hidden>Копіювати</button>
+        <button type="button" id="doc-edit" hidden>Змінити</button>
+        <button type="button" id="doc-delete" hidden>Вилучити</button>
+      </span>
     </div>
     <div class="scroll" id="document-body"></div>
+  </section>
+
+  <section id="form" hidden>
+    <div class="bar">
+      <button type="button" id="form-cancel">← Скасувати</button>
+      <strong id="form-title"></strong>
+      <span class="pager">
+        <button type="button" id="form-preview">Показати проводки</button>
+        <button type="button" id="form-save" class="primary">Записати й провести</button>
+      </span>
+    </div>
+    <div class="scroll" id="form-body"></div>
   </section>
 
   <section id="data" hidden>
@@ -75,6 +92,7 @@
     <div class="content">
       <form class="bar" id="search-form">
         <strong id="table-title">Виберіть зліва</strong>
+        <button type="button" id="new-doc" class="primary" hidden>+ Новий</button>
         <input id="search" placeholder="Пошук у рядках" aria-label="Пошук у рядках">
         <span id="dates">
           <label>з <input type="date" id="data-from"></label>
@@ -101,7 +119,19 @@
     </div>
   </form>
 </dialog>
+<dialog id="pick">
+  <form method="dialog">
+    <label id="pick-label" for="pick-search"></label>
+    <input id="pick-search" autocomplete="off" placeholder="Пошук">
+    <ul id="pick-list"></ul>
+    <div>
+      <button value="clear">Очистити</button>
+      <button value="cancel">Скасувати</button>
+    </div>
+  </form>
+</dialog>
 <script src="app.js"></script>
 <script src="work.js"></script>
+<script src="form.js"></script>
 </body>
 </html>

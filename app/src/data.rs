@@ -1,7 +1,8 @@
 //! Команди для даних бази: імпорт з 1С і перегляд.
 use crate::{err, safe_file_name, with, Bases, R};
 use oblik_core::{
-    Analytics, AppSection, Balance, Card, Document, Filter, Groups, Kind, Only, Page, TableInfo,
+    Analytics, AppSection, Balance, Card, CardRow, Choice, Document, Filter, Form, FormData,
+    Groups, Input, Kind, Only, Page, TableInfo,
 };
 use oblik_storage::rusqlite::Connection;
 use serde::Serialize;
@@ -174,4 +175,62 @@ pub async fn groups(
 #[tauri::command]
 pub async fn sections(s: State<'_, Bases>, name: String) -> R<Vec<AppSection>> {
     query(s, name, oblik_core::sections).await
+}
+
+#[tauri::command]
+pub async fn forms(s: State<'_, Bases>, name: String) -> R<Vec<Form>> {
+    query(s, name, oblik_core::forms).await
+}
+
+#[tauri::command]
+pub async fn form_data(s: State<'_, Bases>, name: String, form: String) -> R<FormData> {
+    query(s, name, move |c| oblik_core::form_data(c, &form)).await
+}
+
+#[tauri::command]
+pub async fn values(
+    s: State<'_, Bases>,
+    name: String,
+    kind: String,
+    search: String,
+    owner: String,
+) -> R<Vec<Choice>> {
+    query(s, name, move |c| {
+        oblik_core::values(c, &kind, &search, &owner)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn blank(s: State<'_, Bases>, name: String, form: String, operation: String) -> R<Input> {
+    query(s, name, move |c| oblik_core::blank(c, &form, &operation)).await
+}
+
+#[tauri::command]
+pub async fn draft(s: State<'_, Bases>, name: String, id: String) -> R<Input> {
+    query(s, name, move |c| oblik_core::draft(c, &id)).await
+}
+
+#[tauri::command]
+pub async fn own(s: State<'_, Bases>, name: String, id: String) -> R<Option<Input>> {
+    query(s, name, move |c| oblik_core::own(c, &id)).await
+}
+
+#[tauri::command]
+pub async fn preview(s: State<'_, Bases>, name: String, input: Input) -> R<Vec<CardRow>> {
+    query(s, name, move |c| {
+        let instead = input.id.clone();
+        oblik_core::preview(c, &input, &instead)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn save_document(s: State<'_, Bases>, name: String, input: Input) -> R<String> {
+    query(s, name, move |c| oblik_core::save(c, &input)).await
+}
+
+#[tauri::command]
+pub async fn delete_document(s: State<'_, Bases>, name: String, id: String) -> R<()> {
+    query(s, name, move |c| oblik_core::delete(c, &id)).await
 }
