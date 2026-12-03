@@ -1,6 +1,6 @@
 //! Команди для даних бази: імпорт з 1С і перегляд.
 use crate::{err, safe_file_name, with, Bases, R};
-use oblik_core::{Balance, Card, Page, TableInfo};
+use oblik_core::{Analytics, Balance, Card, Document, Filter, Groups, Kind, Only, Page, TableInfo};
 use oblik_storage::rusqlite::Connection;
 use serde::Serialize;
 use std::path::PathBuf;
@@ -102,12 +102,38 @@ pub async fn card(
     account: String,
     from: String,
     to: String,
+    only: Option<Only>,
     page: usize,
 ) -> R<Card> {
     query(s, name, move |c| {
-        oblik_core::account_card(c, &account, &from, &to, page)
+        oblik_core::account_card(c, &account, &from, &to, only.as_ref(), page)
     })
     .await
+}
+
+#[tauri::command]
+pub async fn analytics_kinds(s: State<'_, Bases>, name: String, account: String) -> R<Vec<Kind>> {
+    query(s, name, move |c| oblik_core::analytics_kinds(c, &account)).await
+}
+
+#[tauri::command]
+pub async fn analytics(
+    s: State<'_, Bases>,
+    name: String,
+    account: String,
+    kind: String,
+    from: String,
+    to: String,
+) -> R<Analytics> {
+    query(s, name, move |c| {
+        oblik_core::analytics(c, &account, &kind, &from, &to)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn document(s: State<'_, Bases>, name: String, id: String) -> R<Document> {
+    query(s, name, move |c| oblik_core::document(c, &id)).await
 }
 
 #[tauri::command]
@@ -120,11 +146,25 @@ pub async fn rows(
     s: State<'_, Bases>,
     name: String,
     table: i64,
-    search: String,
+    filter: Filter,
     page: usize,
 ) -> R<Page> {
     query(s, name, move |c| {
-        oblik_core::table_rows(c, table, &search, page)
+        oblik_core::table_rows(c, table, &filter, page)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn groups(
+    s: State<'_, Bases>,
+    name: String,
+    table: i64,
+    by: i64,
+    filter: Filter,
+) -> R<Groups> {
+    query(s, name, move |c| {
+        oblik_core::table_groups(c, table, by, &filter)
     })
     .await
 }

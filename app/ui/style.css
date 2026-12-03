@@ -51,3 +51,8 @@ tr.level2 td:first-child { padding-left: 20px; }
 tr.level3 td:first-child { padding-left: 32px; }
 tr.off { opacity: .7; }
 tr.total { font-weight: 700; }
+section h2 { font-size: 1rem; margin: 12px 8px 4px; }
+table.fields { min-width: 0; }
+table.fields th { position: static; font-weight: 400; opacity: .75; }
+#data .bar input[type="date"] { width: 9.5em; }
+#data .bar select { max-width: 220px; }

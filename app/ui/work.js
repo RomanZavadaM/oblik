@@ -1,7 +1,15 @@
-// Вікно відкритої бази: відомість, картка рахунку, перегляд даних.
-// Усі значення вставляються лише як текст: вони походять із завантаженого файлу.
+// Вікна відкритої бази. Лише показ: усі суми й відбори рахує ядро.
+// Усі значення вставляються тільки як текст: вони походять із завантаженого файлу.
 const PAGE = 200;
-const view = { base: null, session: 0, tables: [], table: null, search: "", rowsPage: 0, account: null, cardPage: 0 };
+const SECTIONS = ["balance", "card", "analytics", "document", "data"];
+const view = { base: null, session: 0 };
+
+function reset(name) {
+  Object.assign(view, {
+    base: name, session: view.session + 1, current: "balance", history: [],
+    tables: [], table: null, filter: {}, by: "", account: null, kinds: [], only: null,
+  });
+}
 
 function el(tag, text, className) {
   const e = document.createElement(tag);
@@ -27,20 +35,30 @@ async function load(command, args) {
 }
 
 function show(section) {
-  for (const id of ["balance", "card", "data"]) $(id).hidden = id !== section;
-  $("tab-balance").classList.toggle("active", section !== "data");
+  view.current = section;
+  for (const id of SECTIONS) $(id).hidden = id !== section;
+  $("tab-balance").classList.toggle("active", section === "balance");
   $("tab-data").classList.toggle("active", section === "data");
 }
 
+// перехід углиб із можливістю повернутися
+function enter(section) {
+  view.history.push(view.current);
+  show(section);
+}
+
+function tab(section) {
+  view.history = [];
+  show(section);
+}
+
 async function openWork(name) {
-  view.base = name;
-  view.session++;
-  view.table = null;
-  view.tables = [];
+  reset(name);
   $("title").textContent = name;
-  for (const id of ["balance-table", "card-table", "rows-table", "tables", "rows-pager"]) $(id).replaceChildren();
+  for (const id of ["balance-table", "card-table", "analytics-table", "document-body", "rows-table", "tables", "rows-pager", "group"]) $(id).replaceChildren();
   $("table-title").textContent = "Виберіть таблицю зліва";
-  $("search").value = $("table-filter").value = "";
+  $("search").value = $("table-filter").value = $("data-from").value = $("data-to").value = "";
+  $("dates").hidden = $("group-off").hidden = true;
   $("launcher").hidden = true;
   $("work").hidden = false;
   show("balance");
@@ -97,26 +115,82 @@ function pager(id, page, total, go) {
   $(id).replaceChildren(back, el("span", shown), next);
 }
 
+const accountTitle = () =>
+  `Рахунок ${view.account.code} «${view.account.title}», ${dateUa(view.period.from)} — ${dateUa(view.period.to)}`;
+
 async function openCard(account) {
   view.account = account;
   view.period = { from: $("from").value, to: $("to").value };
-  $("card-title").textContent = `Рахунок ${account.code} «${account.title}», ${dateUa(view.period.from)} — ${dateUa(view.period.to)}`;
-  $("card-table").replaceChildren();
-  $("card-pager").replaceChildren();
-  show("card");
+  view.only = null;
+  $("kinds-label").hidden = true;
+  enter("card");
   await showCard(0);
+  const kinds = await load("analytics_kinds", { account: account.id });
+  if (!kinds || account !== view.account) return;
+  view.kinds = kinds;
+  $("kinds").replaceChildren(new Option("— усі проводки —", ""), ...kinds.map(k => new Option(k.title, k.id)));
+  $("kinds-label").hidden = !kinds.length;
+}
+
+function entryTable(entries, withDocument) {
+  const headers = ["Дата", "Документ", "Дт", "Аналітика Дт", "К-сть Дт", "Кт", "Аналітика Кт", "К-сть Кт", "Сума", "Зміст"];
+  const rows = entries.map(r => ({
+    cells: [r.period, r.document, r.debit_account, r.debit_analytics, r.debit_quantity,
+      r.credit_account, r.credit_analytics, r.credit_quantity, r.amount, r.note],
+    onclick: withDocument && r.id ? () => openDocument(r.id) : undefined,
+  }));
+  return table(headers, rows, i => i === 4 || i === 7 || i === 8, i => i === 0 || i === 2 || i === 5);
 }
 
 async function showCard(page) {
-  const card = await load("card", { account: view.account.id, ...view.period, page });
-  if (!card) return;
+  const { account, only } = view;
+  $("card-title").textContent = accountTitle() + (only ? `, ${only.title}` : "");
+  $("card-table").replaceChildren();
+  const card = await load("card", { account: account.id, ...view.period, only: only && { kind: only.kind, value: only.value }, page });
+  if (!card || account !== view.account || only !== view.only) return;
   pager("card-pager", page, card.total, showCard);
-  $("card-table").replaceChildren(table(
-    ["Дата", "Документ", "Дт", "Аналітика Дт", "К-сть Дт", "Кт", "Аналітика Кт", "К-сть Кт", "Сума", "Зміст"],
-    card.rows.map(r => ({ cells: [r.period, r.document, r.debit_account, r.debit_analytics, r.debit_quantity,
-      r.credit_account, r.credit_analytics, r.credit_quantity, r.amount, r.note] })),
-    i => i === 4 || i === 7 || i === 8, i => i === 0 || i === 2 || i === 5));
+  $("card-table").replaceChildren(entryTable(card.rows, true));
   $("card-table").scrollTop = 0;
+}
+
+async function showAnalytics(kind) {
+  const title = view.kinds.find(k => k.id === kind).title;
+  $("analytics-title").textContent = `${accountTitle()}: ${title}`;
+  $("analytics-table").replaceChildren();
+  const data = await load("analytics", { account: view.account.id, kind, ...view.period });
+  if (!data) return;
+  const rows = data.rows.map(r => ({
+    cells: [r.title, ...r.cells, r.quantity],
+    onclick: () => {
+      view.only = { kind, value: r.key, title: `${title}: ${r.title}` };
+      enter("card");
+      showCard(0);
+    },
+  }));
+  rows.push({ cells: ["Разом", ...data.total, ""], className: "total" });
+  $("analytics-table").replaceChildren(table(
+    [title, "Сальдо поч. Дт", "Сальдо поч. Кт", "Оборот Дт", "Оборот Кт", "Сальдо кін. Дт", "Сальдо кін. Кт", "Кількість кін."],
+    rows, i => i > 0));
+}
+
+async function openDocument(id) {
+  const doc = await load("document", { id });
+  if (!doc) return;
+  $("document-title").textContent = doc.title;
+  const fields = el("table", undefined, "fields");
+  for (const [name, value] of doc.fields) {
+    const tr = fields.insertRow();
+    tr.append(el("th", name), el("td", value));
+  }
+  const body = [el("h2", "Реквізити"), fields];
+  const section = s => body.push(el("h2", s.title), table(s.columns, s.rows.map(cells => ({ cells })), () => false));
+  doc.parts.forEach(section);
+  body.push(el("h2", "Проводки"), doc.entries.length ? entryTable(doc.entries, false) : el("p", "Документ не робить проводок.", "hint"));
+  if (doc.movements.length) body.push(el("h2", "Рухи регістрів", "group"));
+  doc.movements.forEach(section);
+  $("document-body").replaceChildren(...body);
+  if (view.current !== "document") enter("document");
+  $("document-body").scrollTop = 0;
 }
 
 function renderTables() {
@@ -128,33 +202,80 @@ function renderTables() {
     if (t.kind !== kind) { kind = t.kind; items.push(el("li", kind, "group")); }
     const li = el("li", `${t.title} (${t.rows.toLocaleString("uk")})`);
     li.setAttribute("aria-selected", t.id === view.table);
-    li.onclick = () => {
-      view.table = t.id;
-      view.search = $("search").value = "";
-      $("table-title").textContent = `${t.kind}: ${t.title}`;
-      $("rows-table").replaceChildren();
-      renderTables();
-      showRows(0);
-    };
+    li.onclick = () => selectTable(t);
     items.push(li);
   }
   $("tables").replaceChildren(...items);
 }
 
+function selectTable(t) {
+  view.table = t.id;
+  view.filter = { search: "", from: "", to: "", group: null };
+  view.by = "";
+  $("search").value = $("data-from").value = $("data-to").value = "";
+  $("group").replaceChildren();
+  $("dates").hidden = $("group-off").hidden = true;
+  $("table-title").textContent = `${t.kind}: ${t.title}`;
+  $("rows-table").replaceChildren();
+  $("rows-pager").replaceChildren();
+  renderTables();
+  showRows(0);
+}
+
 async function showRows(page) {
-  const table_ = view.table;
-  const data = await load("rows", { table: table_, search: view.search, page });
-  if (!data || table_ !== view.table) return;
+  const { table: id, filter } = view;
+  const data = await load("rows", { table: id, filter, page });
+  if (!data || id !== view.table || filter !== view.filter) return;
+  $("dates").hidden = !data.dated;
+  if (!$("group").options.length) {
+    $("group").replaceChildren(new Option("— без групування —", ""), ...data.groupable.map(g => new Option(g.title, g.pos)));
+  }
   pager("rows-pager", page, data.total, showRows);
-  $("rows-table").replaceChildren(table(data.columns, data.rows.map(cells => ({ cells })), () => false));
+  const rows = data.rows.map((cells, i) => ({
+    cells,
+    onclick: data.documents[i] ? () => openDocument(data.documents[i]) : undefined,
+  }));
+  $("rows-table").replaceChildren(table(data.columns, rows, () => false));
   $("rows-table").scrollTop = 0;
 }
 
-$("period").onsubmit = e => { e.preventDefault(); show("balance"); showBalance(); };
-$("back").onclick = () => show("balance");
-$("tab-balance").onclick = () => show("balance");
+async function showGroups() {
+  const { table: id, filter, by } = view;
+  const data = await load("groups", { table: id, by: Number(by), filter });
+  if (!data || id !== view.table || filter !== view.filter) return;
+  const rows = data.rows.map((cells, i) => ({
+    cells,
+    onclick: () => {
+      view.filter = { ...filter, group: [Number(by), data.keys[i]] };
+      view.by = $("group").value = "";
+      $("group-off").textContent = `✕ ${data.columns[0]}: ${cells[0] || "(порожньо)"}`;
+      $("group-off").hidden = false;
+      showRows(0);
+    },
+  }));
+  const more = data.total > data.rows.length ? ` (перші ${data.rows.length})` : "";
+  $("rows-pager").replaceChildren(el("span", `груп: ${data.total.toLocaleString("uk")}${more}`));
+  $("rows-table").replaceChildren(table(data.columns, rows, i => i >= data.text_columns));
+  $("rows-table").scrollTop = 0;
+}
+
+$("period").onsubmit = e => { e.preventDefault(); tab("balance"); showBalance(); };
+for (const button of document.querySelectorAll(".back")) button.onclick = () => {
+  const previous = view.history.pop() ?? "balance";
+  // з відібраних проводок повертаємось до повної картки
+  if (view.current === "card" && previous === "analytics") view.only = null;
+  show(previous);
+};
+$("kinds").onchange = () => {
+  const kind = $("kinds").value;
+  $("kinds").value = "";
+  if (!kind) return;
+  enter("analytics");
+  showAnalytics(kind);
+};
+$("tab-balance").onclick = () => tab("balance");
 $("tab-data").onclick = async () => {
-  show("data");
+  tab("data");
   if (!view.tables.length) {
     view.tables = await load("tables", {}) ?? [];
     renderTables();
@@ -164,8 +285,15 @@ $("table-filter").oninput = renderTables;
 $("search-form").onsubmit = e => {
   e.preventDefault();
   if (view.table === null) return;
-  view.search = $("search").value;
-  showRows(0);
+  view.filter = { search: $("search").value, from: $("data-from").value, to: $("data-to").value, group: view.filter.group };
+  view.by = $("group").value;
+  if (view.by === "") showRows(0); else showGroups();
+};
+$("group").onchange = () => $("search-form").requestSubmit();
+$("group-off").onclick = () => {
+  view.filter = { ...view.filter, group: null };
+  $("group-off").hidden = true;
+  $("search-form").requestSubmit();
 };
 $("close").onclick = () => {
   view.session++;

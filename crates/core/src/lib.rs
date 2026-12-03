@@ -1,15 +1,19 @@
 //! Ядро обліку: рахунки, проводки та запити до них. Вікна лише показують готовий результат.
+mod analytics;
 mod balance;
 mod browse;
 mod card;
+mod document;
 #[cfg(test)]
 mod tests;
 
+pub use analytics::{analytics, analytics_kinds, Analytics, Kind};
 pub use balance::{period_of_data, trial_balance, Balance, BalanceRow, Sums};
-pub use browse::{table_rows, tables, Page, TableInfo};
-pub use card::{account_card, Card, CardRow};
+pub use browse::{table_groups, table_rows, tables, Filter, Groups, Page, TableInfo};
+pub use card::{account_card, Card, CardRow, Only};
+pub use document::{document, Document, Section};
 
-use oblik_storage::rusqlite::{types::ValueRef, Connection, OptionalExtension};
+use oblik_storage::rusqlite::{types::Value, types::ValueRef, Connection, OptionalExtension};
 use oblik_storage::{Error, Result};
 
 /// Рядків на одній сторінці перегляду.
@@ -68,6 +72,32 @@ fn unhex(text: &str) -> Result<Vec<u8>> {
         .step_by(2)
         .map(|i| u8::from_str_radix(&text[i..i + 2], 16).map_err(|_| bad()))
         .collect()
+}
+
+/// Значення бази як рядок, щоб вікно могло повернути його для відбору.
+fn key(value: ValueRef) -> String {
+    match value {
+        ValueRef::Null => "n".into(),
+        ValueRef::Integer(i) => format!("i{i}"),
+        ValueRef::Real(f) => format!("f{f}"),
+        ValueRef::Text(t) => format!("t{}", String::from_utf8_lossy(t)),
+        ValueRef::Blob(b) => format!("b{}", hex(b)),
+    }
+}
+
+fn unkey(key: &str) -> Result<Value> {
+    let bad = || Error("Неправильний ключ відбору.".into());
+    let mut chars = key.chars();
+    let kind = chars.next().ok_or_else(bad)?;
+    let rest = chars.as_str();
+    Ok(match kind {
+        'n' => Value::Null,
+        'i' => Value::Integer(rest.parse().map_err(|_| bad())?),
+        'f' => Value::Real(rest.parse().map_err(|_| bad())?),
+        't' => Value::Text(rest.into()),
+        'b' => Value::Blob(unhex(rest)?),
+        _ => return Err(bad()),
+    })
 }
 
 /// Подання посилання; невідоме показується скороченим ідентифікатором.

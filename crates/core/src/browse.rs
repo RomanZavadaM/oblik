@@ -1,8 +1,10 @@
-//! Перегляд будь-якого перенесеного довідника, документа чи регістру.
-use crate::{date_ua, presentation, scaled, shown, PAGE};
-use oblik_storage::rusqlite::{functions::FunctionFlags, types::ValueRef, Connection};
+//! Перегляд, відбір і групування будь-якого перенесеного довідника, документа чи регістру.
+use crate::{date_ua, hex, key, presentation, scaled, shown, unkey, PAGE};
+use oblik_storage::rusqlite::{
+    functions::FunctionFlags, params_from_iter, types::Value, types::ValueRef, Connection,
+};
 use oblik_storage::{Error, Result};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Serialize)]
 pub struct TableInfo {
@@ -12,11 +14,45 @@ pub struct TableInfo {
     pub rows: i64,
 }
 
+/// Колонка, за якою можна групувати.
 #[derive(Debug, Serialize)]
+pub struct GroupColumn {
+    pub pos: i64,
+    pub title: String,
+}
+
+#[derive(Debug, Serialize, Default)]
 pub struct Page {
     pub columns: Vec<String>,
     pub rows: Vec<Vec<String>>,
     pub total: usize,
+    /// Для кожного рядка: документ, який можна відкрити.
+    pub documents: Vec<Option<String>>,
+    pub groupable: Vec<GroupColumn>,
+    /// Чи є колонка дати, тобто чи діє відбір за періодом.
+    pub dated: bool,
+}
+
+#[derive(Debug, Serialize, Default)]
+pub struct Groups {
+    pub columns: Vec<String>,
+    pub rows: Vec<Vec<String>>,
+    /// Ключ групи для переходу до її рядків.
+    pub keys: Vec<String>,
+    /// Скільки перших колонок не є числами.
+    pub text_columns: usize,
+    pub total: usize,
+}
+
+/// Відбір рядків таблиці.
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct Filter {
+    pub search: String,
+    pub from: String,
+    pub to: String,
+    /// Лише рядки однієї групи: (колонка, ключ).
+    pub group: Option<(i64, String)>,
 }
 
 pub fn tables(c: &Connection) -> Result<Vec<TableInfo>> {
@@ -36,6 +72,7 @@ pub fn tables(c: &Connection) -> Result<Vec<TableInfo>> {
 }
 
 struct Column {
+    pos: i64,
     sql: String,
     title: String,
     kind: String,
@@ -60,24 +97,25 @@ fn add_search(c: &Connection) -> Result<()> {
     Ok(())
 }
 
-pub fn table_rows(c: &Connection, table: i64, search: &str, page: usize) -> Result<Page> {
-    let exists: i64 = c.query_row(
-        "SELECT count(*) FROM src_table WHERE id = ?1",
-        [table],
-        |r| r.get(0),
-    )?;
-    if exists == 0 {
-        return Err(Error("Такої таблиці немає.".into()));
-    }
-    // службові колонки не показуються
+struct Table {
+    id: i64,
+    sql_name: String,
+    columns: Vec<Column>,
+}
+
+fn load(c: &Connection, id: i64) -> Result<Table> {
+    let sql_name: String = c
+        .query_row("SELECT sql_name FROM src_table WHERE id = ?1", [id], |r| {
+            r.get(0)
+        })
+        .map_err(|_| Error("Такої таблиці немає.".into()))?;
     let mut q = c.prepare(
-        "SELECT pos, title, kind, scale, field FROM src_column
-         WHERE table_id = ?1 AND field NOT IN ('ID', 'NumberPrefix', 'PredefinedID', 'Fld9785')
-         ORDER BY pos",
+        "SELECT pos, title, kind, scale, field FROM src_column WHERE table_id = ?1 ORDER BY pos",
     )?;
-    let columns: Vec<Column> = q
-        .query_map([table], |r| {
+    let columns = q
+        .query_map([id], |r| {
             Ok(Column {
+                pos: r.get(0)?,
                 sql: format!("c{}", r.get::<_, i64>(0)?),
                 title: r.get(1)?,
                 kind: r.get(2)?,
@@ -86,69 +124,279 @@ pub fn table_rows(c: &Connection, table: i64, search: &str, page: usize) -> Resu
             })
         })?
         .collect::<std::result::Result<_, _>>()?;
-    if columns.is_empty() {
-        return Ok(Page {
-            columns: Vec::new(),
-            rows: Vec::new(),
-            total: 0,
-        });
+    Ok(Table {
+        id,
+        sql_name,
+        columns,
+    })
+}
+
+impl Table {
+    fn field(&self, name: &str) -> Option<&Column> {
+        self.columns.iter().find(|c| c.field == name)
     }
 
-    let needle = search.trim().to_lowercase();
-    let mut condition = String::from("?1 = ''");
-    if !needle.is_empty() {
-        add_search(c)?;
-        for col in &columns {
-            let n = &col.sql;
-            match col.kind.as_str() {
-                "str" | "date" => condition.push_str(&format!(" OR has({n}, ?1)")),
-                "ref" => condition.push_str(&format!(
-                    " OR {n} IN (SELECT id FROM ref WHERE has(text, ?1))"
-                )),
-                "any" => condition.push_str(&format!(
-                    " OR has({n}, ?1) OR {n} IN (SELECT id FROM ref WHERE has(text, ?1))"
-                )),
-                _ => {}
-            }
+    fn date(&self) -> Option<&Column> {
+        self.field("Date_Time").or_else(|| self.field("Period"))
+    }
+
+    /// Службові колонки не показуються.
+    fn visible(&self) -> impl Iterator<Item = &Column> {
+        self.columns.iter().filter(|c| {
+            !matches!(
+                c.field.as_str(),
+                "ID" | "NumberPrefix" | "PredefinedID" | "Fld9785"
+            )
+        })
+    }
+
+    /// Числа, які має сенс додавати.
+    fn sums(&self) -> Vec<&Column> {
+        self.visible()
+            .filter(|c| c.kind == "num" && !c.field.starts_with("LineNo"))
+            .collect()
+    }
+
+    /// Колонка, значення якої є посиланням на документ рядка.
+    fn document(&self) -> Option<&Column> {
+        if self.sql_name.starts_with("Document") && !self.sql_name.starts_with("DocumentJournal") {
+            self.field(if self.sql_name.contains('.') {
+                "_Owner"
+            } else {
+                "ID"
+            })
+        } else {
+            self.field("Recorder")
         }
     }
+
+    /// Умова відбору та її параметри.
+    fn condition(&self, c: &Connection, filter: &Filter) -> Result<(String, Vec<Value>)> {
+        let mut sql = String::from("1");
+        let mut params = Vec::new();
+        let needle = filter.search.trim().to_lowercase();
+        if !needle.is_empty() {
+            add_search(c)?;
+            params.push(Value::Text(needle));
+            let p = params.len();
+            let mut any = vec!["0".to_string()];
+            for col in self.visible() {
+                let n = &col.sql;
+                let refs = format!("{n} IN (SELECT id FROM ref WHERE has(text, ?{p}))");
+                match col.kind.as_str() {
+                    "str" | "date" => any.push(format!("has({n}, ?{p})")),
+                    "ref" => any.push(refs),
+                    "any" => any.push(format!("has({n}, ?{p}) OR {refs}")),
+                    _ => {}
+                }
+            }
+            sql.push_str(&format!(" AND ({})", any.join(" OR ")));
+        }
+        if let Some(date) = self.date() {
+            for (value, test) in [(&filter.from, ">= ?"), (&filter.to, "<= ?")] {
+                if !value.is_empty() {
+                    crate::check_date(value)?;
+                    let end = if test.starts_with('<') {
+                        " 23:59:59"
+                    } else {
+                        ""
+                    };
+                    params.push(Value::Text(format!("{value}{end}")));
+                    sql.push_str(&format!(" AND {} {test}{}", date.sql, params.len()));
+                }
+            }
+        }
+        if let Some((pos, group)) = &filter.group {
+            let col = self
+                .columns
+                .iter()
+                .find(|c| c.pos == *pos)
+                .ok_or_else(|| Error("Такої колонки немає.".into()))?;
+            params.push(unkey(group)?);
+            sql.push_str(&format!(
+                " AND {} IS ?{}",
+                group_expression(col),
+                params.len()
+            ));
+        }
+        Ok((sql, params))
+    }
+}
+
+/// Дати групуються по місяцях.
+fn group_expression(col: &Column) -> String {
+    if col.kind == "date" {
+        format!("substr({}, 1, 7)", col.sql)
+    } else {
+        col.sql.clone()
+    }
+}
+
+/// Значення колонки так, як його бачить користувач.
+fn cell(c: &Connection, col: &Column, value: ValueRef) -> Result<String> {
+    Ok(match (col.kind.as_str(), value) {
+        (_, ValueRef::Null) => String::new(),
+        ("num", ValueRef::Integer(n)) => scaled(n, col.scale),
+        ("bool", ValueRef::Integer(n)) | ("any", ValueRef::Integer(n)) => {
+            if n != 0 { "так" } else { "ні" }.to_string()
+        }
+        ("ref", ValueRef::Blob(id)) => presentation(c, id)?,
+        ("date", value) => date_ua(&shown(c, value)?),
+        (_, value) => shown(c, value)?,
+    })
+}
+
+pub fn table_rows(c: &Connection, table: i64, filter: &Filter, page: usize) -> Result<Page> {
+    let t = load(c, table)?;
+    let columns: Vec<&Column> = t.visible().collect();
+    if columns.is_empty() {
+        return Ok(Page::default());
+    }
+    let (condition, params) = t.condition(c, filter)?;
     let total: i64 = c.query_row(
-        &format!("SELECT count(*) FROM t{table} WHERE {condition}"),
-        [&needle],
+        &format!("SELECT count(*) FROM t{} WHERE {condition}", t.id),
+        params_from_iter(&params),
         |r| r.get(0),
     )?;
-    let list: Vec<&str> = columns.iter().map(|c| c.sql.as_str()).collect();
+    let mut list: Vec<&str> = columns.iter().map(|c| c.sql.as_str()).collect();
+    list.push(t.document().map_or("NULL", |c| c.sql.as_str()));
     // документи й записи регістрів — спочатку найновіші
-    let order = columns
-        .iter()
-        .find(|c| c.field == "Date_Time" || c.field == "Period")
+    let order = t
+        .date()
         .map_or("rowid".to_string(), |c| format!("{} DESC, rowid", c.sql));
     let mut q = c.prepare(&format!(
-        "SELECT {} FROM t{table} WHERE {condition} ORDER BY {order} LIMIT {PAGE} OFFSET ?2",
+        "SELECT {} FROM t{} WHERE {condition} ORDER BY {order} LIMIT {PAGE} OFFSET {}",
+        list.join(","),
+        t.id,
+        page * PAGE
+    ))?;
+    let mut found = q.query(params_from_iter(&params))?;
+    let mut out = Page {
+        total: total as usize,
+        dated: t.date().is_some(),
+        ..Page::default()
+    };
+    while let Some(r) = found.next()? {
+        let mut row = Vec::with_capacity(columns.len());
+        for (i, col) in columns.iter().enumerate() {
+            row.push(cell(c, col, r.get_ref(i)?)?);
+        }
+        out.rows.push(row);
+        out.documents.push(match r.get_ref(columns.len())? {
+            ValueRef::Blob(id) => Some(hex(id)),
+            _ => None,
+        });
+    }
+    out.columns = columns.iter().map(|c| c.title.clone()).collect();
+    out.groupable = columns
+        .iter()
+        .filter(|c| c.kind != "num")
+        .map(|c| GroupColumn {
+            pos: c.pos,
+            title: if c.kind == "date" {
+                format!("{} (по місяцях)", c.title)
+            } else {
+                c.title.clone()
+            },
+        })
+        .collect();
+    Ok(out)
+}
+
+/// Найбільше груп, що показуються.
+const GROUPS: usize = 2000;
+
+/// Кількість рядків і суми числових колонок по кожному значенню колонки `by`.
+pub fn table_groups(c: &Connection, table: i64, by: i64, filter: &Filter) -> Result<Groups> {
+    let t = load(c, table)?;
+    let by = t
+        .columns
+        .iter()
+        .find(|col| col.pos == by)
+        .ok_or_else(|| Error("Такої колонки немає.".into()))?;
+    let sums = t.sums();
+    let (condition, params) = t.condition(c, filter)?;
+    let group = group_expression(by);
+    let mut list = vec![group.clone(), "count(*)".to_string()];
+    // total() не переповнюється на сміттєвих колонках, суми грошей лишаються точними
+    list.extend(sums.iter().map(|c| format!("total({})", c.sql)));
+    let from = format!("FROM t{} WHERE {condition} GROUP BY {group}", t.id);
+    let total: i64 = c.query_row(
+        &format!("SELECT count(*) FROM (SELECT 1 {from})"),
+        params_from_iter(&params),
+        |r| r.get(0),
+    )?;
+    let mut q = c.prepare(&format!(
+        "SELECT {} {from} ORDER BY 1 LIMIT {GROUPS}",
         list.join(",")
     ))?;
-    let mut found = q.query((&needle, (page * PAGE) as i64))?;
+    let mut found = q.query(params_from_iter(&params))?;
+    let mut out = Groups {
+        total: total as usize,
+        text_columns: 1,
+        ..Groups::default()
+    };
+    while let Some(r) = found.next()? {
+        let value = r.get_ref(0)?;
+        let title = if by.kind == "date" {
+            let month = shown(c, value)?;
+            match month.split_once('-') {
+                Some((y, m)) => format!("{m}.{y}"),
+                None => month,
+            }
+        } else {
+            cell(c, by, value)?
+        };
+        let mut row = vec![title, r.get::<_, i64>(1)?.to_string()];
+        for (i, col) in sums.iter().enumerate() {
+            let sum: f64 = r.get(i + 2)?;
+            row.push(scaled(sum.round() as i64, col.scale));
+        }
+        out.keys.push(key(r.get_ref(0)?));
+        out.rows.push(row);
+    }
+    // назви посилань відомі лише тут, тому впорядкування за ними — після запиту
+    let mut order: Vec<usize> = (0..out.rows.len()).collect();
+    if by.kind != "date" {
+        order.sort_by_cached_key(|i| out.rows[*i][0].to_lowercase());
+        out.rows = order.iter().map(|i| out.rows[*i].clone()).collect();
+        out.keys = order.iter().map(|i| out.keys[*i].clone()).collect();
+    }
+    out.columns = vec![by.title.clone(), "Рядків".to_string()];
+    out.columns.extend(sums.iter().map(|c| c.title.clone()));
+    Ok(out)
+}
+
+/// Заголовки та рядки, де колонка `pos` дорівнює `value`; без колонки `skip`.
+pub(crate) fn matching(
+    c: &Connection,
+    table: i64,
+    pos: i64,
+    value: &Value,
+    skip: &str,
+) -> Result<(Vec<String>, Vec<Vec<String>>)> {
+    let t = load(c, table)?;
+    let columns: Vec<&Column> = t.visible().filter(|c| c.field != skip).collect();
+    if columns.is_empty() {
+        return Ok(Default::default());
+    }
+    let list: Vec<&str> = columns.iter().map(|c| c.sql.as_str()).collect();
+    let mut q = c.prepare(&format!(
+        "SELECT {} FROM t{table} WHERE c{pos} = ?1 ORDER BY rowid LIMIT 5000",
+        list.join(",")
+    ))?;
+    let mut found = q.query([value])?;
     let mut rows = Vec::new();
     while let Some(r) = found.next()? {
         let mut row = Vec::with_capacity(columns.len());
         for (i, col) in columns.iter().enumerate() {
-            let value = r.get_ref(i)?;
-            row.push(match (col.kind.as_str(), value) {
-                (_, ValueRef::Null) => String::new(),
-                ("num", ValueRef::Integer(n)) => scaled(n, col.scale),
-                ("bool", ValueRef::Integer(n)) | ("any", ValueRef::Integer(n)) => {
-                    if n != 0 { "так" } else { "ні" }.to_string()
-                }
-                ("ref", ValueRef::Blob(id)) => presentation(c, id)?,
-                ("date", value) => date_ua(&shown(c, value)?),
-                (_, value) => shown(c, value)?,
-            });
+            row.push(cell(c, col, r.get_ref(i)?)?);
         }
         rows.push(row);
     }
-    Ok(Page {
-        columns: columns.into_iter().map(|c| c.title).collect(),
-        rows,
-        total: total as usize,
-    })
+    // порядок рядків табличної частини задає номер рядка
+    if let Some(line) = columns.iter().position(|c| c.field.starts_with("LineNo")) {
+        rows.sort_by_key(|r| r[line].replace('\u{a0}', "").parse::<i64>().unwrap_or(0));
+    }
+    Ok((columns.iter().map(|c| c.title.clone()).collect(), rows))
 }

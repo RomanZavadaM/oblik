@@ -156,8 +156,12 @@ fn main() {
             data::data_period,
             data::balance,
             data::card,
+            data::analytics_kinds,
+            data::analytics,
+            data::document,
             data::tables,
-            data::rows
+            data::rows,
+            data::groups
         ])
         .run(tauri::generate_context!())
         .expect("не вдалося запустити застосунок");

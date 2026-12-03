@@ -43,11 +43,29 @@
 
   <section id="card" hidden>
     <div class="bar">
-      <button id="back">← До відомості</button>
+      <button class="back">← Назад</button>
       <strong id="card-title"></strong>
+      <label id="kinds-label">Аналітика: <select id="kinds"></select></label>
       <span class="pager" id="card-pager"></span>
     </div>
     <div class="scroll" id="card-table"></div>
+  </section>
+
+  <section id="analytics" hidden>
+    <div class="bar">
+      <button class="back">← Назад</button>
+      <strong id="analytics-title"></strong>
+      <span class="hint">Сальдо розгорнуте. Клацніть рядок, щоб побачити його проводки.</span>
+    </div>
+    <div class="scroll" id="analytics-table"></div>
+  </section>
+
+  <section id="document" hidden>
+    <div class="bar">
+      <button class="back">← Назад</button>
+      <strong id="document-title"></strong>
+    </div>
+    <div class="scroll" id="document-body"></div>
   </section>
 
   <section id="data" hidden>
@@ -59,7 +77,13 @@
       <form class="bar" id="search-form">
         <strong id="table-title">Виберіть таблицю зліва</strong>
         <input id="search" placeholder="Пошук у рядках" aria-label="Пошук у рядках">
-        <button>Шукати</button>
+        <span id="dates">
+          <label>з <input type="date" id="data-from"></label>
+          <label>по <input type="date" id="data-to"></label>
+        </span>
+        <label>Групувати: <select id="group"></select></label>
+        <button>Показати</button>
+        <button type="button" id="group-off" hidden></button>
         <span class="pager" id="rows-pager"></span>
       </form>
       <div class="scroll" id="rows-table"></div>
