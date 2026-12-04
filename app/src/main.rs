@@ -184,6 +184,7 @@ fn main() {
             data::data_period,
             data::balance,
             data::card,
+            data::journal,
             data::analytics_kinds,
             data::analytics,
             data::document,

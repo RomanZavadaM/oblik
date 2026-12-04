@@ -122,7 +122,7 @@ struct Column {
 }
 
 /// Пошук без урахування регістру, зокрема для кирилиці.
-fn add_search(c: &Connection) -> Result<()> {
+pub(crate) fn add_search(c: &Connection) -> Result<()> {
     c.create_scalar_function(
         "has",
         2,

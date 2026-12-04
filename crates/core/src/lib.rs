@@ -19,7 +19,7 @@ mod tests;
 pub use analytics::{analytics, analytics_kinds, Analytics, Kind};
 pub use balance::{period_of_data, trial_balance, Balance, BalanceRow, Sums};
 pub use browse::{table_groups, table_rows, tables, Filter, Groups, Page, TableInfo};
-pub use card::{account_card, Card, CardRow, Link, Only};
+pub use card::{account_card, journal, Card, CardRow, Journal, JournalFilter, Link, Only};
 pub use document::{document, Document, Section};
 pub use goods::{Goods, Row};
 pub use input::{

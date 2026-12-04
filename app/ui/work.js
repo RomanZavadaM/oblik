@@ -1,7 +1,7 @@
 // Вікна відкритої бази. Лише показ: усі суми й відбори рахує ядро.
 // Усі значення вставляються тільки як текст: вони походять із завантаженого файлу.
 const PAGE = 200;
-const SECTIONS = ["balance", "card", "analytics", "document", "form", "data"];
+const SECTIONS = ["balance", "journal", "card", "analytics", "document", "form", "data"];
 const view = { base: null, session: 0 };
 
 function reset(name) {
@@ -44,7 +44,7 @@ function show(section) {
 function mark() {
   const first = view.history[0] ?? view.current;
   const root = typeof first === "object" ? "document" : first;
-  const key = root === "data" ? view.menuKey : root === "balance" ? "balance" : null;
+  const key = root === "data" ? view.menuKey : root === "balance" || root === "journal" ? root : null;
   for (const b of $("tabs").children) b.classList.toggle("active", b.dataset.key === key);
 }
 
@@ -72,6 +72,7 @@ function tab(section) {
 
 // після запису чи вилучення перечитуються списки й відомість
 async function refreshData() {
+  if (view.journal) await showJournal(view.journalPage ?? 0);
   view.sections = await load("sections", {}) ?? view.sections;
   if (view.menuKey?.startsWith("s")) view.menu = view.sections[Number(view.menuKey.slice(1))]?.groups ?? view.menu;
   if (view.table !== null) {
@@ -96,6 +97,7 @@ function renderTabs() {
   };
   $("tabs").replaceChildren(
     ...view.sections.map((s, i) => button(`s${i}`, TR(s.title), () => openMenu(`s${i}`, s.groups))),
+    button("journal", T("Журнал проводок"), openJournal),
     button("balance", T("Відомість"), () => tab("balance")),
     button("all", T("Усі дані"), openAll),
   );
@@ -139,7 +141,7 @@ async function openWork(name) {
   $("title").textContent = name;
   $("lock").textContent = "";
   showLock();
-  for (const id of ["balance-table", "card-table", "analytics-table", "document-body", "rows-table", "tables", "rows-pager", "group", "tabs"]) $(id).replaceChildren();
+  for (const id of ["balance-table", "journal-table", "journal-pager", "journal-sum", "card-table", "analytics-table", "document-body", "rows-table", "tables", "rows-pager", "group", "tabs"]) $(id).replaceChildren();
   $("table-title").textContent = T("Виберіть зліва");
   $("search").value = $("table-filter").value = $("data-from").value = $("data-to").value = "";
   $("dates").hidden = $("group-off").hidden = $("all-fields-label").hidden = $("new-doc").hidden = true;
@@ -147,6 +149,8 @@ async function openWork(name) {
   $("launcher").hidden = true;
   $("work").hidden = false;
   show("balance");
+  for (const id of ["from", "to", "debit", "credit", "search"]) $(`journal-${id}`).value = "";
+  view.journal = null;
   view.sections = await load("sections", {}) ?? [];
   view.forms = await load("forms", {}) ?? [];
   renderTabs();
@@ -212,6 +216,38 @@ async function showBalance() {
   $("balance-table").replaceChildren(table(
     [T("Рахунок"), T("Назва"), T("Сальдо поч. Дт"), T("Сальдо поч. Кт"), T("Оборот Дт"), T("Оборот Кт"), T("Сальдо кін. Дт"), T("Сальдо кін. Кт")],
     rows, i => i > 1, i => i === 0));
+}
+
+// журнал проводок: спершу за період відомості, далі за власний відбір
+async function openJournal() {
+  tab("journal");
+  if (view.journal) return;
+  $("journal-from").value = $("from").value;
+  $("journal-to").value = $("to").value;
+  if ($("journal-from").value && $("journal-to").value) await formJournal();
+}
+
+async function formJournal() {
+  view.journal = {
+    from: $("journal-from").value,
+    to: $("journal-to").value,
+    filter: { debit: $("journal-debit").value, credit: $("journal-credit").value, search: $("journal-search").value },
+  };
+  await showJournal(0);
+}
+
+async function showJournal(page) {
+  const asked = view.journal;
+  $("journal-table").replaceChildren();
+  $("journal-pager").replaceChildren();
+  $("journal-sum").textContent = "";
+  const found = await load("journal", { ...asked, page });
+  if (!found || asked !== view.journal) return;
+  view.journalPage = page;
+  pager("journal-pager", page, found.total, showJournal);
+  $("journal-sum").textContent = T("Разом за відбором: {}", found.sum || "0,00");
+  $("journal-table").replaceChildren(entryTable(found.rows, true));
+  $("journal-table").scrollTop = 0;
 }
 
 function pager(id, page, total, go) {
@@ -657,6 +693,11 @@ async function showGroups() {
 }
 
 $("period").onsubmit = e => { e.preventDefault(); tab("balance"); showBalance(); };
+$("journal-form").onsubmit = e => {
+  // кнопки гортання теж лежать у формі
+  e.preventDefault();
+  formJournal();
+};
 for (const button of document.querySelectorAll(".back")) button.onclick = () => goBack("balance");
 $("kinds").onchange = () => {
   const kind = $("kinds").value;

@@ -753,3 +753,37 @@ fn salary_is_filled_recalculated_posted_and_removed() {
     assert_eq!(count(&c, "SELECT count(*) FROM t200"), 1);
     assert_eq!(count(&c, "SELECT count(*) FROM t203"), 0);
 }
+
+#[test]
+fn journal_filters_by_accounts_text_and_amount() {
+    let (_dir, c) = base();
+    let all = |debit: &str, credit: &str, search: &str| {
+        let filter = JournalFilter {
+            debit: debit.into(),
+            credit: credit.into(),
+            search: search.into(),
+        };
+        journal(&c, "2026-01-01", "2026-01-31", &filter, 0).unwrap()
+    };
+    // неактивні та проводки поза періодом не показуються
+    assert_eq!(all("", "", "").total, 3);
+    assert_eq!(all("", "", "").sum, "33,00");
+    // субрахунки входять у рахунок
+    assert_eq!(all("30", "", "").total, 1);
+    assert_eq!(all("", "30", "").total, 1);
+    assert_eq!(all("30", "70", "").rows[0].amount, "25,50");
+    assert_eq!(all("", "", "покуп").total, 1);
+    assert_eq!(all("", "", "документ").total, 2);
+    assert_eq!(all("", "", "0,50").total, 1);
+    assert!(journal(
+        &c,
+        "2026-01-01",
+        "2026-01-31",
+        &JournalFilter {
+            debit: "999".into(),
+            ..JournalFilter::default()
+        },
+        0
+    )
+    .is_err());
+}

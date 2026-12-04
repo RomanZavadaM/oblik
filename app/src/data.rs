@@ -2,7 +2,7 @@
 use crate::{err, safe_file_name, with, Bases, R};
 use oblik_core::{
     Analytics, AppSection, Balance, Card, CardRow, Choice, Document, Filter, Form, FormData,
-    Groups, Input, Kind, Only, Page, Printed, Salary, TableInfo, Usages,
+    Groups, Input, Journal, JournalFilter, Kind, Only, Page, Printed, Salary, TableInfo, Usages,
 };
 use oblik_storage::rusqlite::Connection;
 use serde::Serialize;
@@ -112,6 +112,21 @@ pub async fn data_period(s: State<'_, Bases>, name: String) -> R<Option<(String,
 #[tauri::command]
 pub async fn balance(s: State<'_, Bases>, name: String, from: String, to: String) -> R<Balance> {
     query(s, name, move |c| oblik_core::trial_balance(c, &from, &to)).await
+}
+
+#[tauri::command]
+pub async fn journal(
+    s: State<'_, Bases>,
+    name: String,
+    from: String,
+    to: String,
+    filter: JournalFilter,
+    page: usize,
+) -> R<Journal> {
+    query(s, name, move |c| {
+        oblik_core::journal(c, &from, &to, &filter, page)
+    })
+    .await
 }
 
 #[tauri::command]

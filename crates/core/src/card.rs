@@ -1,7 +1,7 @@
-//! Картка рахунку: проводки по рахунку разом із субрахунками та аналітикою.
+//! Картка рахунку та журнал проводок.
 use crate::{check_date, date_ua, hex, money, presentation, scaled, shown, unhex, unkey, PAGE};
-use oblik_storage::rusqlite::{params_from_iter, types::Value, Connection, Row};
-use oblik_storage::Result;
+use oblik_storage::rusqlite::{params_from_iter, types::Value, Connection, OptionalExtension, Row};
+use oblik_storage::{Error, Result};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Serialize)]
@@ -139,6 +139,99 @@ pub fn account_card(
     Ok(Card {
         rows,
         total: total as usize,
+    })
+}
+
+#[derive(Debug, Serialize)]
+pub struct Journal {
+    pub rows: Vec<CardRow>,
+    pub total: usize,
+    /// Сума всіх відібраних проводок, а не лише показаної сторінки.
+    pub sum: String,
+}
+
+/// Відбір журналу проводок. Порожнє поле нічого не обмежує.
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct JournalFilter {
+    /// Код рахунку дебету; субрахунки входять.
+    pub debit: String,
+    pub credit: String,
+    /// Текст у змісті, назві документа чи аналітиці або точна сума.
+    pub search: String,
+}
+
+/// Усі проводки періоду в порядку дат, як у журналі проводок 1С.
+pub fn journal(
+    c: &Connection,
+    from: &str,
+    to: &str,
+    filter: &JournalFilter,
+    page: usize,
+) -> Result<Journal> {
+    crate::links::ensure(c)?;
+    check_date(from)?;
+    check_date(to)?;
+    let mut params = vec![
+        Value::Text(from.into()),
+        Value::Text(format!("{to} 23:59:59")),
+    ];
+    let mut condition = "active = 1 AND period >= ?1 AND period <= ?2".to_string();
+    for (column, code) in [("dt", filter.debit.trim()), ("ct", filter.credit.trim())] {
+        if code.is_empty() {
+            continue;
+        }
+        let account: Vec<u8> = c
+            .query_row("SELECT id FROM account WHERE code = ?1", [code], |r| {
+                r.get(0)
+            })
+            .optional()?
+            .ok_or_else(|| Error("Такого рахунку немає.".into()))?;
+        params.push(Value::Blob(account));
+        condition.push_str(&format!(
+            " AND {column} IN (WITH RECURSIVE sub(id) AS (
+                SELECT ?{} UNION SELECT a.id FROM account a JOIN sub ON a.parent = sub.id)
+              SELECT id FROM sub)",
+            params.len()
+        ));
+    }
+    let search = filter.search.trim();
+    if !search.is_empty() {
+        crate::browse::add_search(c)?;
+        params.push(Value::Text(search.to_lowercase()));
+        let text = params.len();
+        let mut any = format!(
+            "has(note, ?{text})
+             OR doc IN (SELECT id FROM ref WHERE has(text, ?{text}))
+             OR EXISTS (SELECT 1 FROM entry_dim d JOIN ref r ON r.id = d.value
+                 WHERE d.doc IS entry.doc AND d.line = entry.line AND has(r.text, ?{text}))"
+        );
+        // слово з літерами сумою не є
+        if let Ok(amount) = crate::input::parse_scaled(search, 2) {
+            params.push(Value::Integer(amount));
+            any.push_str(&format!(" OR amount = ?{}", params.len()));
+        }
+        condition.push_str(&format!(" AND ({any})"));
+    }
+    let (total, sum): (i64, i64) = c.query_row(
+        &format!("SELECT count(*), ifnull(sum(amount), 0) FROM entry WHERE {condition}"),
+        params_from_iter(&params),
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+    let mut q = c.prepare(&format!(
+        "SELECT {ENTRY_COLUMNS} FROM entry
+         WHERE {condition} ORDER BY period, doc, line LIMIT {PAGE} OFFSET {}",
+        page * PAGE
+    ))?;
+    let mut found = q.query(params_from_iter(&params))?;
+    let mut rows = Vec::new();
+    while let Some(r) = found.next()? {
+        rows.push(entry_row(c, r)?);
+    }
+    Ok(Journal {
+        rows,
+        total: total as usize,
+        sum: money(sum),
     })
 }
 

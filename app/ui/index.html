@@ -44,6 +44,20 @@
     <div class="scroll" id="balance-table"></div>
   </section>
 
+  <section id="journal" hidden>
+    <form class="bar" id="journal-form">
+      <label>з <input type="date" id="journal-from" required></label>
+      <label>по <input type="date" id="journal-to" required></label>
+      <label>Дт <input id="journal-debit" size="6" autocomplete="off"></label>
+      <label>Кт <input id="journal-credit" size="6" autocomplete="off"></label>
+      <input id="journal-search" placeholder="Пошук у проводках" aria-label="Пошук у проводках" autocomplete="off">
+      <button class="primary">Сформувати</button>
+      <span class="pager" id="journal-pager"></span>
+    </form>
+    <p class="hint" id="journal-sum"></p>
+    <div class="scroll" id="journal-table"></div>
+  </section>
+
   <section id="card" hidden>
     <div class="bar">
       <button class="back">← Назад</button>
