@@ -37,7 +37,7 @@ Onglet « Arrêtés » : congé sans solde, congé annuel, service militaire, li
 
 Le logo des imprimés se définit dans « Politique comptable », données de l’entreprise.
 
-Les arrêtés, la feuille de temps et les autres données absentes de 1C sont conservés dans la base du programme. Un nouvel import depuis 1C crée une nouvelle base ; ces données n’y sont pas encore reprises — l’ancienne base reste.
+Les arrêtés, la feuille de temps et les autres données absentes de 1C sont conservés dans la base du programme. Un nouvel import depuis 1C crée une nouvelle base. Pour y transférer vos données, sélectionnez la nouvelle base, cliquez sur « Transférer mes données… » et indiquez l’ancien fichier, juste après l’import et avant toute saisie. Le programme liste ce qui n’a pas été transféré (salarié absent, document semblable déjà dans 1C, etc.) : vérifiez-le à la main. Les données de l’ancienne base ne changent pas et une copie de la nouvelle d’avant le transfert reste à côté. Les modifications de registres 1C faites via la politique comptable par les versions précédentes n’étaient pas suivies : ressaisissez-les.
 
 ## Feuille de temps
 L’onglet « Feuille de temps » présente le mois par salarié et par jour. Choisissez une marque (codes du formulaire P-5), éventuellement les heures, de nuit, de soirée ou supplémentaires, puis cliquez sur les jours. « Remplir depuis le planning » reporte le planning sur les jours ouvrés vides ; ces marques sont en italique et les saisies existantes sont conservées.

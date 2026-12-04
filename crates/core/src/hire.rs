@@ -8,7 +8,7 @@ use crate::{check_date, meta};
 use oblik_storage::rusqlite::{types::Value, Connection, OptionalExtension};
 use oblik_storage::{Error, Result};
 
-const STAFF: &str = "ТекущиеКадровыеДанныеСотрудников";
+pub(crate) const STAFF: &str = "ТекущиеКадровыеДанныеСотрудников";
 const RATES: &str = "ТекущаяТарифнаяСтавкаСотрудников";
 const NO_DATE: &str = "0001-01-01 00:00:00";
 
@@ -270,6 +270,9 @@ pub(crate) fn apply(c: &Connection, item: &mut OrderItem) -> Result<()> {
 
 /// Прибирає записи, створені `apply`; особу — лише створену тут і більше ніде не потрібну.
 pub(crate) fn revoke(c: &Connection, item: &OrderItem) -> Result<()> {
+    if item.linked {
+        return Ok(());
+    }
     let Some(employee) = blob(&item.employee)? else {
         return Ok(());
     };
@@ -300,7 +303,7 @@ pub(crate) fn revoke(c: &Connection, item: &OrderItem) -> Result<()> {
 
 /// Чи є вже дані про прийнятого працівника, крім самого прийняття.
 pub(crate) fn used(c: &Connection, item: &OrderItem) -> Result<bool> {
-    let Some(employee) = blob(&item.employee)? else {
+    let Some(employee) = blob(&item.employee)?.filter(|_| !item.linked) else {
         return Ok(false);
     };
     for sql in [

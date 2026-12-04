@@ -37,7 +37,7 @@ async function newOrder(kind) {
   await editOrder({ id: 0, kind, number, date, ground: "", basis: "", items: [blankItem(date, "")] });
 }
 
-const blankItem = (since, till) => ({ employee: "", name: "", since, till, person: "", new_person: false, tax_code: "", birth: "", position: "", department: "", salary: "" });
+const blankItem = (since, till) => ({ employee: "", name: "", since, till, person: "", new_person: false, tax_code: "", birth: "", position: "", department: "", salary: "", linked: false });
 
 const isoToday = () => new Date().toLocaleDateString("sv-SE");
 

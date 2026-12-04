@@ -118,6 +118,33 @@ async fn backup_base(
     Ok(true)
 }
 
+/// Переносить власні дані з вибраного файлу бази в базу `name`.
+#[tauri::command]
+async fn transfer_own(
+    app: AppHandle,
+    s: State<'_, Bases>,
+    name: String,
+    title: String,
+    filter: String,
+) -> R<Option<oblik_core::Transfer>> {
+    let target = with(&s, |r| Ok(r.get(&name)?.path.clone()))?;
+    let Some(source) = app
+        .dialog()
+        .file()
+        .set_title(title)
+        .add_filter(filter, &["oblik"])
+        .blocking_pick_file()
+    else {
+        return Ok(None);
+    };
+    let source: PathBuf = source.into_path().map_err(err)?;
+    tauri::async_runtime::spawn_blocking(move || oblik_core::transfer(&source, &target))
+        .await
+        .map_err(err)?
+        .map(Some)
+        .map_err(err)
+}
+
 fn safe_file_name(name: &str) -> String {
     name.chars()
         .map(|c| {
@@ -180,6 +207,7 @@ fn main() {
             open_base,
             set_title,
             backup_base,
+            transfer_own,
             data::import_base,
             data::data_period,
             data::balance,

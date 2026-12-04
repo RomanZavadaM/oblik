@@ -1212,6 +1212,53 @@ pub fn delete(c: &Connection, id: &str) -> Result<()> {
     Ok(())
 }
 
+/// Записує документ, введений в іншій копії бази, з тим самим ідентифікатором і номером.
+pub(crate) fn restore(c: &Connection, input: &Input) -> Result<()> {
+    goods::taxes(c)?;
+    let tx = c.unchecked_transaction()?;
+    open_period(&tx, &input.date)?;
+    write(&tx, input, &unhex(&input.id)?)?;
+    tx.commit()?;
+    Ok(())
+}
+
+/// Чи є вже в `to` такий самий з виду документ: той самий запис, або того ж дня на ту ж суму
+/// (де суми в шапці немає — того ж дня).
+pub(crate) fn similar(from: &Connection, to: &Connection, input: &Input) -> Result<bool> {
+    let id = Value::Blob(unhex(&input.id)?);
+    let (_, old) = form(from, &input.form)?;
+    let (_, new) = form(to, &input.form)?;
+    if !new.rows(to, "ID", &id)?.is_empty() {
+        return Ok(true);
+    }
+    let Some(header) = old.rows(from, "ID", &id)?.into_iter().next() else {
+        return Ok(false);
+    };
+    let mut sql = format!(
+        "SELECT count(*) FROM t{} WHERE substr({}, 1, 10) = ?1",
+        new.id,
+        new.sql("Date_Time")
+    );
+    if new.column("Marked").is_some() {
+        sql.push_str(&format!(" AND ifnull({}, 0) = 0", new.sql("Marked")));
+    }
+    let mut params = vec![Value::Text(input.date.clone())];
+    for name in ["СуммаДокумента", "СуммаОперации"] {
+        if let (Some(_), Some(sum)) = (new.column(name), header.get(name)) {
+            if *sum != Value::Null {
+                params.push(sum.clone());
+                sql.push_str(&format!(" AND {} = ?{}", new.sql(name), params.len()));
+            }
+        }
+    }
+    let found: i64 = to.query_row(
+        &sql,
+        oblik_storage::rusqlite::params_from_iter(params),
+        |r| r.get(0),
+    )?;
+    Ok(found > 0)
+}
+
 /// Проводки, які зробив би документ. Нічого не записує.
 /// Якщо `instead` — наявний документ, його власні рухи не враховуються.
 pub fn preview(c: &Connection, input: &Input, instead: &str) -> Result<Vec<CardRow>> {

@@ -28,6 +28,7 @@ button.primary:hover:enabled { background: var(--blue-dark); }
 #path, #message { grid-column: 1 / -1; margin: 0; min-height: 1.3em; overflow-wrap: anywhere; }
 #path { font-size: .85rem; opacity: .7; }
 #message.error { color: var(--danger); }
+#report { grid-column: 1 / -1; margin: 0; padding: 0; list-style: none; max-height: 14em; overflow: auto; font-size: .85rem; overflow-wrap: anywhere; }
 dialog form { display: grid; gap: 10px; min-width: 280px; }
 dialog { background: var(--paper); color: var(--text); border: 1px solid var(--line); border-radius: 6px; }
 dialog input { padding: 6px; }

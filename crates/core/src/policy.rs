@@ -285,7 +285,7 @@ pub struct PolicySection {
     pub title: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PolicyChange {
     pub section: String,
     pub series: String,
@@ -293,6 +293,87 @@ pub struct PolicyChange {
     pub was: String,
     pub since: String,
     pub values: Vec<String>,
+}
+
+/// Запис журналу змін регістрів 1С: за ним зміну повторюють у наново завантаженій базі.
+#[derive(Debug, Serialize, Deserialize)]
+struct Logged {
+    change: PolicyChange,
+    /// Значення запису до зміни; немає — запис новий.
+    before: Option<Vec<String>>,
+    delete: bool,
+}
+
+pub(crate) enum Replayed {
+    Done,
+    /// Таке значення вже є.
+    Present,
+    Conflict(String),
+}
+
+fn values_at(p: &Policy, since: &str) -> Option<Vec<String>> {
+    p.rows
+        .iter()
+        .find(|r| !since.is_empty() && r.since == since)
+        .map(|r| r.values.clone())
+}
+
+fn log(
+    c: &Connection,
+    change: PolicyChange,
+    before: Option<Vec<String>>,
+    delete: bool,
+) -> Result<()> {
+    let entry = serde_json::to_string(&Logged {
+        change,
+        before,
+        delete,
+    })
+    .map_err(|e| Error(e.to_string()))?;
+    c.execute("INSERT INTO policy_log (entry) VALUES (?1)", [entry])?;
+    Ok(())
+}
+
+/// Повторює записану зміну, якщо дані тут такі самі, якими були перед нею.
+pub(crate) fn replay(c: &Connection, entry: &str) -> Result<Replayed> {
+    let logged: Logged = serde_json::from_str(entry).map_err(|e| Error(e.to_string()))?;
+    let change = &logged.change;
+    let title = def(&change.section)?.title;
+    let conflict = || Replayed::Conflict(format!("{title}, {}", date_ua(&change.since)));
+    let Ok(current) = policy(c, &change.section, &change.series) else {
+        return Ok(conflict());
+    };
+    if current.selected != change.series {
+        return Ok(conflict());
+    }
+    let target = values_at(&current, &change.since);
+    let done = if logged.delete {
+        match target {
+            None => return Ok(Replayed::Present),
+            Some(v) if Some(&v) == logged.before.as_ref() => {
+                policy_delete(c, &change.section, &change.series, &change.since)
+            }
+            Some(_) => return Ok(conflict()),
+        }
+    } else {
+        if target.as_ref() == Some(&change.values) {
+            return Ok(Replayed::Present);
+        }
+        let expected = if change.was.is_empty() {
+            target.is_none()
+        } else {
+            values_at(&current, &change.was) == logged.before
+                && (change.was == change.since || target.is_none())
+        };
+        if !expected {
+            return Ok(conflict());
+        }
+        policy_save(c, change)
+    };
+    Ok(match done {
+        Ok(()) => Replayed::Done,
+        Err(_) => conflict(),
+    })
 }
 
 /// Значення, чинне на дату документа.
@@ -925,6 +1006,12 @@ pub fn policy_save(c: &Connection, change: &PolicyChange) -> Result<()> {
                 params_from_iter(params),
             )?;
             count(&tx, src.t.id)?;
+            let before = values_at(&current, &change.was);
+            let change = PolicyChange {
+                series: current.selected.clone(),
+                ..change.clone()
+            };
+            log(&tx, change, before, false)?;
         }
         Source::Own { .. } => {
             let history = own_history(&tx, d.key, &current.selected)?;
@@ -1008,6 +1095,14 @@ pub fn policy_delete(c: &Connection, section: &str, series: &str, since: &str) -
                 )?;
             }
             count(&tx, src.t.id)?;
+            let change = PolicyChange {
+                section: section.into(),
+                series: current.selected.clone(),
+                was: String::new(),
+                since: since.into(),
+                values: Vec::new(),
+            };
+            log(&tx, change, values_at(&current, since), true)?;
         }
         Source::Own { .. } => {
             tx.execute(

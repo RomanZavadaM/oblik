@@ -21,6 +21,7 @@ mod sheet;
 #[cfg(test)]
 mod tests;
 mod timesheet;
+mod transfer;
 
 pub use analytics::{analytics, analytics_kinds, Analytics, Kind};
 pub use balance::{period_of_data, trial_balance, Balance, BalanceRow, Sums};
@@ -51,6 +52,7 @@ pub use timesheet::{
     timesheet_fill, timesheet_mark, Absence, Leave, Mark, Regime, TimeCell, TimeCode, TimeRow,
     Timesheet,
 };
+pub use transfer::{transfer, Skipped, Transfer};
 
 use oblik_storage::rusqlite::{types::Value, types::ValueRef, Connection, OptionalExtension};
 use oblik_storage::{Error, Result};

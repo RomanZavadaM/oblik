@@ -37,7 +37,7 @@ Pestaña «Órdenes»: permiso sin sueldo, vacaciones anuales, servicio militar,
 
 El logotipo de los impresos se define en «Política contable», datos de la empresa.
 
-Las órdenes, el control horario y otros datos que 1C no tiene se guardan en la base del programa. Una nueva importación desde 1C crea otra base y estos datos todavía no se trasladan; la base anterior se conserva.
+Las órdenes, el control horario y otros datos que 1C no tiene se guardan en la base del programa. Volver a importar de 1C crea una base nueva. Para pasar sus datos, seleccione la base nueva en la lista, pulse «Pasar mis datos…» e indique el archivo antiguo; hágalo justo después de importar, antes de introducir nada. El programa enumera lo que no se pasó (no existe el empleado, ya hay un documento parecido en 1C, etc.): revíselo a mano. Los datos de la base antigua no cambian y junto a la nueva queda una copia anterior al traspaso. Los cambios en registros de 1C hechos desde la política contable con versiones anteriores no se registraron: introdúzcalos de nuevo.
 
 ## Control horario
 La pestaña «Control horario» muestra el mes por empleados y días. Elija una marca (códigos del formulario P-5), si procede horas, nocturnas, vespertinas o extras, y haga clic en los días. «Rellenar según horario» copia el horario en los días laborables vacíos; esas marcas aparecen en cursiva y las anteriores se conservan.

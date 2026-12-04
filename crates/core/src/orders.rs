@@ -36,6 +36,8 @@ pub struct OrderItem {
     pub position: String,
     pub department: String,
     pub salary: String,
+    /// Працівник уже заведений у 1С: наказ лише фіксує прийняття.
+    pub linked: bool,
 }
 
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
@@ -127,7 +129,7 @@ fn read(c: &Connection, id: i64) -> Result<Option<Order>> {
     };
     let mut q = c.prepare_cached(
         "SELECT employee, since, till, person, new_person, full_name, tax_code, birth,
-                position, department, salary
+                position, department, salary, linked
          FROM hr_item WHERE order_id = ?1 ORDER BY line",
     )?;
     let mut rows = q.query([id])?;
@@ -150,6 +152,7 @@ fn read(c: &Connection, id: i64) -> Result<Option<Order>> {
             position: r.get(8)?,
             department: to_key(&r.get(9)?),
             salary: r.get(10)?,
+            linked: r.get(11)?,
         });
     }
     Ok(Some(order))
@@ -383,6 +386,7 @@ pub fn order_save(c: &Connection, o: &Order) -> Result<i64> {
                     // створену наказом особу можна виправити, а наявну з довідника — ні
                     kept.new_person = item.new_person;
                     kept.person.clone_from(&item.person);
+                    kept.linked = item.linked;
                 }
                 None if hire::used(c, item)? => {
                     return Err(Error(format!(
@@ -399,11 +403,18 @@ pub fn order_save(c: &Connection, o: &Order) -> Result<i64> {
     }
     check(c, &o)?;
     if o.kind == HIRE {
-        for item in &mut o.items {
+        for item in o.items.iter_mut().filter(|i| !i.linked) {
             hire::apply(c, item)?;
         }
     }
     check_closed(c, old.as_ref(), Some(&o))?;
+    let id = store(&tx, o.id, &o)?;
+    tx.commit()?;
+    Ok(id)
+}
+
+/// Записує шапку та рядки наказу; `id` = 0 — новий.
+pub(crate) fn store(tx: &Connection, id: i64, o: &Order) -> Result<i64> {
     let head = (
         &o.kind,
         o.number.trim(),
@@ -411,27 +422,38 @@ pub fn order_save(c: &Connection, o: &Order) -> Result<i64> {
         o.ground.trim(),
         o.basis.trim(),
     );
-    let id = if o.id == 0 {
+    let known: i64 = tx.query_row("SELECT count(*) FROM hr_order WHERE id = ?1", [id], |r| {
+        r.get(0)
+    })?;
+    let id = if id == 0 {
         tx.execute(
             "INSERT INTO hr_order (kind, number, date, ground, basis) VALUES (?1, ?2, ?3, ?4, ?5)",
             head,
         )?;
         tx.last_insert_rowid()
     } else {
+        // перенесений з іншої бази наказ зберігає свій номер запису
+        if known == 0 {
+            tx.execute(
+                "INSERT INTO hr_order (id, kind, number, date, ground, basis)
+                 VALUES (?1, '', '', '', '', '')",
+                [id],
+            )?;
+        }
         tx.execute(
             "UPDATE hr_order SET kind = ?1, number = ?2, date = ?3, ground = ?4, basis = ?5
              WHERE id = ?6",
-            (head.0, head.1, head.2, head.3, head.4, o.id),
+            (head.0, head.1, head.2, head.3, head.4, id),
         )?;
-        tx.execute("DELETE FROM hr_item WHERE order_id = ?1", [o.id])?;
-        o.id
+        tx.execute("DELETE FROM hr_item WHERE order_id = ?1", [id])?;
+        id
     };
     for (line, item) in o.items.iter().enumerate() {
         let employee = value(&item.employee)?;
         tx.execute(
             "INSERT INTO hr_item (order_id, line, employee, since, till, person, new_person,
-                 full_name, tax_code, birth, position, department, salary)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+                 full_name, tax_code, birth, position, department, salary, linked)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
             oblik_storage::rusqlite::params![
                 id,
                 line as i64,
@@ -450,6 +472,7 @@ pub fn order_save(c: &Connection, o: &Order) -> Result<i64> {
                 &item.position,
                 value(&item.department)?,
                 item.salary.trim(),
+                item.linked,
             ],
         )?;
         if o.kind == HIRE {
@@ -468,7 +491,6 @@ pub fn order_save(c: &Connection, o: &Order) -> Result<i64> {
             (&employee, from, to),
         )?;
     }
-    tx.commit()?;
     Ok(id)
 }
 
@@ -485,7 +507,7 @@ pub fn order_delete(c: &Connection, id: i64) -> Result<()> {
                 )));
             }
         }
-        for item in &old.items {
+        for item in old.items.iter().filter(|i| !i.linked) {
             hire::revoke(c, item)?;
             c.execute(
                 "DELETE FROM timesheet WHERE employee = ?1",

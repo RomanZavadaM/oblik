@@ -65,6 +65,10 @@ const MIGRATIONS: &[&str] = &[
      ALTER TABLE hr_item ADD COLUMN position TEXT NOT NULL DEFAULT '';
      ALTER TABLE hr_item ADD COLUMN department BLOB;
      ALTER TABLE hr_item ADD COLUMN salary TEXT NOT NULL DEFAULT '';",
+    // прийнятий, уже заведений у 1С: наказ його записів не створює й не вилучає
+    "ALTER TABLE hr_item ADD COLUMN linked INTEGER NOT NULL DEFAULT 0;",
+    // зміни регістрів 1С з облікової політики — щоб повторити їх у новій базі
+    "CREATE TABLE policy_log (id INTEGER PRIMARY KEY, entry TEXT NOT NULL);",
 ];
 
 fn pragma(c: &Connection, name: &str) -> Result<i64> {

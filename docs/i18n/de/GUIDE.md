@@ -37,7 +37,7 @@ Reiter „Anordnungen“: unbezahlter Urlaub, Jahresurlaub, Wehrdienst, Entlassu
 
 Das Logo für Druckformulare wird in der „Bilanzierungsrichtlinie“ bei den Unternehmensdaten hinterlegt.
 
-Anordnungen, Zeiterfassung und andere Daten, die 1C nicht kennt, liegen in der Datenbank des Programms. Ein erneuter Import aus 1C legt eine neue Datenbank an; diese Daten werden noch nicht übernommen — die alte Datenbank bleibt.
+Anordnungen, Zeiterfassung und andere Daten, die 1C nicht hat, liegen in der Datenbank des Programms. Ein erneuter Import aus 1C legt eine neue Datenbank an. Zum Übertragen die neue Datenbank in der Liste wählen, „Meine Daten übertragen…“ drücken und die alte Datei angeben — direkt nach dem Import, bevor etwas erfasst wird. Das Programm listet auf, was nicht übertragen wurde (Mitarbeiter fehlt, ähnlicher Beleg schon in 1C usw.); bitte manuell prüfen. Die Daten der alten Datenbank bleiben unverändert, eine Kopie der neuen von vor der Übertragung bleibt daneben. Änderungen an 1C-Registern über die Bilanzierungsrichtlinie aus früheren Versionen wurden nicht protokolliert — erneut erfassen.
 
 ## Zeiterfassung
 Der Reiter „Zeiterfassung“ zeigt den Monat nach Mitarbeitern und Tagen. Eintrag wählen (Codes des Formulars P-5), ggf. Stunden, Nacht-, Abend- oder Überstunden, und Tage anklicken. „Aus Plan füllen“ überträgt den Plan in leere Arbeitstage; diese Einträge sind kursiv, vorhandene bleiben.

@@ -3,6 +3,7 @@ const $ = id => document.getElementById(id);
 let bases = [], selected = null, busy = false;
 
 function say(text, isError) {
+  $("report").hidden = true;
   $("message").textContent = text;
   $("message").className = isError ? "error" : "";
 }
@@ -25,7 +26,7 @@ function render() {
   }
   const current = bases.find(b => b.name === selected);
   $("path").textContent = current ? current.path : "";
-  for (const id of ["open", "rename", "backup", "remove"]) $(id).disabled = !current;
+  for (const id of ["open", "rename", "backup", "transfer", "remove"]) $(id).disabled = !current;
 }
 
 async function refresh() {
@@ -98,6 +99,25 @@ action("rename", async () => {
 action("remove", async () => {
   if (await ask(T("Прибрати «{}» зі списку? Файл бази залишиться на диску.", selected)))
     await invoke("remove_base", { name: selected });
+});
+// у щойно завантажену з 1С базу — власні накази, табель, документи й налаштування старої
+action("transfer", async () => {
+  if (!await ask(T("Перенести в базу «{}» власні дані з іншої бази цього підприємства? Виберіть її файл.", selected))) return;
+  document.body.classList.add("busy");
+  try {
+    say(T("Переношу дані…"));
+    const done = await invoke("transfer_own", { name: selected, title: T("Стара база з вашими даними"), filter: T("База обліку") });
+    if (!done) return say("");
+    const moved = done.done.map(([what, n]) => `${TR(what)}: ${n}`).join(", ");
+    say(moved ? T("Перенесено — {}.", moved) : T("Власних даних у тій базі немає."));
+    const lines = done.skipped.map(s => `${s.what} — ${TR(s.why)}`);
+    lines.unshift(...(lines.length ? [T("Не перенесено, перевірте:")] : []));
+    lines.push(T("Копія бази до перенесення: {}", done.backup));
+    $("report").replaceChildren(...lines.map(line => el("li", line)));
+    $("report").hidden = false;
+  } finally {
+    document.body.classList.remove("busy");
+  }
 });
 action("backup", async () => {
   const args = { name: selected, title: T("Куди зберегти копію"), file: T("{} копія", selected) };

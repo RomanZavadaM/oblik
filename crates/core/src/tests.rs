@@ -1437,3 +1437,127 @@ fn timesheet_prints_in_three_views() {
     assert!(summary.contains("Разом осіб: 1") && summary.contains("<td>176</td>"));
     assert!(print(&c, "ts:2026-03", "інша", None).is_err());
 }
+
+#[test]
+fn own_data_moves_into_a_freshly_imported_base() {
+    let people = |c: &Connection| {
+        table(
+            c,
+            400,
+            "ФизическиеЛица",
+            "Довідник",
+            "ID Marked:bool Folder:bool Description:str ФИО:str ДатаРождения:date КодПоДРФО:str",
+        );
+        table(
+            c,
+            401,
+            "Должности",
+            "Довідник",
+            "ID Marked:bool Description:str",
+        );
+    };
+    // стара база з власними даними і дві «наново завантажені»
+    let make = || {
+        let (dir, c) = base();
+        with_salary(&c);
+        people(&c);
+        (dir, c)
+    };
+    let (old_dir, old) = make();
+    let hire = Order {
+        kind: "hire".into(),
+        date: "2026-02-27".into(),
+        items: vec![OrderItem {
+            name: "Нова Людина Тестівна".into(),
+            since: "2026-03-02".into(),
+            tax_code: "1234567890".into(),
+            position: "комірник".into(),
+            salary: "9000".into(),
+            ..OrderItem::default()
+        }],
+        ..Order::default()
+    };
+    let id = order_save(&old, &hire).unwrap();
+    let hired = order(&old, id).unwrap().items[0].employee.clone();
+    timesheet_fill(&old, "2026-03", "").unwrap();
+    let away = Leave {
+        since: "2026-03-23".into(),
+        till: String::new(),
+        code: "НА".into(),
+        basis: String::new(),
+        order: 0,
+    };
+    leave_save(&old, &hired, "", &away).unwrap();
+    set_lock(&old, "2026-01-31").unwrap();
+    let marks = |c: &Connection| -> i64 {
+        c.query_row("SELECT count(*) FROM timesheet", [], |r| r.get(0))
+            .unwrap()
+    };
+    let before = marks(&old);
+    drop(old);
+    let old_path = old_dir.path().join("a.oblik");
+
+    let (new_dir, new) = make();
+    drop(new);
+    let new_path = new_dir.path().join("a.oblik");
+    let report = transfer(&old_path, &new_path).unwrap();
+    assert!(report.skipped.is_empty(), "{:?}", report.skipped);
+    assert!(std::path::Path::new(&report.backup).is_file());
+    let new = oblik_storage::open(&new_path).unwrap();
+    let moved = order(&new, id).unwrap();
+    assert_eq!(moved.items[0].employee, hired);
+    assert!(!moved.items[0].linked);
+    assert_eq!(marks(&new), before);
+    assert_eq!(lock(&new).unwrap(), "2026-01-31");
+    assert_eq!(timesheet(&new, "2026-03").unwrap().rows.len(), 2);
+    drop(new);
+    // удруге в ту саму базу не переноситься
+    std::fs::remove_file(&report.backup).unwrap();
+    assert!(transfer(&old_path, &new_path).is_err());
+    assert!(transfer(&old_path, &old_path).is_err());
+
+    // того самого працівника вже ввели в 1С: дані переходять на нього, а не створюють другого
+    let (third_dir, third) = make();
+    third
+        .execute_batch(
+            "INSERT INTO t400 (c0, c1, c2, c3, c6) VALUES (x'99', 0, 1, 'Нова Людина Тестівна', '1234567890');",
+        )
+        .unwrap();
+    let staff: i64 = third
+        .query_row(
+            "SELECT id FROM src_table WHERE name = 'Сотрудники'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    third
+        .execute_batch(&format!(
+            "INSERT INTO t{staff} (c0, c1) VALUES (x'98', x'99'); INSERT INTO ref VALUES (x'98', 'Нова Людина Тестівна');"
+        ))
+        .unwrap();
+    drop(third);
+    let third_path = third_dir.path().join("a.oblik");
+    let report = transfer(&old_path, &third_path).unwrap();
+    let third = oblik_storage::open(&third_path).unwrap();
+    let moved = order(&third, id).unwrap();
+    assert!(moved.items[0].linked, "{:?}", report.skipped);
+    assert_eq!(moved.items[0].employee, "b98");
+    let own: i64 = third
+        .query_row(
+            "SELECT count(*) FROM timesheet WHERE employee = x'98'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert!(own > 0);
+    // вилучення такого наказу не чіпає записів 1С
+    order_delete(&third, id).unwrap();
+    let left: i64 = third
+        .query_row(
+            &format!("SELECT count(*) FROM t{staff} WHERE c0 = x'98'"),
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(left, 1);
+}
