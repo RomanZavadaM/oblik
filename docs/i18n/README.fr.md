@@ -15,6 +15,10 @@ Comptabilité de bureau écrite en Rust pour Windows et macOS. Sans serveur ; un
 - principaux formulaires imprimés (pièces de caisse, ordre de paiement, facture, attestation de service, bons de livraison, paie, etc.) ;
 - paie (première version) et journal des écritures ;
 - bordereaux de paie et paiement par caisse et banque ;
+- politique comptable : taux, coordonnées et autres variables avec date « à compter du »;
+- feuille de temps avec horaires ; impression du formulaire P-5, vue compacte et récapitulatif;
+- ordres du personnel (embauche, mutation, congés, service militaire, départ) avec textes et impression ; logo;
+- reprise de vos propres données dans une base 1C fraîchement importée;
 - verrouillage des périodes clôturées ; interface en 8 langues.
 
 ## Pas encore disponible

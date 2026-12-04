@@ -15,6 +15,10 @@ Contabilidad de escritorio en Rust para Windows y macOS. Sin servidor; cada empr
 - principales formularios impresos (recibos de caja, orden de pago, factura, acta de servicios, albaranes, nómina y otros);
 - nómina (primera versión) y diario de asientos;
 - listas de pago de salarios y pago por caja y banco;
+- política contable: tipos, datos de la empresa y otras variables con fecha «vigente desde»;
+- registro horario con horarios; impresión del formulario P-5, vista compacta y resumen;
+- órdenes de personal (contratación, traslado, permisos, servicio militar, cese) con textos e impresión; logotipo;
+- traspaso de sus datos propios a una base recién importada de 1C;
 - bloqueo de periodos cerrados; interfaz en 8 idiomas.
 
 ## Aún no disponible
