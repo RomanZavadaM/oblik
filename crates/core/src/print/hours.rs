@@ -103,6 +103,8 @@ fn person_codes(
         Some(_) => Some(Src::open(c, "ТекущаяТарифнаяСтавкаСотрудников", None)?),
         None => None,
     };
+    let moves = crate::moves::Moves::read(c)?;
+    let last = format!("{}-{:02}", sheet.month, sheet.calendar.len());
     for row in &sheet.rows {
         let member = value(&row.employee)?;
         let code = people
@@ -115,6 +117,7 @@ fn person_codes(
             }
             None => 0,
         };
+        let rate = moves.on(&member, &last).salary.unwrap_or(rate);
         out.insert(row.employee.clone(), (code, rate));
     }
     Ok(out)

@@ -15,6 +15,7 @@ pub(crate) const ANNUAL: &str = "annual";
 pub(crate) const MILITARY: &str = "military";
 pub(crate) const DISMISS: &str = "dismiss";
 pub(crate) const HIRE: &str = "hire";
+pub(crate) const TRANSFER: &str = "transfer";
 
 #[derive(Debug, Default, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
@@ -255,7 +256,7 @@ pub fn order_number(c: &Connection, date: &str) -> Result<String> {
 }
 
 /// Що з наказу припадає на закритий період.
-fn closed(o: Option<&Order>, lock: &str) -> Vec<(String, String, String, String)> {
+fn closed(o: Option<&Order>, lock: &str) -> Vec<(String, String, String, String, String)> {
     let Some(o) = o else {
         return Vec::new();
     };
@@ -269,7 +270,20 @@ fn closed(o: Option<&Order>, lock: &str) -> Vec<(String, String, String, String)
             } else {
                 i.till.clone()
             };
-            (o.kind.clone(), i.employee.clone(), i.since.clone(), till)
+            // для переведення важить і те, що саме змінено
+            let terms = format!("{}|{}|{}", i.position, i.department, i.salary);
+            let terms = if o.kind == TRANSFER {
+                terms
+            } else {
+                String::new()
+            };
+            (
+                o.kind.clone(),
+                i.employee.clone(),
+                i.since.clone(),
+                till,
+                terms,
+            )
         })
         .collect();
     out.sort();
@@ -288,7 +302,7 @@ fn check_closed(c: &Connection, before: Option<&Order>, after: Option<&Order>) -
 }
 
 fn check(c: &Connection, o: &Order) -> Result<()> {
-    if o.kind != DISMISS && o.kind != HIRE && code(&o.kind).is_none() {
+    if o.kind != DISMISS && o.kind != HIRE && o.kind != TRANSFER && code(&o.kind).is_none() {
         return Err(Error("Виберіть вид наказу.".into()));
     }
     check_date(&o.date)?;
@@ -310,6 +324,9 @@ fn check(c: &Connection, o: &Order) -> Result<()> {
             }
         }
         return Ok(());
+    }
+    if o.kind == TRANSFER {
+        return check_transfer(c, o);
     }
     let dismissals = dismissed(c)?;
     for (n, item) in o.items.iter().enumerate() {
@@ -360,13 +377,57 @@ fn check(c: &Connection, o: &Order) -> Result<()> {
     Ok(())
 }
 
+fn check_transfer(c: &Connection, o: &Order) -> Result<()> {
+    for (n, item) in o.items.iter().enumerate() {
+        let Value::Blob(employee) = value(&item.employee)? else {
+            return Err(Error("Виберіть працівника.".into()));
+        };
+        check_date(&item.since)?;
+        if item.position.trim().is_empty()
+            && item.department.is_empty()
+            && item.salary.trim().is_empty()
+        {
+            return Err(Error(
+                "Вкажіть, що змінюється: посаду, підрозділ чи оклад.".into(),
+            ));
+        }
+        if !item.salary.trim().is_empty() && hire::salary_of(item)? <= 0 {
+            return Err(Error("Вкажіть оклад.".into()));
+        }
+        let name = title(c, &Value::Blob(employee.clone()))?;
+        let day: usize = item.since[8..10].parse().unwrap_or(0);
+        let works = timesheet::timesheet(c, &item.since[..7])?
+            .rows
+            .iter()
+            .any(|r| r.employee == item.employee && r.days.get(day - 1).is_some_and(|d| !d.out));
+        if !works {
+            return Err(Error(format!("{name}: на цю дату не працює.")));
+        }
+        let twice = o.items[..n]
+            .iter()
+            .any(|x| x.employee == item.employee && x.since == item.since)
+            || c.query_row(
+                "SELECT count(*) FROM hr_item i JOIN hr_order x ON x.id = i.order_id
+                 WHERE x.kind = 'transfer' AND i.employee = ?1 AND i.since = ?2 AND x.id <> ?3",
+                (&employee, &item.since, o.id),
+                |r| r.get::<_, i64>(0),
+            )? > 0;
+        if twice {
+            return Err(Error(format!(
+                "{name}: на цю дату вже є наказ про переведення."
+            )));
+        }
+    }
+    Ok(())
+}
+
 /// Записує новий наказ (`id` = 0) або виправляє наявний; повертає його ідентифікатор.
 pub fn order_save(c: &Connection, o: &Order) -> Result<i64> {
     let mut o = o.clone();
     if o.number.trim().is_empty() {
         o.number = order_number(c, &o.date)?;
     }
-    if o.kind == DISMISS || o.kind == HIRE {
+    if o.kind == DISMISS || o.kind == HIRE || o.kind == TRANSFER {
         o.items.iter_mut().for_each(|i| i.till.clear());
     }
     let old = if o.id == 0 {
@@ -402,6 +463,15 @@ pub fn order_save(c: &Connection, o: &Order) -> Result<i64> {
         }
     }
     check(c, &o)?;
+    if o.kind == TRANSFER {
+        // нової посади може ще не бути в довіднику
+        for item in &mut o.items {
+            item.position = item.position.trim().to_string();
+            if !item.position.is_empty() {
+                hire::named(c, "Должности", &item.position)?;
+            }
+        }
+    }
     if o.kind == HIRE {
         for item in o.items.iter_mut().filter(|i| !i.linked) {
             hire::apply(c, item)?;
@@ -475,7 +545,7 @@ pub(crate) fn store(tx: &Connection, id: i64, o: &Order) -> Result<i64> {
                 item.linked,
             ],
         )?;
-        if o.kind == HIRE {
+        if o.kind == HIRE || o.kind == TRANSFER {
             continue;
         }
         // відмітки з графіка в ці дні наказ скасовує; введені людиною лишаються

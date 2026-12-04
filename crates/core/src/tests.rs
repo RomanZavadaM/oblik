@@ -1561,3 +1561,83 @@ fn own_data_moves_into_a_freshly_imported_base() {
         .unwrap();
     assert_eq!(left, 1);
 }
+
+#[test]
+fn transfer_order_changes_salary_from_its_date() {
+    let (_dir, c) = base();
+    with_salary(&c);
+    table(
+        &c,
+        401,
+        "Должности",
+        "Довідник",
+        "ID Marked:bool Description:str",
+    );
+    let filled = |c: &Connection, date: &str| {
+        let mut input = blank(c, "НачислениеЗарплаты", "").unwrap();
+        input.date = date.into();
+        salary_count(c, &input, true).unwrap()
+    };
+    let before = filled(&c, "2026-03-31").accruals;
+    assert_eq!(before.len(), 1);
+    let employee = before[0].employee.clone();
+    let mut order_in = Order {
+        kind: "transfer".into(),
+        date: "2026-03-10".into(),
+        items: vec![OrderItem {
+            employee: employee.clone(),
+            since: "2026-03-16".into(),
+            ..OrderItem::default()
+        }],
+        ..Order::default()
+    };
+    // нічого не змінюється — наказу немає з чого скласти
+    assert!(order_save(&c, &order_in).is_err());
+    order_in.items[0].position = "старший комірник".into();
+    order_in.items[0].salary = "44000".into();
+    let id = order_save(&c, &order_in).unwrap();
+
+    let rows = filled(&c, "2026-03-31").accruals;
+    let shown: Vec<_> = rows
+        .iter()
+        .map(|a| {
+            (
+                a.from.as_str(),
+                a.to.as_str(),
+                a.size.as_str(),
+                a.days,
+                a.result.as_str(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        shown,
+        [
+            (
+                "2026-03-01",
+                "2026-03-15",
+                "22\u{a0}000,00",
+                10,
+                "10\u{a0}000,00"
+            ),
+            (
+                "2026-03-16",
+                "2026-03-31",
+                "44\u{a0}000,00",
+                12,
+                "24\u{a0}000,00"
+            ),
+        ]
+    );
+    // наступні місяці — цілі за новим окладом
+    assert_eq!(filled(&c, "2026-04-30").accruals[0].size, "44\u{a0}000,00");
+    assert_eq!(
+        timesheet(&c, "2026-03").unwrap().rows[0].position,
+        "старший комірник"
+    );
+    let html = print(&c, &format!("hr:{id}"), "order", None).unwrap().html;
+    assert!(html.contains("Про переведення"));
+    assert!(html.contains("на посаду «старший комірник», посадовий оклад 44000 грн"));
+    order_delete(&c, id).unwrap();
+    assert_eq!(filled(&c, "2026-03-31").accruals.len(), 1);
+}

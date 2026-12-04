@@ -11,6 +11,7 @@ mod input;
 mod links;
 mod logo;
 mod meta;
+mod moves;
 mod orders;
 mod policy;
 mod print;

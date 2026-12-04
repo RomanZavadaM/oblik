@@ -646,9 +646,13 @@ pub(crate) fn staff(c: &Connection, month: &str) -> Result<Vec<Member>> {
         .query_map([], |r| (0..5).map(|i| r.get(i)).collect())?
         .collect::<std::result::Result<_, _>>()?;
     let dismissals = orders::dismissed(c)?;
+    let moves = crate::moves::Moves::read(c)?;
     let mut out: Vec<Member> = Vec::new();
-    for row in rows {
-        let Value::Blob(id) = &row[0] else { continue };
+    for mut row in rows {
+        let Value::Blob(id) = row[0].clone() else {
+            continue;
+        };
+        let id = &id;
         let record = [("hired", row[3].clone()), ("fired", row[4].clone())]
             .into_iter()
             .map(|(k, v)| (k.to_string(), v))
@@ -667,6 +671,13 @@ pub(crate) fn staff(c: &Connection, month: &str) -> Result<Vec<Member>> {
             || out.iter().any(|o| &o.id == id)
         {
             continue;
+        }
+        let job = moves.on(&row[0], &m.last);
+        if let Some(department) = job.department {
+            row[1] = Value::Blob(department);
+        }
+        if let Some(position) = job.position {
+            row[2] = Value::Blob(position);
         }
         let day = |date: &str| parts(date).map_or(1, |p| p.2);
         out.push(Member {

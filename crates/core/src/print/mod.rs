@@ -226,6 +226,11 @@ fn fill_order(c: &Connection, id: i64, dir: Option<&Path>) -> Result<(String, bo
     let mut values = template::Data::default();
     data::order_header(c, &mut values, &order.date)?;
     let day = |date: &str| words::date(date);
+    let department = |key: &str| {
+        crate::salary::value(key)
+            .and_then(|v| crate::salary::title(c, &v))
+            .unwrap_or_default()
+    };
     let rows = order
         .items
         .iter()
@@ -235,10 +240,11 @@ fn fill_order(c: &Connection, id: i64, dir: Option<&Path>) -> Result<(String, bo
                 .iter()
                 .find(|p| p.employee == i.employee)
                 .map_or("", |p| p.position.as_str());
-            let position = if i.position.is_empty() {
-                position
-            } else {
-                i.position.as_str()
+            let position = match order.kind.as_str() {
+                // для переведення нові умови названо після дати
+                crate::orders::TRANSFER => "",
+                _ if i.position.is_empty() => position,
+                _ => i.position.as_str(),
             };
             row.set("name", i.name.clone())
                 .set("position", position)
@@ -250,6 +256,25 @@ fn fill_order(c: &Connection, id: i64, dir: Option<&Path>) -> Result<(String, bo
                             day(&i.since),
                             i.salary.trim()
                         ),
+                        (crate::orders::TRANSFER, _) => {
+                            let mut terms = format!("перевести з {}", day(&i.since));
+                            if !i.position.is_empty() {
+                                terms.push_str(&format!(" на посаду «{}»", i.position));
+                            }
+                            if !i.department.is_empty() {
+                                terms.push_str(&format!(
+                                    ", підрозділ «{}»",
+                                    department(&i.department)
+                                ));
+                            }
+                            if !i.salary.is_empty() {
+                                terms.push_str(&format!(
+                                    ", посадовий оклад {} грн",
+                                    i.salary.trim()
+                                ));
+                            }
+                            terms
+                        }
                         (crate::orders::DISMISS, _) => {
                             format!("останній день роботи {}", day(&i.since))
                         }
@@ -274,6 +299,7 @@ fn fill_order(c: &Connection, id: i64, dir: Option<&Path>) -> Result<(String, bo
         crate::orders::MILITARY,
         crate::orders::DISMISS,
         crate::orders::HIRE,
+        crate::orders::TRANSFER,
     ] {
         values.flag(kind, order.kind == kind);
     }

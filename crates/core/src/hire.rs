@@ -113,7 +113,7 @@ fn next_code(c: &Connection, staff: &meta::Table) -> Result<String> {
 }
 
 /// Знаходить за назвою або додає в довідник.
-fn named(c: &Connection, catalog: &str, name: &str) -> Result<Vec<u8>> {
+pub(crate) fn named(c: &Connection, catalog: &str, name: &str) -> Result<Vec<u8>> {
     let t = table(c, catalog)?;
     if let Some(row) = t.rows(c, "Description", &text(name))?.into_iter().next() {
         if let Some(Value::Blob(id)) = row.get("ID") {

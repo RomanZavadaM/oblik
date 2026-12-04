@@ -35,6 +35,7 @@ const NOBODY: &str = "У новій базі немає такого праці�
 const NAMESAKE: &str =
     "У новій базі вже є особа з таким іменем: перевірте і прийміть наказом вручну.";
 const SIMILAR: &str = "Схожий документ уже є в даних 1С: перевірте, чи це не той самий.";
+const NO_UNIT: &str = "Підрозділу немає в новій базі: вкажіть його знову.";
 const CHANGED: &str = "У даних 1С тут уже інше значення: перевірте вручну.";
 
 fn skip(report: &mut Transfer, what: impl Into<String>, why: impl Into<String>) {
@@ -252,11 +253,7 @@ fn hires(
             let department = blob(&value(&item.department)?);
             if !department.is_empty() && meta_ref(to, &department)?.is_none() {
                 item.department.clear();
-                skip(
-                    report,
-                    item.name.clone(),
-                    "Підрозділу немає в новій базі: вкажіть його знову.",
-                );
+                skip(report, item.name.clone(), NO_UNIT);
             }
             let tx = to.unchecked_transaction()?;
             hire::apply(&tx, &mut item)?;
@@ -349,6 +346,17 @@ fn hr_orders(
     for order in &mut list {
         let mut items = Vec::new();
         for mut item in order.items.drain(..) {
+            if order.kind == orders::TRANSFER {
+                // посади з наказу в довіднику нової бази може не бути
+                if !item.position.is_empty() {
+                    hire::named(people.to, "Должности", &item.position)?;
+                }
+                let unit = blob(&value(&item.department)?);
+                if !unit.is_empty() && meta_ref(people.to, &unit)?.is_none() {
+                    item.department.clear();
+                    skip(report, item.name.clone(), NO_UNIT);
+                }
+            }
             if let Some(employee) = people.find(&blob(&value(&item.employee)?))? {
                 item.employee = to_key(&Value::Blob(employee));
                 items.push(item);

@@ -669,5 +669,10 @@ const STRINGS = [
   ["Зміни облікової політики", "Accounting policy changes", "Änderungen der Bilanzierungsrichtlinie", "Cambios de política contable", "Changements de politique comptable", "회계 정책 변경", "会計方針の変更", "会计政策变更"],
   ["Записи облікової політики", "Accounting policy records", "Einträge der Bilanzierungsrichtlinie", "Registros de política contable", "Enregistrements de politique comptable", "회계 정책 기록", "会計方針の記録", "会计政策记录"],
   ["Правки друкованих форм", "Print form edits", "Änderungen an Druckformularen", "Correcciones de formularios", "Retouches des formulaires", "인쇄 서식 수정", "印刷様式の修正", "打印表单修改"],
-  ["Налаштування", "Settings", "Einstellungen", "Ajustes", "Paramètres", "설정", "設定", "设置"]
+  ["Налаштування", "Settings", "Einstellungen", "Ajustes", "Paramètres", "설정", "設定", "设置"],
+  ["Переведення", "Transfer", "Versetzung", "Traslado", "Mutation", "전보", "異動", "调动"],
+  ["Заповніть лише те, що змінюється.", "Fill in only what changes.", "Nur das Geänderte ausfüllen.", "Rellene solo lo que cambia.", "Ne remplissez que ce qui change.", "바뀌는 항목만 입력하세요.", "変わる項目だけ入力してください。", "只填写发生变化的内容。"],
+  ["Вкажіть, що змінюється: посаду, підрозділ чи оклад.", "Specify what changes: position, department or salary.", "Geben Sie an, was sich ändert: Position, Abteilung oder Gehalt.", "Indique qué cambia: puesto, departamento o sueldo.", "Indiquez ce qui change : poste, service ou salaire.", "직위, 부서, 급여 중 바뀌는 것을 입력하세요.", "変わるもの（役職、部門、基本給）を指定してください。", "请指明变更内容：职位、部门或工资。"],
+  ["{}: на цю дату не працює.", "{}: not employed on this date.", "{}: an diesem Datum nicht beschäftigt.", "{}: no está empleado en esa fecha.", "{} : n’est pas en poste à cette date.", "{}: 이 날짜에 재직 중이 아닙니다.", "{}: この日付には在職していません。", "{}：该日期不在职。"],
+  ["{}: на цю дату вже є наказ про переведення.", "{}: there is already a transfer order for this date.", "{}: für dieses Datum gibt es schon eine Versetzungsanordnung.", "{}: ya hay una orden de traslado en esa fecha.", "{} : un arrêté de mutation existe déjà à cette date.", "{}: 이 날짜의 전보 명령이 이미 있습니다.", "{}: この日付の異動命令が既にあります。", "{}：该日期已有调动命令。"]
 ];

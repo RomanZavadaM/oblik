@@ -586,13 +586,10 @@ pub(crate) fn fill(
     }
     staff.sort_by_cached_key(|r| names.get(&to_key(&get(r, "Сотрудник"))).cloned());
     let dismissals = orders::dismissed(c)?;
+    let moves = crate::moves::Moves::read(c)?;
 
     for row in staff {
         let employee = get(&row, "Сотрудник");
-        if !empty(&department) && get(&row, "ТекущееПодразделение") != department
-        {
-            continue;
-        }
         let hired = text(&row, "ДатаПриема").get(..10).unwrap_or("");
         let fired = text(&row, "ДатаУвольнения").get(..10).unwrap_or("");
         let fired = if fired < "1900" { "" } else { fired };
@@ -619,18 +616,6 @@ pub(crate) fn fill(
         } else {
             fired.min(end.as_str()).to_string()
         };
-        let sheet = timesheet::worked(c, &employee, m.year, m.month, day_of(&from), day_of(&to))?;
-        if let timesheet::Sheet::Full(away) = &sheet {
-            // оплачувану відсутність нараховують вручну, тому її рядок лишається
-            if away.days == 0 && !away.extra {
-                let name = title(c, &employee)?;
-                warn(
-                    &mut out,
-                    format!("{name}: за табелем не працював, рядок не додано."),
-                );
-                continue;
-            }
-        }
         let previous = previous_kind(c, &data, &part, &employee, period)?;
         let kind = previous
             .as_ref()
@@ -644,22 +629,7 @@ pub(crate) fn fill(
         {
             continue;
         }
-        let tariff = data
-            .staff
-            .one(c, "Сотрудник", &employee)
-            .map(|r| data.staff.number(&r, "ТекущаяТарифнаяСтавка", 2))?;
         let name = title(c, &employee)?;
-        let size = match (tariff, &previous) {
-            (0, Some((_, size))) => *size,
-            _ => tariff,
-        };
-        if size == 0 {
-            warn(
-                &mut out,
-                format!("{name}: у базі немає тарифної ставки, рядок не заповнено."),
-            );
-            continue;
-        }
         let already = before.rows(c, &accrued, "Сотрудник", &employee, |r| {
             text(r, "ПериодДействия") == month_start && get(r, "НачислениеУдержание") == kind
         })?;
@@ -687,72 +657,115 @@ pub(crate) fn fill(
                 );
             }
         }
-        let (first, last) = (day_of(&from), day_of(&to));
-        let (worked_days, worked_hours) = match &days {
-            Some(days) => calendar::worked(days, first, last),
-            None => (0, 0),
-        };
-        let whole = first == 1 && last == m.days;
-        // увесь місяць — норма документа, інакше робочі дні календаря
-        let mut counted = if whole {
-            (out.norm_days, out.norm_hours)
-        } else {
-            (
-                i64::from(worked_days).min(out.norm_days),
-                i64::from(worked_hours).min(out.norm_hours),
-            )
-        };
-        match sheet {
-            timesheet::Sheet::Empty => {}
-            timesheet::Sheet::Partial => warn(
-                &mut out,
-                format!("{name}: табель заповнено не повністю, дні взято з календаря."),
-            ),
-            timesheet::Sheet::Full(sheet) => {
-                // повністю відпрацьований графік не зменшує оплату, хоч скільки в ньому днів
-                if !sheet.whole {
-                    counted = (
-                        i64::from(sheet.days).min(out.norm_days),
-                        i64::from(sheet.hours).min(out.norm_hours),
+        // переведення в середині місяця дає окремий рядок на кожен проміжок
+        for (from, to, job) in moves.split(&employee, &from, &to) {
+            let unit = job
+                .department
+                .clone()
+                .map_or_else(|| get(&row, "ТекущееПодразделение"), Value::Blob);
+            if !empty(&department) && unit != department {
+                continue;
+            }
+            let sheet =
+                timesheet::worked(c, &employee, m.year, m.month, day_of(&from), day_of(&to))?;
+            if let timesheet::Sheet::Full(away) = &sheet {
+                // оплачувану відсутність нараховують вручну, тому її рядок лишається
+                if away.days == 0 && !away.extra {
+                    let name = title(c, &employee)?;
+                    warn(
+                        &mut out,
+                        format!("{name}: за табелем не працював, рядок не додано."),
                     );
-                    if !sheet.standard {
-                        warn(
+                    continue;
+                }
+            }
+            let tariff = data
+                .staff
+                .one(c, "Сотрудник", &employee)
+                .map(|r| data.staff.number(&r, "ТекущаяТарифнаяСтавка", 2))?;
+            let size = match (tariff, &previous) {
+                (0, Some((_, size))) => *size,
+                _ => tariff,
+            };
+            let size = job.salary.unwrap_or(size);
+            if size == 0 {
+                warn(
+                    &mut out,
+                    format!("{name}: у базі немає тарифної ставки, рядок не заповнено."),
+                );
+                continue;
+            }
+            let (first, last) = (day_of(&from), day_of(&to));
+            let (worked_days, worked_hours) = match &days {
+                Some(days) => calendar::worked(days, first, last),
+                None => (0, 0),
+            };
+            let whole = first == 1 && last == m.days;
+            // увесь місяць — норма документа, інакше робочі дні календаря
+            let mut counted = if whole {
+                (out.norm_days, out.norm_hours)
+            } else {
+                (
+                    i64::from(worked_days).min(out.norm_days),
+                    i64::from(worked_hours).min(out.norm_hours),
+                )
+            };
+            match sheet {
+                timesheet::Sheet::Empty => {}
+                timesheet::Sheet::Partial => warn(
+                    &mut out,
+                    format!("{name}: табель заповнено не повністю, дні взято з календаря."),
+                ),
+                timesheet::Sheet::Full(sheet) => {
+                    // повністю відпрацьований графік не зменшує оплату, хоч скільки в ньому днів
+                    if !sheet.whole {
+                        counted = (
+                            i64::from(sheet.days).min(out.norm_days),
+                            i64::from(sheet.hours).min(out.norm_hours),
+                        );
+                        if !sheet.standard {
+                            warn(
                             &mut out,
                             format!("{name}: графік відрізняється від норми документа, перевірте дні та суму."),
                         );
+                        }
                     }
-                }
-                if sheet.assumed {
-                    warn(
-                        &mut out,
-                        format!(
-                            "{name}: табель заповнено не повністю, решту днів взято з графіка."
-                        ),
-                    );
-                }
-                if sheet.extra {
-                    warn(
-                        &mut out,
-                        format!(
+                    if sheet.assumed {
+                        warn(
+                            &mut out,
+                            format!(
+                                "{name}: табель заповнено не повністю, решту днів взято з графіка."
+                            ),
+                        );
+                    }
+                    if sheet.extra {
+                        warn(
+                            &mut out,
+                            format!(
                             "{name}: у табелі є час, що оплачується окремо, нарахуйте його вручну."
                         ),
-                    );
+                        );
+                    }
                 }
             }
+            out.accruals.push(Accrual {
+                employee: to_key(&employee),
+                department: to_key(&unit),
+                position: to_key(
+                    &job.position
+                        .clone()
+                        .map_or_else(|| get(&row, "ТекущаяДолжность"), Value::Blob),
+                ),
+                kind: to_key(&kind),
+                from,
+                to,
+                size: shown(size),
+                result: String::new(),
+                days: counted.0,
+                hours: counted.1,
+                auto: true,
+            });
         }
-        out.accruals.push(Accrual {
-            employee: to_key(&employee),
-            department: to_key(&get(&row, "ТекущееПодразделение")),
-            position: to_key(&get(&row, "ТекущаяДолжность")),
-            kind: to_key(&kind),
-            from,
-            to,
-            size: shown(size),
-            result: String::new(),
-            days: counted.0,
-            hours: counted.1,
-            auto: true,
-        });
     }
     recalculate(c, &mut out, period, number, own)?;
     Ok(out)

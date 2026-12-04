@@ -1,5 +1,5 @@
 // «Кадрові накази»: вікно лише збирає наказ; перевіряє, рахує вплив і складає текст ядро.
-const ORDER_KINDS = [["hire", "Прийняття на роботу"], ["unpaid", "Відпустка без збереження зарплати"], ["annual", "Щорічна відпустка"], ["military", "Військова служба"], ["dismiss", "Звільнення"]];
+const ORDER_KINDS = [["hire", "Прийняття на роботу"], ["transfer", "Переведення"], ["unpaid", "Відпустка без збереження зарплати"], ["annual", "Щорічна відпустка"], ["military", "Військова служба"], ["dismiss", "Звільнення"]];
 const orderView = { year: "", data: null, edit: null, people: [], month: "", choices: { positions: [], departments: [] } };
 const orderKind = kind => T(ORDER_KINDS.find(k => k[0] === kind)?.[1] ?? kind);
 
@@ -26,7 +26,7 @@ async function showOrders() {
 async function editOrder(order) {
   orderView.edit = order;
   orderView.people = await load("order_people", { date: order.date }) ?? [];
-  if (order.kind === "hire") orderView.choices = await load("order_choices", {}) ?? { positions: [], departments: [] };
+  if (order.kind === "hire" || order.kind === "transfer") orderView.choices = await load("order_choices", {}) ?? { positions: [], departments: [] };
   renderOrders();
 }
 
@@ -78,19 +78,18 @@ function orderForm() {
   if (o.kind === "dismiss") head.append(field(T("Стаття закону"), input(o.ground, v => o.ground = v)));
   box.append(head);
 
-  const leave = o.kind !== "dismiss" && o.kind !== "hire";
+  const leave = !["dismiss", "hire", "transfer"].includes(o.kind);
   if (o.kind === "hire") {
     box.append(...o.items.map((item, n) => hireBlock(o, item, n)));
+  } else if (o.kind === "transfer") {
+    box.append(...transferRows(o), el("p", T("Заповніть лише те, що змінюється."), "hint"));
   } else {
   const columns = [T("Співробітник"), leave ? T("З") : T("Останній день роботи"), ...(leave ? [T("По")] : []), ""];
   box.append(grid(columns, o.items.map((item, n) => {
-    const options = [["", "—"], ...orderView.people.map(p => [p.employee, p.position ? `${p.name} — ${p.position}` : p.name])];
-    // людина з наказу лишається у списку, навіть коли в штаті на цю дату її немає
-    if (item.employee && !orderView.people.some(p => p.employee === item.employee)) options.push([item.employee, item.name]);
     const remove = timeButton("×", () => { o.items.splice(n, 1); renderOrders(); });
     remove.title = T("Вилучити");
     return [
-      select(options, item.employee, v => item.employee = v),
+      select(employeeOptions(item), item.employee, v => item.employee = v),
       input(item.since, v => item.since = v, "date"),
       ...(leave ? [input(item.till, v => item.till = v, "date")] : []),
       remove,
@@ -110,6 +109,35 @@ function orderForm() {
     timeButton(T("Скасувати"), () => { orderView.edit = null; $("error").textContent = ""; renderOrders(); }));
   box.append(actions);
   return box;
+}
+
+function employeeOptions(item) {
+  const options = [["", "—"], ...orderView.people.map(p => [p.employee, p.position ? `${p.name} — ${p.position}` : p.name])];
+  // людина з наказу лишається у списку, навіть коли в штаті на цю дату її немає
+  if (item.employee && !orderView.people.some(p => p.employee === item.employee)) options.push([item.employee, item.name]);
+  return options;
+}
+
+// переведення: з якої дати та нові посада, підрозділ, оклад
+function transferRows(o) {
+  const positions = el("datalist");
+  positions.id = "positions-transfer";
+  positions.append(...orderView.choices.positions.map(p => new Option(p)));
+  const rows = o.items.map((item, n) => {
+    const position = input(item.position, v => item.position = v);
+    position.setAttribute("list", positions.id);
+    const remove = timeButton("×", () => { o.items.splice(n, 1); renderOrders(); });
+    remove.title = T("Вилучити");
+    return [
+      select(employeeOptions(item), item.employee, v => item.employee = v),
+      input(item.since, v => item.since = v, "date"),
+      position,
+      select([["", "—"], ...orderView.choices.departments], item.department, v => item.department = v),
+      input(item.salary, v => item.salary = v),
+      remove,
+    ];
+  });
+  return [grid([T("Співробітник"), T("З"), T("Посада"), T("Підрозділ"), T("Оклад"), ""], rows), positions];
 }
 
 // прийняття: особа з довідника або нова, посада, підрозділ, оклад
@@ -172,7 +200,7 @@ function renderOrders() {
         timeButton(T("Друк"), () => openPrint(`hr:${row.id}`, "order")),
         timeButton(T("Змінити"), () => changeOrder(row.id)),
         timeButton(T("Вилучити"), () => deleteOrder(row)));
-      const till = row.till ? isoDay(row.till) : row.kind === "dismiss" ? "" : T("без строку");
+      const till = row.till ? isoDay(row.till) : ["dismiss", "hire", "transfer"].includes(row.kind) ? "" : T("без строку");
       return [buttons, row.number, isoDay(row.date), orderKind(row.kind), row.people.join(", "), isoDay(row.since), till];
     })));
   }
