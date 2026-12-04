@@ -225,6 +225,23 @@ fn officials(c: &Connection, d: &mut Data, organization: &[u8], date: &str) -> R
     Ok(())
 }
 
+/// Реквізити організації та відповідальні особи на дату для кадрового наказу.
+pub(super) fn order_header(c: &Connection, d: &mut Data, date: &str) -> Result<()> {
+    let organization = match crate::orders::organization(c)? {
+        Some(id) => Some(id),
+        None => only_organization(c)?,
+    };
+    let mut org = party(c, organization.clone(), None)?;
+    if let Some(organization) = &organization {
+        org.dated(c, organization, date)?;
+    }
+    org.put(d, "org");
+    if let Some(organization) = organization {
+        officials(c, d, &organization, date)?;
+    }
+    Ok(())
+}
+
 /// Для об'єктів без організації: якщо в базі вона одна.
 fn only_organization(c: &Connection) -> Result<Option<Vec<u8>>> {
     let table: Option<i64> = c

@@ -32,6 +32,13 @@ En un diario pulse «+ Nuevo». «Mostrar asientos» no guarda nada; «Guardar y
 ## Diario de asientos
 Todos los asientos del periodo por fecha. Filtre por cuenta del debe y del haber (código, con subcuentas) y por texto del concepto, documento o analítica, o por importe exacto. La fila abre el documento.
 
+## Órdenes de personal
+Pestaña «Órdenes»: permiso sin sueldo, vacaciones anuales, servicio militar, cese. Elija el tipo, pulse «+ Orden», añada empleados y plazos y guarde. El control horario y la nómina toman ausencias y ceses directamente de las órdenes. «Prorrogar al mes siguiente» prepara una orden nueva para los permisos sin sueldo que terminan en el mes elegido. «Imprimir» muestra un texto estándar en ucraniano (nombres en nominativo) que puede modificar y guardar. Aún no hay órdenes de contratación ni de traslado. Revise los textos antes del primer uso.
+
+El logotipo de los impresos se define en «Política contable», datos de la empresa.
+
+Las órdenes, el control horario y otros datos que 1C no tiene se guardan en la base del programa. Una nueva importación desde 1C crea otra base y estos datos todavía no se trasladan; la base anterior se conserva.
+
 ## Control horario
 La pestaña «Control horario» muestra el mes por empleados y días. Elija una marca (códigos del formulario P-5), si procede horas, nocturnas, vespertinas o extras, y haga clic en los días. «Rellenar según horario» copia el horario en los días laborables vacíos; esas marcas aparecen en cursiva y las anteriores se conservan.
 

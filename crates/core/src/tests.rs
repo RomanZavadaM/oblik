@@ -1190,6 +1190,7 @@ fn long_unpaid_leave_is_marked_and_not_paid() {
         till: till.into(),
         code: "НА".into(),
         basis: "заява".into(),
+        order: 0,
     };
     let filled = |c: &Connection, month_end: &str| {
         let mut input = blank(c, "НачислениеЗарплаты", "").unwrap();
@@ -1228,4 +1229,95 @@ fn long_unpaid_leave_is_marked_and_not_paid() {
     assert_eq!(filled(&c, "2026-04-30").accruals[0].days, 14);
     leave_delete(&c, "bb1", "2026-04-01").unwrap();
     assert!(leaves(&c, "bb1").unwrap().is_empty());
+}
+
+#[test]
+fn hr_orders_drive_timesheet_salary_and_print() {
+    let (_dir, c) = base();
+    with_salary(&c);
+    let order = |kind: &str, since: &str, till: &str| Order {
+        kind: kind.into(),
+        date: "2026-02-27".into(),
+        basis: "заява".into(),
+        items: vec![OrderItem {
+            employee: "bb1".into(),
+            since: since.into(),
+            till: till.into(),
+            ..OrderItem::default()
+        }],
+        ..Order::default()
+    };
+    let rows = |month_end: &str| {
+        let mut input = blank(&c, "НачислениеЗарплаты", "").unwrap();
+        input.date = month_end.into();
+        salary_count(&c, &input, true).unwrap().accruals.len()
+    };
+    timesheet_fill(&c, "2026-03", "").unwrap();
+    let id = order_save(&c, &order("unpaid", "2026-03-01", "2026-03-31")).unwrap();
+    assert_eq!(crate::order(&c, id).unwrap().number, "1");
+    let row = timesheet(&c, "2026-03").unwrap().rows.remove(0);
+    assert_eq!((row.worked_days, row.missing), (0, 0));
+    assert_eq!(rows("2026-03-31"), 0);
+    // той самий строк удруге не можна ні наказом, ні вручну
+    assert!(order_save(&c, &order("annual", "2026-03-10", "2026-03-20")).is_err());
+    let manual = Leave {
+        since: "2026-03-05".into(),
+        till: "2026-03-06".into(),
+        code: "НА".into(),
+        basis: String::new(),
+        order: 0,
+    };
+    assert!(leave_save(&c, "bb1", "", &manual).is_err());
+    assert_eq!(leaves(&c, "bb1").unwrap()[0].order, id);
+
+    // продовження: проєкт на квітень, записується окремо
+    let renewed = order_renew(&c, "2026-03").unwrap();
+    assert_eq!(
+        (renewed.number.as_str(), renewed.date.as_str()),
+        ("2", "2026-03-31")
+    );
+    assert_eq!(
+        (
+            renewed.items[0].since.as_str(),
+            renewed.items[0].till.as_str()
+        ),
+        ("2026-04-01", "2026-04-30")
+    );
+    order_save(&c, &renewed).unwrap();
+    assert!(order_renew(&c, "2026-03").is_err());
+    assert_eq!(rows("2026-04-30"), 0);
+
+    let printed = print(&c, &format!("hr:{id}"), "order", None).unwrap();
+    assert!(printed
+        .html
+        .contains("Про надання відпустки без збереження"));
+    assert!(printed
+        .html
+        .contains("з 01 березня 2026 р. по 31 березня 2026 р."));
+    assert!(!printed.html.contains("<img"));
+    logo_set(&c, "data:image/png;base64,AAAA").unwrap();
+    assert!(logo_set(&c, "data:image/png;base64,\"><script>").is_err());
+    let printed = print(&c, &format!("hr:{id}"), "order", None).unwrap();
+    assert!(printed.html.starts_with("<p class=\"logo\"><img"));
+    save_print(&c, &format!("hr:{id}"), "order", "<p>інакше</p>", None).unwrap();
+    assert!(
+        print(&c, &format!("hr:{id}"), "order", None)
+            .unwrap()
+            .edited
+    );
+
+    // закритий період
+    set_lock(&c, "2026-03-31").unwrap();
+    assert!(order_delete(&c, id).is_err());
+    set_lock(&c, "").unwrap();
+
+    // звільнення прибирає людину з наступних місяців
+    order_save(&c, &order("dismiss", "2026-05-15", "")).unwrap();
+    assert_eq!(timesheet(&c, "2026-05").unwrap().rows.len(), 1);
+    assert!(timesheet(&c, "2026-06").unwrap().rows.is_empty());
+    assert_eq!(rows("2026-06-30"), 0);
+    assert!(order_save(&c, &order("dismiss", "2026-07-15", "")).is_err());
+
+    order_delete(&c, id).unwrap();
+    assert_eq!(orders(&c, "").unwrap().rows.len(), 2);
 }

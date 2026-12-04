@@ -49,6 +49,13 @@ const MIGRATIONS: &[&str] = &[
     // тривала відсутність: проміжок без кінцевої дати триває донині
     "CREATE TABLE absence (employee BLOB NOT NULL, since TEXT NOT NULL, till TEXT NOT NULL,
          code TEXT NOT NULL, basis TEXT NOT NULL, PRIMARY KEY (employee, since)) WITHOUT ROWID;",
+    // кадрові накази; AUTOINCREMENT — щоб номер вилученого не дістався новому разом із правками друку
+    "CREATE TABLE hr_order (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL,
+         number TEXT NOT NULL, date TEXT NOT NULL, ground TEXT NOT NULL, basis TEXT NOT NULL);
+     CREATE TABLE hr_item (order_id INTEGER NOT NULL, line INTEGER NOT NULL,
+         employee BLOB NOT NULL, since TEXT NOT NULL, till TEXT NOT NULL,
+         PRIMARY KEY (order_id, line)) WITHOUT ROWID;
+     CREATE INDEX hr_item_employee ON hr_item (employee);",
 ];
 
 fn pragma(c: &Connection, name: &str) -> Result<i64> {

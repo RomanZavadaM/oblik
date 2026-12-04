@@ -32,6 +32,13 @@ In a journal press “+ New”. “Show entries” saves nothing; “Save and po
 ## Entry journal
 All entries of a period in date order. Filter by debit and credit account (code, sub-accounts included) and by text in the note, document or analytics, or by an exact amount. A row opens the document.
 
+## HR orders
+The “Orders” tab: unpaid leave, annual leave, military service, dismissal. Choose the type, press “+ Order”, add employees and periods, save. The timesheet and payroll accrual take absences and dismissals directly from orders. “Extend to next month” prepares a new order for unpaid leave ending in the chosen month. “Print” shows a standard Ukrainian text (names in the nominative case) that you can edit and save before printing. Hiring and transfer orders are not available yet. Check the order texts before first use.
+
+The logo for printed forms is set in “Accounting policy”, company details section.
+
+Orders, timesheets and other data that 1C does not have are kept in the program's database. Importing from 1C again creates a new database and these data are not carried over yet — the old database remains.
+
 ## Timesheet
 The “Timesheet” tab shows the month by employee and day. Pick a mark (codes of form P-5), optionally hours, night, evening or overtime, and click days. “Fill from schedule” copies the schedule into empty working days; such marks are shown in italics and earlier entries are kept.
 

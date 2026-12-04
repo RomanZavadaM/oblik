@@ -146,7 +146,40 @@ function renderPolicy() {
         ];
       })));
   }
+  if (data.key === "org") body.push(logoBlock());
   $("policy-body").replaceChildren(...body);
+}
+
+// логотип один на підприємство й без дати: це оформлення, а не облікова величина
+function logoBlock() {
+  const box = el("fieldset", undefined, "logo-box");
+  box.append(el("legend", T("Логотип для друкованих форм")));
+  const picture = el("img");
+  picture.alt = "";
+  picture.hidden = true;
+  const file = el("input");
+  file.type = "file";
+  file.accept = "image/png,image/jpeg";
+  const remove = timeButton(T("Прибрати логотип"), () => save(""));
+  remove.hidden = true;
+  const show = data => {
+    picture.hidden = remove.hidden = !data;
+    if (data) picture.src = data;
+  };
+  async function save(data) {
+    await load("logo_set", { data });
+    if (!$("error").textContent) show(data);
+  }
+  file.onchange = () => {
+    const picked = file.files[0];
+    if (!picked) return;
+    const reader = new FileReader();
+    reader.onload = () => save(reader.result);
+    reader.readAsDataURL(picked);
+  };
+  box.append(picture, file, remove, el("p", T("PNG або JPEG до 500 КБ. Друкується на наказах, рахунках, актах, накладних, акті звірки та розрахунковому листку."), "hint"));
+  load("logo", {}).then(data => show(data || ""));
+  return box;
 }
 
 // ставки та межі, чинні на дату документа, з періодом дії кожної

@@ -122,7 +122,8 @@ function leaveBlock() {
   if (timeView.leaves.length) {
     box.append(grid(["", T("З"), T("По"), T("Вид"), T("Підстава")], timeView.leaves.map(l => {
       const buttons = el("span", undefined, "row-actions");
-      buttons.append(timeButton(T("Змінити"), () => editLeave(l)), timeButton(T("Вилучити"), () => deleteLeave(l)));
+      // відсутність за наказом правиться в самому наказі
+      if (!l.order) buttons.append(timeButton(T("Змінити"), () => editLeave(l)), timeButton(T("Вилучити"), () => deleteLeave(l)));
       return [buttons, isoDay(l.since), l.till ? isoDay(l.till) : T("без строку"), title(l.code), l.basis];
     })));
   }

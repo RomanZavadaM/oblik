@@ -32,6 +32,13 @@ Im Journal „+ Neu“ drücken. „Buchungen anzeigen“ speichert nichts; „S
 ## Buchungsjournal
 Alle Buchungen eines Zeitraums nach Datum. Filter nach Soll- und Habenkonto (Nummer, Unterkonten inklusive), nach Text in Buchungstext, Beleg oder Analytik oder nach genauem Betrag. Eine Zeile öffnet den Beleg.
 
+## Personalanordnungen
+Reiter „Anordnungen“: unbezahlter Urlaub, Jahresurlaub, Wehrdienst, Entlassung. Art wählen, „+ Anordnung“, Mitarbeiter und Zeiträume erfassen, speichern. Zeiterfassung und Lohnabrechnung übernehmen Abwesenheiten und Entlassungen direkt aus den Anordnungen. „Um einen Monat verlängern“ bereitet eine neue Anordnung für unbezahlte Urlaube vor, die im gewählten Monat enden. „Drucken“ zeigt einen ukrainischen Standardtext (Namen im Nominativ), der vor dem Druck geändert und gespeichert werden kann. Einstellungs- und Versetzungsanordnungen fehlen noch. Texte vor der ersten Nutzung prüfen.
+
+Das Logo für Druckformulare wird in der „Bilanzierungsrichtlinie“ bei den Unternehmensdaten hinterlegt.
+
+Anordnungen, Zeiterfassung und andere Daten, die 1C nicht kennt, liegen in der Datenbank des Programms. Ein erneuter Import aus 1C legt eine neue Datenbank an; diese Daten werden noch nicht übernommen — die alte Datenbank bleibt.
+
 ## Zeiterfassung
 Der Reiter „Zeiterfassung“ zeigt den Monat nach Mitarbeitern und Tagen. Eintrag wählen (Codes des Formulars P-5), ggf. Stunden, Nacht-, Abend- oder Überstunden, und Tage anklicken. „Aus Plan füllen“ überträgt den Plan in leere Arbeitstage; diese Einträge sind kursiv, vorhandene bleiben.
 

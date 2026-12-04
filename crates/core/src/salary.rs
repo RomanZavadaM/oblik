@@ -5,6 +5,7 @@
 use crate::calendar::{self, Day, Martial};
 use crate::input::{self, entry, parse_scaled, Posting, Side};
 use crate::meta::{self, Table};
+use crate::orders;
 use crate::salary_calc::{self as calc, Method, Time};
 use crate::timesheet;
 use crate::{hex, key, presentation, scaled, unkey};
@@ -584,6 +585,7 @@ pub(crate) fn fill(
         names.insert(to_key(&employee), title(c, &employee)?.to_lowercase());
     }
     staff.sort_by_cached_key(|r| names.get(&to_key(&get(r, "Сотрудник"))).cloned());
+    let dismissals = orders::dismissed(c)?;
 
     for row in staff {
         let employee = get(&row, "Сотрудник");
@@ -594,6 +596,14 @@ pub(crate) fn fill(
         let hired = text(&row, "ДатаПриема").get(..10).unwrap_or("");
         let fired = text(&row, "ДатаУвольнения").get(..10).unwrap_or("");
         let fired = if fired < "1900" { "" } else { fired };
+        let order = match &employee {
+            Value::Blob(id) => dismissals.get(id),
+            _ => None,
+        };
+        let fired = match order {
+            Some(date) if fired.is_empty() || date.as_str() < fired => date.as_str(),
+            _ => fired,
+        };
         let end = if out.preliminary {
             calendar::date(m.year, m.month, 15)
         } else {

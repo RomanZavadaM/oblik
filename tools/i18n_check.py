@@ -27,7 +27,7 @@ def needed():
         if CYRILLIC.search(key):
             keys.setdefault(key, where)
 
-    for path in ["app/ui/app.js", "app/ui/work.js", "app/ui/form.js", "app/ui/salary.js", "app/ui/payout.js", "app/ui/policy.js", "app/ui/timesheet.js"]:
+    for path in ["app/ui/app.js", "app/ui/work.js", "app/ui/form.js", "app/ui/salary.js", "app/ui/payout.js", "app/ui/policy.js", "app/ui/timesheet.js", "app/ui/orders.js"]:
         for found in re.finditer(r"\bTR?\(\s*" + LITERAL, read(path)):
             add(found[1].replace('\\"', '"'), path)
     page = read("app/ui/index.html")

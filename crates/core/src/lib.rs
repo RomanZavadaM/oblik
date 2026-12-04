@@ -8,7 +8,9 @@ mod document;
 mod goods;
 mod input;
 mod links;
+mod logo;
 mod meta;
+mod orders;
 mod policy;
 mod print;
 mod salary;
@@ -30,6 +32,11 @@ pub use input::{
     sheet_count, unpaid_sheets, values, Choice, Dim, Form, FormData, Input, Line, Scheme, Side,
 };
 pub use links::{usage_entries, usage_rows, usages, Usage, Usages};
+pub use logo::{logo, logo_set};
+pub use orders::{
+    order, order_delete, order_number, order_people, order_renew, order_save, orders, Order,
+    OrderItem, OrderList, OrderRow, Person,
+};
 pub use policy::{
     policy, policy_applied, policy_delete, policy_save, policy_sections, Applied, Policy,
     PolicyChange, PolicyField, PolicyRow, PolicySection,

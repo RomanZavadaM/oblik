@@ -218,16 +218,95 @@ fn fill(c: &Connection, id: &[u8], form: &str, dir: Option<&Path>) -> Result<(St
     Ok((html, own.is_some()))
 }
 
+/// Текст кадрового наказу.
+fn fill_order(c: &Connection, id: i64, dir: Option<&Path>) -> Result<(String, bool)> {
+    let order = crate::orders::order(c, id)?;
+    let people = crate::orders::order_people(c, &order.date)?;
+    let mut values = template::Data::default();
+    data::order_header(c, &mut values, &order.date)?;
+    let day = |date: &str| words::date(date);
+    let rows = order
+        .items
+        .iter()
+        .map(|i| {
+            let mut row = template::Data::default();
+            let position = people
+                .iter()
+                .find(|p| p.employee == i.employee)
+                .map_or("", |p| p.position.as_str());
+            row.set("name", i.name.clone())
+                .set("position", position)
+                .set(
+                    "period",
+                    match (order.kind.as_str(), i.till.is_empty()) {
+                        (crate::orders::DISMISS, _) => {
+                            format!("останній день роботи {}", day(&i.since))
+                        }
+                        (_, true) => format!("з {}", day(&i.since)),
+                        _ => format!("з {} по {}", day(&i.since), day(&i.till)),
+                    },
+                );
+            row
+        })
+        .collect();
+    let martial = crate::salary::martial(c)?;
+    values
+        .set("number", order.number.clone())
+        .set("date", day(&order.date))
+        .set("ground", order.ground.clone())
+        .set("basis", order.basis.clone())
+        .flag("martial", martial.covers(&order.date))
+        .list("rows", rows);
+    for kind in [
+        crate::orders::UNPAID,
+        crate::orders::ANNUAL,
+        crate::orders::MILITARY,
+        crate::orders::DISMISS,
+    ] {
+        values.flag(kind, order.kind == kind);
+    }
+    let own = match dir {
+        Some(dir) => own_template(dir, "hr_order", &order.date)?,
+        None => None,
+    };
+    let template = own
+        .as_deref()
+        .unwrap_or(include_str!("../../forms/hr_order.html"));
+    Ok((template::render(template, &values)?, own.is_some()))
+}
+
+/// Ключ правок друку та заповнена форма: документ обліку або кадровий наказ (`hr:N`).
+fn source(
+    c: &Connection,
+    id: &str,
+    form: &str,
+    dir: Option<&Path>,
+) -> Result<(Vec<u8>, String, bool)> {
+    links::ensure(c)?;
+    if let Some(number) = id.strip_prefix("hr:") {
+        let number = number
+            .parse()
+            .map_err(|_| Error("Наказ не знайдено.".into()))?;
+        let (html, own) = fill_order(c, number, dir)?;
+        return Ok((
+            id.as_bytes().to_vec(),
+            crate::logo::add(c, "order", html)?,
+            own,
+        ));
+    }
+    let key = unhex(id)?;
+    let (html, own) = fill(c, &key, form, dir)?;
+    Ok((key, crate::logo::add(c, form, html)?, own))
+}
+
 /// Друкована форма документа: виправлена вручну, якщо така збережена.
 /// `dir` — тека з бланками користувача.
 pub fn print(c: &Connection, id: &str, form: &str, dir: Option<&Path>) -> Result<Printed> {
-    links::ensure(c)?;
-    let id = unhex(id)?;
-    let (source, own) = fill(c, &id, form, dir)?;
+    let (key, source, own) = source(c, id, form, dir)?;
     let saved: Option<(String, String)> = c
         .query_row(
             "SELECT html, source FROM print_edit WHERE doc = ?1 AND form = ?2",
-            (&id, form),
+            (&key, form),
             |r| Ok((r.get(0)?, r.get(1)?)),
         )
         .optional()?;
@@ -255,22 +334,25 @@ pub fn save_print(
     html: &str,
     dir: Option<&Path>,
 ) -> Result<()> {
-    links::ensure(c)?;
-    let id = unhex(id)?;
-    let (source, _) = fill(c, &id, form, dir)?;
+    let (key, source, _) = source(c, id, form, dir)?;
     c.execute(
         "INSERT OR REPLACE INTO print_edit (doc, form, html, source, saved)
          VALUES (?1, ?2, ?3, ?4, datetime('now'))",
-        (&id, form, html, source),
+        (&key, form, html, source),
     )?;
     Ok(())
 }
 
 /// Прибирає ручні правки: форма знову заповнюється з даних.
 pub fn reset_print(c: &Connection, id: &str, form: &str) -> Result<()> {
+    let key = if id.starts_with("hr:") {
+        id.as_bytes().to_vec()
+    } else {
+        unhex(id)?
+    };
     c.execute(
         "DELETE FROM print_edit WHERE doc = ?1 AND form = ?2",
-        (unhex(id)?, form),
+        (key, form),
     )?;
     Ok(())
 }

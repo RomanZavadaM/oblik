@@ -6,6 +6,7 @@
 
 use crate::calendar::{self, Day};
 use crate::meta;
+use crate::orders;
 use crate::salary::{empty, martial, parse_month, text, title, to_key, value, Src};
 use crate::{check_date, date_ua, input, scaled};
 use oblik_storage::rusqlite::{types::Value, Connection};
@@ -426,6 +427,9 @@ pub struct Leave {
     pub code: String,
     /// Наказ чи заява.
     pub basis: String,
+    /// Наказ, з якого взято відсутність; 0 — введена в табелі.
+    #[serde(default)]
+    pub order: i64,
 }
 
 impl Leave {
@@ -434,19 +438,45 @@ impl Leave {
     }
 }
 
-fn read_leaves(c: &Connection, employee: &[u8]) -> Result<Vec<Leave>> {
-    Ok(c.prepare_cached(
-        "SELECT since, till, code, basis FROM absence WHERE employee = ?1 ORDER BY since",
-    )?
-    .query_map([employee], |r| {
-        Ok(Leave {
-            since: r.get(0)?,
-            till: r.get(1)?,
-            code: r.get(2)?,
-            basis: r.get(3)?,
-        })
-    })?
-    .collect::<std::result::Result<_, _>>()?)
+/// Відсутності: введені в табелі та за кадровими наказами.
+pub(crate) fn read_leaves(c: &Connection, employee: &[u8]) -> Result<Vec<Leave>> {
+    let mut out: Vec<Leave> = c
+        .prepare_cached(
+            "SELECT since, till, code, basis FROM absence WHERE employee = ?1 ORDER BY since",
+        )?
+        .query_map([employee], |r| {
+            Ok(Leave {
+                since: r.get(0)?,
+                till: r.get(1)?,
+                code: r.get(2)?,
+                basis: r.get(3)?,
+                order: 0,
+            })
+        })?
+        .collect::<std::result::Result<_, _>>()?;
+    let mut by_order = c.prepare_cached(
+        "SELECT o.id, o.kind, o.number, o.date, i.since, i.till
+         FROM hr_item i JOIN hr_order o ON o.id = i.order_id WHERE i.employee = ?1",
+    )?;
+    let mut rows = by_order.query([employee])?;
+    while let Some(r) = rows.next()? {
+        let Some(code) = orders::code(&r.get::<_, String>(1)?) else {
+            continue;
+        };
+        out.push(Leave {
+            since: r.get(4)?,
+            till: r.get(5)?,
+            code: code.into(),
+            basis: format!(
+                "Наказ № {} від {}",
+                r.get::<_, String>(2)?,
+                date_ua(&r.get::<_, String>(3)?)
+            ),
+            order: r.get(0)?,
+        });
+    }
+    out.sort_by(|a, b| a.since.cmp(&b.since));
+    Ok(out)
 }
 
 /// Тривалі відсутності працівника, найновіші перші.
@@ -496,11 +526,14 @@ pub fn leave_save(c: &Connection, employee: &str, was: &str, leave: &Leave) -> R
         return Err(Error("Виберіть вид відсутності.".into()));
     }
     let known = read_leaves(c, &id)?;
-    let old = known.iter().find(|l| l.since == was);
-    let overlaps = known.iter().filter(|l| l.since != was).any(|l| {
-        (l.till.is_empty() || leave.since <= l.till)
-            && (leave.till.is_empty() || l.since <= leave.till)
-    });
+    let old = known.iter().find(|l| l.order == 0 && l.since == was);
+    let overlaps = known
+        .iter()
+        .filter(|l| l.order != 0 || l.since != was)
+        .any(|l| {
+            (l.till.is_empty() || leave.since <= l.till)
+                && (leave.till.is_empty() || l.since <= leave.till)
+        });
     if overlaps {
         return Err(Error("Цей строк перетинається з іншою відсутністю.".into()));
     }
@@ -533,7 +566,11 @@ pub fn leave_save(c: &Connection, employee: &str, was: &str, leave: &Leave) -> R
 pub fn leave_delete(c: &Connection, employee: &str, since: &str) -> Result<()> {
     let id = blob(employee)?;
     let known = read_leaves(c, &id)?;
-    check_closed(c, known.iter().find(|l| l.since == since), None)?;
+    check_closed(
+        c,
+        known.iter().find(|l| l.order == 0 && l.since == since),
+        None,
+    )?;
     c.execute(
         "DELETE FROM absence WHERE employee = ?1 AND since = ?2",
         (&id, since),
@@ -579,17 +616,17 @@ fn facts(c: &Connection, employee: &[u8], month: &str) -> Result<BTreeMap<u32, F
     .collect::<std::result::Result<_, _>>()?)
 }
 
-struct Member {
-    id: Vec<u8>,
-    name: String,
-    department: String,
-    position: String,
+pub(crate) struct Member {
+    pub id: Vec<u8>,
+    pub name: String,
+    pub department: String,
+    pub position: String,
     from: u32,
     to: u32,
 }
 
 /// Працівники, які були в штаті хоч день місяця.
-fn staff(c: &Connection, month: &str) -> Result<Vec<Member>> {
+pub(crate) fn staff(c: &Connection, month: &str) -> Result<Vec<Member>> {
     let m = parse_month(month)?;
     if meta::table(c, "ТекущиеКадровыеДанныеСотрудников", None)?.is_none()
     {
@@ -608,6 +645,7 @@ fn staff(c: &Connection, month: &str) -> Result<Vec<Member>> {
         ))?
         .query_map([], |r| (0..5).map(|i| r.get(i)).collect())?
         .collect::<std::result::Result<_, _>>()?;
+    let dismissals = orders::dismissed(c)?;
     let mut out: Vec<Member> = Vec::new();
     for row in rows {
         let Value::Blob(id) = &row[0] else { continue };
@@ -618,6 +656,11 @@ fn staff(c: &Connection, month: &str) -> Result<Vec<Member>> {
         let hired = text(&record, "hired").get(..10).unwrap_or("");
         let fired = text(&record, "fired").get(..10).unwrap_or("");
         let fired = if fired < "1900" { "" } else { fired };
+        // наказ про звільнення діє, навіть коли в перенесених даних його ще немає
+        let fired = match dismissals.get(id) {
+            Some(date) if fired.is_empty() || date.as_str() < fired => date.as_str(),
+            _ => fired,
+        };
         if hired < "1900"
             || hired > m.last.as_str()
             || (!fired.is_empty() && fired < m.first.as_str())

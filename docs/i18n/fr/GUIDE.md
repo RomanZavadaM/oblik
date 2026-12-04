@@ -32,6 +32,13 @@ Dans un journal, appuyez sur « + Nouveau ». « Afficher les écritures » n’
 ## Journal des écritures
 Toutes les écritures de la période par date. Filtrez par compte débit et crédit (code, sous-comptes inclus), par texte du libellé, du document ou de l’analytique, ou par montant exact. Une ligne ouvre le document.
 
+## Arrêtés du personnel
+Onglet « Arrêtés » : congé sans solde, congé annuel, service militaire, licenciement. Choisissez le type, « + Arrêté », ajoutez salariés et périodes, enregistrez. La feuille de temps et la paie reprennent absences et départs directement des arrêtés. « Prolonger au mois suivant » prépare un nouvel arrêté pour les congés sans solde se terminant au mois choisi. « Imprimer » affiche un texte type en ukrainien (noms au nominatif), modifiable et enregistrable. Les arrêtés d’embauche et de mutation ne sont pas encore disponibles. Vérifiez les textes avant la première utilisation.
+
+Le logo des imprimés se définit dans « Politique comptable », données de l’entreprise.
+
+Les arrêtés, la feuille de temps et les autres données absentes de 1C sont conservés dans la base du programme. Un nouvel import depuis 1C crée une nouvelle base ; ces données n’y sont pas encore reprises — l’ancienne base reste.
+
 ## Feuille de temps
 L’onglet « Feuille de temps » présente le mois par salarié et par jour. Choisissez une marque (codes du formulaire P-5), éventuellement les heures, de nuit, de soirée ou supplémentaires, puis cliquez sur les jours. « Remplir depuis le planning » reporte le planning sur les jours ouvrés vides ; ces marques sont en italique et les saisies existantes sont conservées.
 

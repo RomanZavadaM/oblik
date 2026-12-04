@@ -122,6 +122,8 @@ summary { cursor: pointer; padding: 3px 0; }
 #paper h1, #paper h2, #paper th { color: #000; }
 #paper tr.total { background: none; }
 #paper h1 { font-size: 17px; text-align: center; margin: 10px 0; }
+#paper .logo img { max-height: 70px; max-width: 220px; }
+.logo-box img { max-height: 70px; max-width: 220px; display: block; margin: 6px 0; }
 #paper h2 { font-size: 14px; text-align: center; margin: 8px 0; }
 #paper p { margin: 5px 0; }
 #paper table { width: 100%; border-collapse: collapse; margin: 6px 0; }

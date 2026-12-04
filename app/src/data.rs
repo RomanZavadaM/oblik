@@ -5,7 +5,7 @@ use oblik_core::{
     FormData, Groups, Input, Journal, JournalFilter, Kind, Only, Page, Policy, PolicyChange,
     PolicySection, Printed, Salary, Sheet, TableInfo, Unpaid, Usages,
 };
-use oblik_core::{Leave, Mark, Regime, Timesheet};
+use oblik_core::{Leave, Mark, Order, OrderList, Person, Regime, Timesheet};
 use oblik_storage::rusqlite::Connection;
 use serde::Serialize;
 use std::path::PathBuf;
@@ -487,4 +487,49 @@ pub async fn leave_delete(
         oblik_core::leave_delete(c, &employee, &since)
     })
     .await
+}
+
+#[tauri::command]
+pub async fn orders(s: State<'_, Bases>, name: String, year: String) -> R<OrderList> {
+    query(s, name, move |c| oblik_core::orders(c, &year)).await
+}
+
+#[tauri::command]
+pub async fn order(s: State<'_, Bases>, name: String, id: i64) -> R<Order> {
+    query(s, name, move |c| oblik_core::order(c, id)).await
+}
+
+#[tauri::command]
+pub async fn order_people(s: State<'_, Bases>, name: String, date: String) -> R<Vec<Person>> {
+    query(s, name, move |c| oblik_core::order_people(c, &date)).await
+}
+
+#[tauri::command]
+pub async fn order_number(s: State<'_, Bases>, name: String, date: String) -> R<String> {
+    query(s, name, move |c| oblik_core::order_number(c, &date)).await
+}
+
+#[tauri::command]
+pub async fn order_save(s: State<'_, Bases>, name: String, order: Order) -> R<i64> {
+    query(s, name, move |c| oblik_core::order_save(c, &order)).await
+}
+
+#[tauri::command]
+pub async fn order_delete(s: State<'_, Bases>, name: String, id: i64) -> R<()> {
+    query(s, name, move |c| oblik_core::order_delete(c, id)).await
+}
+
+#[tauri::command]
+pub async fn order_renew(s: State<'_, Bases>, name: String, month: String) -> R<Order> {
+    query(s, name, move |c| oblik_core::order_renew(c, &month)).await
+}
+
+#[tauri::command]
+pub async fn logo(s: State<'_, Bases>, name: String) -> R<String> {
+    query(s, name, oblik_core::logo).await
+}
+
+#[tauri::command]
+pub async fn logo_set(s: State<'_, Bases>, name: String, data: String) -> R<()> {
+    query(s, name, move |c| oblik_core::logo_set(c, &data)).await
 }
