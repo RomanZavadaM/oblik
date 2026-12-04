@@ -18,7 +18,9 @@ impl Item {
     pub fn text(&self) -> Option<String> {
         match self {
             Item::Text(s) | Item::Number(s) => Some(s.clone()),
-            Item::Bytes(b) => Some(String::from_utf8_lossy(b).into_owned()),
+            // рядок, усі знаки якого вміщаються в байт, `.dt` пише по байту на знак
+            // (Latin-1): так записані, зокрема, нерозривний пробіл і «¶»
+            Item::Bytes(b) => Some(b.iter().copied().map(char::from).collect()),
             _ => None,
         }
     }
@@ -132,5 +134,16 @@ impl<R: BufRead> Events<R> {
                 return Err(broken("занадто глибока вкладеність"));
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod text_tests {
+    use super::Item;
+
+    #[test]
+    fn single_byte_strings_keep_their_characters() {
+        let item = Item::Bytes(vec![b'1', 0xa0, 0xb6]);
+        assert_eq!(item.text().as_deref(), Some("1\u{a0}¶"));
     }
 }

@@ -82,7 +82,12 @@ impl Dump {
     }
 
     fn field(&mut self, name: &str, code: u8, precision: i64, target: &str) {
-        self.open().bytes(name.as_bytes()).int(0);
+        // кирилиця в один байт не вміщається, тому пишеться як UTF-16
+        if name.is_ascii() {
+            self.open().bytes(name.as_bytes()).int(0);
+        } else {
+            self.open().text(name).int(0);
+        }
         self.open()
             .int(1)
             .open()
