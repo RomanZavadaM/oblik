@@ -1,0 +1,15 @@
+<style>@page { size: A4 portrait; margin: 12mm; }</style>
+{{#draft}}<p class="mark">Документ не проведено</p>{{/draft}}
+{{#deleted}}<p class="mark">Документ позначено на вилучення</p>{{/deleted}}
+<h1>Рахунок постачальника № {{number}}<br><small>від {{date}}</small></h1>
+<table class="plain">
+<tr><th>Постачальник</th><td><b>{{partner_name}}</b>{{#partner_code}}<br>Код ЄДРПОУ {{partner_code}}{{/partner_code}}</td></tr>
+<tr><th>Платник</th><td><b>{{org_name}}</b><br>Код ЄДРПОУ {{org_code}}</td></tr>
+{{#contract}}<tr><th>Договір</th><td>{{contract}}</td></tr>{{/contract}}
+</table>
+<table class="grid">
+<thead><tr><th>№</th><th>Код</th><th>Назва</th><th>Кількість</th><th>Од.</th><th>Ціна</th><th>Сума</th></tr></thead>
+{{#rows}}<tr><td>{{n}}</td><td>{{code}}</td><td>{{name}}</td><td class="num">{{quantity}}</td><td>{{unit}}</td><td class="num">{{price}}</td><td class="num">{{sum}}</td></tr>{{/rows}}
+</table>
+<p class="totals"><b>Всього: {{total}} {{currency}}</b>{{#vat}}<br>ПДВ: {{vat}}{{/vat}}</p>
+<p>{{total_words}}</p>

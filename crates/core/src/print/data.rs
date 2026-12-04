@@ -1,13 +1,22 @@
 //! Які дані отримує кожна форма. Назви полів — ті самі, що в бланках.
+use super::generic;
 use super::record::{self, object, on_date, part, title, Record};
 use super::template::Data;
 use super::words;
 use crate::{card::entry_row, card::ENTRY_COLUMNS, scaled};
-use oblik_storage::rusqlite::Connection;
+use oblik_storage::rusqlite::{Connection, OptionalExtension};
 use oblik_storage::Result;
 
 fn money(kopecks: i64) -> String {
     scaled(kopecks, 2)
+}
+
+fn blank_zero(thousandths: i64) -> String {
+    if thousandths == 0 {
+        String::new()
+    } else {
+        quantity(thousandths)
+    }
 }
 
 /// Кількість без зайвих нулів після коми.
@@ -31,7 +40,14 @@ pub fn applies(c: &Connection, form: &str, name: &str, id: &[u8]) -> Result<bool
         "act" => has("Услуги")?,
         // відомість лише з податками не має кому виплачувати
         "payroll" => has("Зарплата")?,
-        "waybill" if name == "РеализацияТоваровУслуг" => has("Товары")?,
+        "waybill" | "ttn" if name == "РеализацияТоваровУслуг" => {
+            has("Товары")?
+        }
+        "payslip" => has("Начисления")?,
+        "pdfo" => has("НДФЛ")?,
+        "timesheet" => has("Начисления")?,
+        "registry" => has("РаботникиОрганизации")?,
+        "registry_tax" => has("НДФЛ")? || has("Взносы")? || has("ВзносыФОТ")?,
         "offset" => {
             let doc = object(c, Some(id.to_vec()))?;
             operation(c, &doc)?.to_lowercase().contains("взаємозал")
@@ -169,15 +185,45 @@ fn officials(c: &Connection, d: &mut Data, organization: &[u8], date: &str) -> R
     Ok(())
 }
 
+/// Для об'єктів без організації: якщо в базі вона одна.
+fn only_organization(c: &Connection) -> Result<Option<Vec<u8>>> {
+    let table: Option<i64> = c
+        .query_row(
+            "SELECT id FROM src_table WHERE name = 'Организации'",
+            [],
+            |r| r.get(0),
+        )
+        .optional()?;
+    let Some(table) = table else {
+        return Ok(None);
+    };
+    let found: Vec<Vec<u8>> = c
+        .prepare(&format!(
+            "SELECT id FROM object WHERE table_id = {table} LIMIT 2"
+        ))?
+        .query_map([], |r| r.get(0))?
+        .collect::<std::result::Result<_, _>>()?;
+    Ok((found.len() == 1).then(|| found[0].clone()))
+}
+
 /// Номер, дата, організація та відповідальні особи.
 fn header(c: &Connection, doc: &Record) -> Result<Data> {
     let mut d = Data::default();
-    let date = doc.text("Date_Time");
-    d.set("number", doc.text("Number"))
+    let mut date = doc.text("Date_Time");
+    let mut number = doc.text("Number");
+    // картка довідника: номер — її код, дата — сьогодні
+    if date.is_empty() {
+        date = c.query_row("SELECT date('now', 'localtime')", [], |r| r.get(0))?;
+        number = doc.text("Code");
+    }
+    d.set("number", number)
         .set("date", words::date(&date))
         .set("day", crate::date_ua(date.get(..10).unwrap_or_default()))
         .flag("deleted", doc.flag("Marked"));
-    let organization = doc.reference("Организация");
+    let organization = match doc.reference("Организация") {
+        Some(id) => Some(id),
+        None => only_organization(c)?,
+    };
     party(c, organization.clone(), None)?.put(&mut d, "org");
     if let Some(organization) = organization {
         officials(c, &mut d, &organization, &date)?;
@@ -321,6 +367,14 @@ fn waybill(c: &Connection, d: &mut Data, name: &str, id: &[u8], doc: &Record) ->
             true,
         ),
         "ПеремещениеТоваров" => ("Накладна на переміщення", &["Товары"], false),
+        "ОприходованиеТоваров" => (
+            "Накладна на оприбуткування",
+            &["Товары", "БланкиСтрогогоУчета"],
+            true,
+        ),
+        "ВозвратТоваровПоставщику" => {
+            ("Накладна на повернення постачальнику", &["Товары"], true)
+        }
         _ => (
             "Накладна на списання",
             &["Товары", "БланкиСтрогогоУчета"],
@@ -338,6 +392,10 @@ fn waybill(c: &Connection, d: &mut Data, name: &str, id: &[u8], doc: &Record) ->
         }
         "ПоступлениеТоваровУслуг" => {
             (counterparty.name.clone(), org.name.clone())
+        }
+        "ОприходованиеТоваров" => (String::new(), doc.shown(c, "Склад")?),
+        "ВозвратТоваровПоставщику" => {
+            (org.name.clone(), counterparty.name.clone())
         }
         "ПеремещениеТоваров" => (
             doc.shown(c, "СкладОтправитель")?,
@@ -456,16 +514,218 @@ fn d_name(c: &Connection, id: Option<Vec<u8>>) -> Result<String> {
     Ok(party(c, id, None)?.name)
 }
 
+/// Розрахункові листки: нараховане й утримане за документом по кожній особі.
+fn payslip(c: &Connection, d: &mut Data, name: &str, id: &[u8], doc: &Record) -> Result<()> {
+    #[derive(Default)]
+    struct Slip {
+        accruals: Vec<Data>,
+        deductions: Vec<Data>,
+        accrued: i64,
+        withheld: i64,
+        position: String,
+    }
+    let date = doc.text("Date_Time");
+    let mut slips: Vec<(Vec<u8>, Slip)> = Vec::new();
+    // особа рядка: сама фізична особа або та, на яку вказує співробітник
+    let mut slip = |r: &Record, add: &mut dyn FnMut(&mut Slip) -> Result<()>| -> Result<()> {
+        let who = match r.reference("ФизическоеЛицо") {
+            Some(id) => Some(id),
+            None => {
+                let employee = r.reference("Сотрудник");
+                object(c, employee.clone())?
+                    .reference("ФизическоеЛицо")
+                    .or(employee)
+            }
+        };
+        let Some(who) = who else {
+            return Ok(());
+        };
+        let at = match slips.iter().position(|(id, _)| *id == who) {
+            Some(at) => at,
+            None => {
+                slips.push((who, Slip::default()));
+                slips.len() - 1
+            }
+        };
+        add(&mut slips[at].1)
+    };
+    let line = |title: String, sum: i64, days: i64, hours: i64| {
+        let mut row = Data::default();
+        row.set("title", title)
+            .set("sum", money(sum))
+            .set("days", blank_zero(days))
+            .set("hours", blank_zero(hours));
+        row
+    };
+    for r in part(c, &format!("{name}.Начисления"), id)? {
+        let sum = r.money("Результат");
+        let title = r.shown(c, "Начисление")?;
+        let position = r.shown(c, "Должность")?;
+        slip(&r, &mut |s| {
+            s.accrued += sum;
+            s.accruals.push(line(
+                title.clone(),
+                sum,
+                r.number("ОтработаноДней", 3),
+                r.number("ОтработаноЧасов", 3),
+            ));
+            if !position.is_empty() {
+                s.position.clone_from(&position);
+            }
+            Ok(())
+        })?;
+    }
+    for (part_name, field, title_field, fixed) in [
+        ("НДФЛ", "Налог", "", "Податок на доходи фізичних осіб"),
+        ("Взносы", "Результат", "Налог", ""),
+        ("Удержания", "Результат", "Удержание", ""),
+    ] {
+        for r in part(c, &format!("{name}.{part_name}"), id)? {
+            let sum = r.money(field);
+            if sum == 0 {
+                continue;
+            }
+            // військовий збір лежить серед ПДФО й відрізняється лише видом ставки
+            let levy = r.shown(c, "ВидСтавки")?;
+            let title = if levy.starts_with("Військовий") {
+                levy
+            } else if fixed.is_empty() {
+                r.shown(c, title_field)?
+            } else {
+                fixed.to_string()
+            };
+            slip(&r, &mut |s| {
+                s.withheld += sum;
+                s.deductions.push(line(title.clone(), sum, 0, 0));
+                Ok(())
+            })?;
+        }
+    }
+    let mut people = Vec::new();
+    for (who, s) in slips {
+        let found = object(c, Some(who.clone()))?;
+        let mut row = Data::default();
+        row.set("person", person(c, Some(who), &date)?)
+            .set("tax_code", found.text("КодПоДРФО"))
+            .set("position", s.position)
+            .list("accruals", s.accruals)
+            .list("deductions", s.deductions)
+            .set("accrued", money(s.accrued))
+            .set("withheld", money(s.withheld))
+            .set("due", money(s.accrued - s.withheld));
+        people.push(row);
+    }
+    d.list("people", people)
+        .set("month", words::month(&doc.text("МесяцНачисления")));
+    Ok(())
+}
+
+/// Авансовий звіт: видані аванси, витрачене та різниця між ними.
+fn advance(c: &Connection, d: &mut Data, name: &str, id: &[u8], doc: &Record) -> Result<()> {
+    let mut issued = 0;
+    for r in part(c, &format!("{name}.ВыданныеАвансы"), id)? {
+        issued += object(c, r.reference("ДокументАванса"))?.money("СуммаДокумента");
+    }
+    let spent = doc.money("СуммаДокумента");
+    d.set("issued", money(issued))
+        .set("spent", money(spent))
+        .set("rest", crate::money((issued - spent).max(0)))
+        .set("over", crate::money((spent - issued).max(0)))
+        .set("spent_words", words::hryvnias(spent))
+        .set(
+            "person",
+            person(c, doc.reference("ФизЛицо"), &doc.text("Date_Time"))?,
+        );
+    Ok(())
+}
+
+/// Інвентаризація: надлишок і нестача по кожному рядку.
+fn differences(c: &Connection, d: &mut Data, name: &str, id: &[u8]) -> Result<()> {
+    let goods = name == "ИнвентаризацияТоваровНаСкладе";
+    let part_name = if goods { "Товары" } else { "ОС" };
+    let mut rows = Vec::new();
+    for (i, r) in part(c, &format!("{name}.{part_name}"), id)?
+        .iter()
+        .enumerate()
+    {
+        let item = r.reference(if goods {
+            "Номенклатура"
+        } else {
+            "ОсновноеСредство"
+        });
+        let found = object(c, item.clone())?;
+        let (fact, book, fact_sum, book_sum) = if goods {
+            (
+                r.number("Количество", 3),
+                r.number("КоличествоУчет", 3),
+                r.money("Сумма"),
+                r.money("СуммаУчет"),
+            )
+        } else {
+            let one = |field: &str| if r.flag(field) { 1000 } else { 0 };
+            (
+                one("НаличиеФактическое"),
+                one("НаличиеПоДаннымУчета"),
+                r.money("СтоимостьФактическая"),
+                r.money("СтоимостьПоДаннымУчета"),
+            )
+        };
+        let mut row = Data::default();
+        row.set("n", (i + 1).to_string())
+            .set("code", found.text("Code"))
+            .set("name", code(c, item)?)
+            .set("unit", found.shown(c, "БазоваяЕдиницаИзмерения")?)
+            .set("price", money(r.money("Цена")))
+            .set("fact", quantity(fact))
+            .set("fact_sum", money(fact_sum))
+            .set("book", quantity(book))
+            .set("book_sum", money(book_sum))
+            .set("more", blank_zero((fact - book).max(0)))
+            .set("more_sum", crate::money((fact_sum - book_sum).max(0)))
+            .set("less", blank_zero((book - fact).max(0)))
+            .set("less_sum", crate::money((book_sum - fact_sum).max(0)));
+        rows.push(row);
+    }
+    d.list("rows", rows);
+    Ok(())
+}
+
 pub fn collect(c: &Connection, form: &str, name: &str, id: &[u8], doc: &Record) -> Result<Data> {
     let mut d = header(c, doc)?;
     // довідки, акти звірки та ручні операції не проводяться
     let posted = !matches!(
         name,
         "ОперацияБух" | "СправкаОДоходах" | "АктСверкиВзаиморасчетов"
-    );
+    ) && doc.fields().any(|f| f.0 == "Posted");
     d.flag("draft", posted && !doc.flag("Posted"));
+    generic::add(c, &mut d, name, id, doc)?;
     let date = doc.text("Date_Time");
-    match form {
+    // варіанти довідок і накладних отримують ті самі дані, що й основна форма
+    let kind = match form {
+        "m11" | "m4" | "ttn" => "waybill",
+        "bill_in" => "bill",
+        f if f.starts_with("income") => "income",
+        f => f,
+    };
+    match kind {
+        "payslip" => payslip(c, &mut d, name, id, doc)?,
+        "registry" => {
+            d.set("month", words::month(&doc.text("ПериодРегистрации")));
+        }
+        "pdfo" | "timesheet" => {
+            d.set("month", words::month(&doc.text("МесяцНачисления")));
+        }
+        "advance" => advance(c, &mut d, name, id, doc)?,
+        "inventory" | "inventory_diff" | "os_inventory" | "os_diff" => {
+            differences(c, &mut d, name, id)?
+        }
+        "taxinvoice" => {
+            party(c, doc.reference("Организация"), None)?.put(&mut d, "org");
+            party(c, doc.reference("Контрагент"), None)?.put(&mut d, "partner");
+        }
+        "person" => {
+            d.set("person", person(c, Some(id.to_vec()), "9999-12-31")?);
+        }
         "ko1" | "ko2" => {
             let incoming = form == "ko1";
             let total = doc.money("СуммаДокумента");
@@ -546,7 +806,7 @@ pub fn collect(c: &Connection, form: &str, name: &str, id: &[u8], doc: &Record) 
                     person(c, doc.reference("ПредставительОрганизации"), &date)?,
                 )
                 .set("their_person", doc.text("Получил"));
-            let parts: &[&str] = if form == "act" {
+            let parts: &[&str] = if kind == "act" {
                 &["Услуги"]
             } else {
                 &["Товары", "Услуги"]
@@ -693,6 +953,9 @@ pub fn collect(c: &Connection, form: &str, name: &str, id: &[u8], doc: &Record) 
                     crate::date_ua(doc.text("ДатаКон").get(..10).unwrap_or_default()),
                 )
                 .set("purpose", doc.text("НазначениеСправки"));
+            if let Some(who) = who_person.reference("ID") {
+                d.set("address", address(c, "ФизическиеЛица", &who)?);
+            }
             amount(&mut d, doc, "total", totals[0], c)?;
         }
         _ => {}

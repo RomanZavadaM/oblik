@@ -22,6 +22,8 @@ Les boutons « Imprimer : … » de la fiche ouvrent le formulaire rempli ; « I
 
 Modèle personnel : placez un fichier HTML dans le dossier `forms` à côté de la base : `ko1.html` ou `ko1@2027-01-01.html` (selon la date du document). Noms : `ko1`, `ko2`, `payment`, `bill`, `act`, `waybill`, `note`, `offset`, `reconciliation`, `payroll`, `income`. Champs `{{…}}` : voir `crates/core/forms`.
 
+Également : note de frais, facture fiscale, formulaires de paie, ordres du personnel, procuration, lettre de voiture, M-4, M-11, inventaire, formulaires d’immobilisations, attestations. Noms des modèles : `advance`, `taxinvoice`, `payslip`, `pdfo`, `timesheet`, `registry`, `registry_tax`, `benefit`, `p1`, `p4`, `person`, `proxy`, `proxy_blank`, `ttn`, `m11`, `m4`, `bill_in`, `prices`, `inventory`, `inventory_diff`, `os_inventory`, `os_diff`, `os_order`, `oz1`, `oz6`, `na1`, `na2`, `income_subsidy`, `income_social`, `income_pension`. Un modèle personnel peut utiliser tout attribut par son nom interne : `{{doc.Name}}`, `{{#part.Name}}…{{/part.Name}}`, `{{sum.Part.Name}}`.
+
 **Modifier un formulaire.** « Modifier » permet de corriger le texte directement sur le formulaire ; ce qui est affiché est imprimé. « Enregistrer les modifications » (ou quitter) conserve la modification dans la base pour ce document ; « Annuler » abandonne le non enregistré ; « Rétablir d’après les données » (deux clics) la supprime. Les données comptables ne changent pas. Si le document change ensuite, un avertissement s’affiche.
 
 ## Saisir des documents

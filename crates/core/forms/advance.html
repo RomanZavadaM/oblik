@@ -1,0 +1,24 @@
+<style>@page { size: A4 landscape; margin: 12mm; }</style>
+{{#draft}}<p class="mark">Документ не проведено</p>{{/draft}}
+{{#deleted}}<p class="mark">Документ позначено на вилучення</p>{{/deleted}}
+<p><b>{{org_name}}</b><br>Ідентифікаційний код ЄДРПОУ {{org_code}}</p>
+<p class="right">Затверджую в сумі <b>{{spent}}</b> {{currency}}<br>Керівник ____________ {{director}}<br>«___» ____________ 20___ р.</p>
+<h1>Звіт про використання коштів, виданих на відрядження або під звіт № {{number}}<br><small>від {{date}}</small></h1>
+<p>Підзвітна особа: <b>{{person}}</b>{{#doc.ФизЛицо.tax_code}}, податковий номер {{doc.ФизЛицо.tax_code}}{{/doc.ФизЛицо.tax_code}}</p>
+{{#doc.НазначениеАванса}}<p>Призначення авансу: {{doc.НазначениеАванса}}</p>{{/doc.НазначениеАванса}}
+<table class="plain">
+<tr><th>Одержано авансу</th><td class="num">{{issued}}</td></tr>
+<tr><th>Витрачено</th><td class="num">{{spent}}</td></tr>
+<tr><th>Залишок до повернення</th><td class="num">{{rest}}</td></tr>
+<tr><th>Перевитрата</th><td class="num">{{over}}</td></tr>
+</table>
+{{#part.ВыданныеАвансы}}<p>Видано: {{ДокументАванса}}{{#ДокументАванса.amount}} — {{ДокументАванса.amount}}{{/ДокументАванса.amount}}</p>{{/part.ВыданныеАвансы}}
+<table class="grid">
+<thead><tr><th>№</th><th>Документ, дата, номер</th><th>Постачальник</th><th>Назва</th><th>Кількість</th><th>Ціна</th><th>Сума</th><th>У т. ч. ПДВ</th><th>Рахунок</th></tr></thead>
+{{#part.Товары}}<tr><td>{{n}}</td><td>{{ВидДокВходящий}} {{НомерВходящегоДокумента}} {{ДатаВходящегоДокумента}}</td><td>{{Контрагент}}</td><td>{{Номенклатура}}</td><td class="num">{{Количество}}</td><td class="num">{{Цена}}</td><td class="num">{{Сумма}}</td><td class="num">{{СуммаНДС}}</td><td>{{СчетУчетаБУ}}</td></tr>{{/part.Товары}}
+<tr><td colspan="6">Разом</td><td class="num">{{sum.Товары.Сумма}}</td><td class="num">{{sum.Товары.СуммаНДС}}</td><td></td></tr>
+</table>
+{{#part.ОплатаПоставщикам}}<p>Оплата постачальнику: {{Контрагент}} — {{Сумма}} ({{Содержание}})</p>{{/part.ОплатаПоставщикам}}
+{{#part.Прочее}}<p>Інші витрати: {{Содержание}} — {{Сумма}}</p>{{/part.Прочее}}
+<p>Всього витрачено: <b>{{spent_words}}</b></p>
+<p class="sign">Підзвітна особа <span class="line"></span> <span>{{person}}</span></p><p class="sign">Керівник <span class="line"></span> <span>{{director}}</span></p><p class="sign">Головний бухгалтер <span class="line"></span> <span>{{accountant}}</span></p>

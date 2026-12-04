@@ -22,6 +22,8 @@ Every value with a dotted underline opens the card of its object. “Where used�
 
 Own template: put an HTML file into a `forms` folder next to the database file: `ko1.html` or `ko1@2027-01-01.html` (effective by document date). Names: `ko1`, `ko2`, `payment`, `bill`, `act`, `waybill`, `note`, `offset`, `reconciliation`, `payroll`, `income`. Take the `{{field}}` names from the built-in templates in `crates/core/forms`.
 
+Also available: expense report, tax invoice, payroll forms, HR orders, power of attorney, consignment note, M-4, M-11, stock count, fixed and intangible asset forms, certificates. Template names: `advance`, `taxinvoice`, `payslip`, `pdfo`, `timesheet`, `registry`, `registry_tax`, `benefit`, `p1`, `p4`, `person`, `proxy`, `proxy_blank`, `ttn`, `m11`, `m4`, `bill_in`, `prices`, `inventory`, `inventory_diff`, `os_inventory`, `os_diff`, `os_order`, `oz1`, `oz6`, `na1`, `na2`, `income_subsidy`, `income_social`, `income_pension`. Your own template can use any attribute by its internal name: `{{doc.Name}}`, `{{#part.Name}}…{{/part.Name}}`, `{{sum.Part.Name}}`.
+
 **Editing a form.** “Edit” lets you correct text directly on the form; what you see is printed. “Save changes” (or leaving the form) stores the edit in the database for this document; “Cancel” discards unsaved text; “Restore from data” (click twice) removes the edit. Accounting data is not changed. If the document changes afterwards, you are warned.
 
 ## Entering documents

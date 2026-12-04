@@ -411,6 +411,12 @@ fn payment_closes_oldest_debts_and_can_be_edited_and_deleted() {
         assert!(printed.html.contains(part), "{part}");
     }
     assert!(print(&c, &id, "ko2", None).is_err());
+    // будь-який реквізит доступний бланку під своєю внутрішньою назвою
+    std::fs::write(dir.path().join("ko1@2024-01-01.html"), "{{doc.Number}}").unwrap();
+    assert_eq!(
+        print(&c, &id, "ko1", Some(dir.path())).unwrap().html,
+        "КО-010"
+    );
     std::fs::write(dir.path().join("ko1@2025-01-01.html"), "свій {{number}}").unwrap();
     std::fs::write(dir.path().join("ko1@2026-01-01.html"), "пізніший").unwrap();
     let own_form = print(&c, &id, "ko1", Some(dir.path())).unwrap();

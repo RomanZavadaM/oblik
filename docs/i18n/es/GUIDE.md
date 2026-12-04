@@ -22,6 +22,8 @@ Los botones «Imprimir: …» de la ficha del documento abren el formulario rell
 
 Plantilla propia: ponga un HTML en la carpeta `forms` junto al archivo de la base: `ko1.html` o `ko1@2027-01-01.html` (según la fecha del documento). Nombres: `ko1`, `ko2`, `payment`, `bill`, `act`, `waybill`, `note`, `offset`, `reconciliation`, `payroll`, `income`. Campos `{{…}}`: véase `crates/core/forms`.
 
+También: informe de gastos, factura fiscal, formularios de nómina, órdenes de personal, poder, carta de porte, M-4, M-11, inventario, formularios de activos, certificados. Nombres de plantillas: `advance`, `taxinvoice`, `payslip`, `pdfo`, `timesheet`, `registry`, `registry_tax`, `benefit`, `p1`, `p4`, `person`, `proxy`, `proxy_blank`, `ttn`, `m11`, `m4`, `bill_in`, `prices`, `inventory`, `inventory_diff`, `os_inventory`, `os_diff`, `os_order`, `oz1`, `oz6`, `na1`, `na2`, `income_subsidy`, `income_social`, `income_pension`. Una plantilla propia puede usar cualquier atributo por su nombre interno: `{{doc.Name}}`, `{{#part.Name}}…{{/part.Name}}`, `{{sum.Part.Name}}`.
+
 **Editar un formulario.** «Editar» permite corregir el texto sobre el propio formulario; se imprime lo que se ve. «Guardar cambios» (o salir) guarda la edición en la base para ese documento; «Cancelar» descarta lo no guardado; «Restaurar desde los datos» (dos clics) la elimina. Los datos contables no cambian. Si después cambia el documento, se avisa.
 
 ## Introducir documentos

@@ -1,0 +1,10 @@
+<style>@page { size: A4 portrait; margin: 12mm; }</style>
+{{#draft}}<p class="mark">Документ не проведено</p>{{/draft}}
+{{#deleted}}<p class="mark">Документ позначено на вилучення</p>{{/deleted}}
+<h1>Зміна цін № {{number}}<br><small>від {{date}}</small></h1>
+{{#doc.ТипЦен}}<p>Тип цін: {{doc.ТипЦен}}</p>{{/doc.ТипЦен}}
+<table class="grid">
+<thead><tr><th>№</th><th>Код</th><th>Номенклатура</th><th>Од.</th><th>Ціна</th><th>Валюта</th></tr></thead>
+{{#part.Товары}}<tr><td>{{n}}</td><td>{{Номенклатура.code}}</td><td>{{Номенклатура}}</td><td>{{Номенклатура.unit}}</td><td class="num">{{Цена}}</td><td>{{Валюта}}</td></tr>{{/part.Товары}}
+</table>
+<p class="sign">Керівник <span class="line"></span> <span>{{director}}</span></p>

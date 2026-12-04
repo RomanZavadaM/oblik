@@ -22,6 +22,8 @@ Schaltflächen „Drucken: …“ in der Belegkarte öffnen das ausgefüllte For
 
 Eigene Vorlage: HTML-Datei in den Ordner `forms` neben der Datenbankdatei legen: `ko1.html` oder `ko1@2027-01-01.html` (gültig nach Belegdatum). Namen: `ko1`, `ko2`, `payment`, `bill`, `act`, `waybill`, `note`, `offset`, `reconciliation`, `payroll`, `income`. Feldnamen `{{…}}` siehe `crates/core/forms`.
 
+Außerdem: Reisekostenabrechnung, Steuerrechnung, Lohnformulare, Personalanordnungen, Vollmacht, Frachtbrief, M-4, M-11, Inventur, Anlagenformulare, Bescheinigungen. Vorlagennamen: `advance`, `taxinvoice`, `payslip`, `pdfo`, `timesheet`, `registry`, `registry_tax`, `benefit`, `p1`, `p4`, `person`, `proxy`, `proxy_blank`, `ttn`, `m11`, `m4`, `bill_in`, `prices`, `inventory`, `inventory_diff`, `os_inventory`, `os_diff`, `os_order`, `oz1`, `oz6`, `na1`, `na2`, `income_subsidy`, `income_social`, `income_pension`. Eigene Vorlagen können jedes Attribut über seinen internen Namen nutzen: `{{doc.Name}}`, `{{#part.Name}}…{{/part.Name}}`, `{{sum.Part.Name}}`.
+
 **Formular bearbeiten.** „Bearbeiten“ erlaubt, Text direkt im Formular zu korrigieren; gedruckt wird, was angezeigt wird. „Änderungen speichern“ (oder Verlassen) speichert die Änderung zum Beleg in der Datenbank; „Abbrechen“ verwirft Ungespeichertes; „Aus Daten wiederherstellen“ (zweimal klicken) entfernt die Änderung. Buchhaltungsdaten bleiben unverändert. Ändert sich der Beleg danach, erscheint eine Warnung.
 
 ## Belege erfassen

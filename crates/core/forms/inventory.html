@@ -1,0 +1,13 @@
+<style>@page { size: A4 landscape; margin: 12mm; }</style>
+{{#draft}}<p class="mark">Документ не проведено</p>{{/draft}}
+{{#deleted}}<p class="mark">Документ позначено на вилучення</p>{{/deleted}}
+<p><b>{{org_name}}</b><br>Ідентифікаційний код ЄДРПОУ {{org_code}}</p>
+<h1>Інвентаризаційний опис товарно-матеріальних цінностей № {{number}}<br><small>від {{date}}</small></h1>
+<p>Склад: {{doc.Склад}}</p>
+<table class="grid">
+<thead><tr><th>№</th><th>Код</th><th>Найменування</th><th>Од.</th><th>Ціна</th><th>Фактично: кількість</th><th>Фактично: сума</th><th>За обліком: кількість</th><th>За обліком: сума</th></tr></thead>
+{{#rows}}<tr><td>{{n}}</td><td>{{code}}</td><td>{{name}}</td><td>{{unit}}</td><td class="num">{{price}}</td><td class="num">{{fact}}</td><td class="num">{{fact_sum}}</td><td class="num">{{book}}</td><td class="num">{{book_sum}}</td></tr>{{/rows}}
+<tr><td colspan="6">Разом</td><td class="num">{{sum.Товары.Сумма}}</td><td></td><td class="num">{{sum.Товары.СуммаУчет}}</td></tr>
+</table>
+<p>Усі цінності, названі в описі, перевірені комісією в натурі в моїй присутності. Претензій не маю.</p>
+<p class="sign">Матеріально відповідальна особа <span class="line"></span> <span>{{doc.ОтветственноеЛицо}}</span></p><p class="sign">Голова комісії <span class="line"></span></p><p class="sign">Член комісії <span class="line"></span></p>

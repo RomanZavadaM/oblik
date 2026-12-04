@@ -1,0 +1,17 @@
+<style>@page { size: A4 portrait; margin: 12mm; }</style>
+{{#draft}}<p class="mark">Документ не проведено</p>{{/draft}}
+{{#deleted}}<p class="mark">Документ позначено на вилучення</p>{{/deleted}}
+<p><b>{{org_name}}</b><br>Ідентифікаційний код ЄДРПОУ {{org_code}}</p>
+<h1>Довідка про доходи для призначення субсидії № {{number}}<br><small>від {{date}}</small></h1>
+<p>Видана: <b>{{person}}</b>{{#tax_code}}, податковий номер {{tax_code}}{{/tax_code}}, про те, що за період з {{from}} по {{to}} отримано такі доходи, {{currency}}:</p>
+<table class="grid">
+<thead><tr><th>Місяць</th>{{#has_income}}<th>Нараховано</th>{{/has_income}}{{#has_tax}}<th>ПДФО</th>{{/has_tax}}{{#has_levy}}<th>Військовий збір</th>{{/has_levy}}{{#has_deducted}}<th>Утримано</th>{{/has_deducted}}{{#has_paid}}<th>Виплачено</th>{{/has_paid}}</tr></thead>
+{{#rows}}<tr><td>{{month}}</td>{{#has_income}}<td class="num">{{income}}</td>{{/has_income}}{{#has_tax}}<td class="num">{{tax}}</td>{{/has_tax}}{{#has_levy}}<td class="num">{{levy}}</td>{{/has_levy}}{{#has_deducted}}<td class="num">{{deducted}}</td>{{/has_deducted}}{{#has_paid}}<td class="num">{{paid}}</td>{{/has_paid}}</tr>{{/rows}}
+<tr><td><b>Разом</b></td>{{#has_income}}<td class="num"><b>{{total_income}}</b></td>{{/has_income}}{{#has_tax}}<td class="num"><b>{{total_tax}}</b></td>{{/has_tax}}{{#has_levy}}<td class="num"><b>{{total_levy}}</b></td>{{/has_levy}}{{#has_deducted}}<td class="num"><b>{{total_deducted}}</b></td>{{/has_deducted}}{{#has_paid}}<td class="num"><b>{{total_paid}}</b></td>{{/has_paid}}</tr>
+</table>
+<p>Загальна сума нарахованого доходу: {{total_words}}.</p>
+{{#purpose}}<p>Довідка видана для подання: {{purpose}}.</p>{{/purpose}}
+<p>Адреса: {{address}}</p>
+<p>Вид зайнятості, посада: ______________________</p>
+<p>Аліменти, інші доходи: ______________________</p>
+<p class="sign">Керівник <span class="line"></span> <span>{{director}}</span></p><p class="sign">Головний бухгалтер <span class="line"></span> <span>{{accountant}}</span></p><p>М. П.</p>

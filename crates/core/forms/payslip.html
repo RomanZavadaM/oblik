@@ -1,0 +1,18 @@
+<style>@page { size: A4 portrait; margin: 12mm; }</style>
+{{#draft}}<p class="mark">Документ не проведено</p>{{/draft}}
+{{#deleted}}<p class="mark">Документ позначено на вилучення</p>{{/deleted}}
+{{#people}}<div class="slip">
+<h2>Розрахунковий листок за {{month}}</h2>
+<p><b>{{org_name}}</b></p>
+<p>{{person}}{{#tax_code}}, податковий номер {{tax_code}}{{/tax_code}}{{#position}}, {{position}}{{/position}}</p>
+<div class="columns"><div>
+<table class="grid"><thead><tr><th>Нараховано</th><th>Дні</th><th>Години</th><th>Сума</th></tr></thead>
+{{#accruals}}<tr><td>{{title}}</td><td class="num">{{days}}</td><td class="num">{{hours}}</td><td class="num">{{sum}}</td></tr>{{/accruals}}
+<tr><td colspan="3"><b>Всього нараховано</b></td><td class="num"><b>{{accrued}}</b></td></tr></table>
+</div><div>
+<table class="grid"><thead><tr><th>Утримано</th><th>Сума</th></tr></thead>
+{{#deductions}}<tr><td>{{title}}</td><td class="num">{{sum}}</td></tr>{{/deductions}}
+<tr><td><b>Всього утримано</b></td><td class="num"><b>{{withheld}}</b></td></tr></table>
+</div></div>
+<p>До виплати за цим нарахуванням: <b>{{due}}</b> (без урахування авансів і боргу за інші періоди)</p>
+</div>{{/people}}

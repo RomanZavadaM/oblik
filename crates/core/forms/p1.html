@@ -1,0 +1,16 @@
+<style>@page { size: A4 portrait; margin: 12mm; }</style>
+{{#draft}}<p class="mark">Документ не проведено</p>{{/draft}}
+{{#deleted}}<p class="mark">Документ позначено на вилучення</p>{{/deleted}}
+<p><b>{{org_name}}</b><br>Ідентифікаційний код ЄДРПОУ {{org_code}}</p>
+<p class="note">Типова форма № П-1</p>
+<h1>Наказ (розпорядження) про прийняття на роботу № {{number}}<br><small>від {{date}}</small></h1>
+<table class="plain">
+<tr><th>Прийняти на роботу</th><td><b>{{doc.Сотрудник.full}}</b>{{#doc.Сотрудник.tax_code}}, податковий номер {{doc.Сотрудник.tax_code}}{{/doc.Сотрудник.tax_code}}</td></tr>
+<tr><th>Дата прийняття</th><td>{{doc.ДатаПриема}}</td></tr>
+<tr><th>Підрозділ</th><td>{{doc.Подразделение}}</td></tr>
+<tr><th>Посада (професія)</th><td>{{doc.Должность}}</td></tr>
+<tr><th>Вид зайнятості</th><td>{{doc.ВидЗанятости}}</td></tr>
+{{#part.Начисления}}<tr><th>Оплата праці</th><td>{{Начисление}}: {{Размер}}</td></tr>{{/part.Начисления}}
+{{#doc.Комментарий}}<tr><th>Примітка</th><td>{{doc.Комментарий}}</td></tr>{{/doc.Комментарий}}
+</table>
+<p class="sign">Керівник <span class="line"></span> <span>{{director}}</span></p><p class="sign">З наказом ознайомлений(а) <span class="line"></span> <span>{{doc.Сотрудник.full}}</span></p>

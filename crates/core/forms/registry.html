@@ -1,0 +1,12 @@
+<style>@page { size: A4 portrait; margin: 12mm; }</style>
+{{#draft}}<p class="mark">Документ не проведено</p>{{/draft}}
+{{#deleted}}<p class="mark">Документ позначено на вилучення</p>{{/deleted}}
+<p><b>{{org_name}}</b><br>Ідентифікаційний код ЄДРПОУ {{org_code}}</p>
+<h1>Відомість на виплату зарплати № {{number}}<br><small>від {{date}}, за {{month}}</small></h1>
+{{#doc.ВидВыплаты}}<p>Вид виплати: {{doc.ВидВыплаты}}</p>{{/doc.ВидВыплаты}}
+<table class="grid">
+<thead><tr><th>№</th><th>Прізвище, ім’я, по батькові</th><th>Податковий номер</th><th>Спосіб виплати</th><th>Сума</th><th>Підпис</th></tr></thead>
+{{#part.РаботникиОрганизации}}<tr><td>{{n}}</td><td>{{Физлицо.full}}</td><td>{{Физлицо.tax_code}}</td><td>{{СпособВыплаты}}</td><td class="num">{{Сумма}}</td><td></td></tr>{{/part.РаботникиОрганизации}}
+<tr><td colspan="4">Разом</td><td class="num">{{sum.РаботникиОрганизации.Сумма}}</td><td></td></tr>
+</table>
+<p class="sign">Керівник <span class="line"></span> <span>{{director}}</span></p><p class="sign">Головний бухгалтер <span class="line"></span> <span>{{accountant}}</span></p><p class="sign">Касир <span class="line"></span> <span>{{cashier}}</span></p>

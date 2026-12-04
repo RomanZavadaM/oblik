@@ -107,6 +107,8 @@ summary { cursor: pointer; padding: 3px 0; }
 #paper .columns { display: flex; gap: 24px; }
 #paper .columns > div { flex: 1; }
 #paper .columns > .wide { flex: 2; }
+#paper .right { text-align: right; }
+#paper .slip { border-bottom: 1px dashed #000; padding-bottom: 8px; margin-bottom: 8px; break-inside: avoid; }
 #paper .stub { border-left: 1px dashed #000; padding-left: 14px; }
 @media print {
   body.printing > :not(#print), #print .bar { display: none !important; }

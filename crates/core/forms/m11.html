@@ -1,0 +1,15 @@
+<style>@page { size: A4 landscape; margin: 12mm; }</style>
+{{#draft}}<p class="mark">Документ не проведено</p>{{/draft}}
+{{#deleted}}<p class="mark">Документ позначено на вилучення</p>{{/deleted}}
+<p><b>{{org_name}}</b><br>Ідентифікаційний код ЄДРПОУ {{org_code}}</p>
+<p class="note">Типова форма № М-11</p>
+<h1>Накладна-вимога на відпуск (внутрішнє переміщення) матеріалів № {{number}}<br><small>від {{date}}</small></h1>
+<table class="plain">
+<tr><th>Відправник</th><td>{{from}}</td></tr><tr><th>Одержувач</th><td>{{to}}</td></tr>
+{{#basis}}<tr><th>Підстава</th><td>{{basis}}</td></tr>{{/basis}}
+</table>
+<table class="grid">
+<thead><tr><th>№</th><th>Код</th><th>Найменування, сорт, розмір</th><th>Од.</th><th>Затребувано</th><th>Відпущено</th><th>Ціна</th><th>Сума</th></tr></thead>
+{{#rows}}<tr><td>{{n}}</td><td>{{code}}</td><td>{{name}}</td><td>{{unit}}</td><td class="num">{{quantity}}</td><td class="num">{{quantity}}</td><td class="num">{{price}}</td><td class="num">{{sum}}</td></tr>{{/rows}}
+</table>
+<div class="columns"><div><p class="sign">Дозволив <span class="line"></span> <span>{{director}}</span></p><p class="sign">Відпустив <span class="line"></span></p></div><div><p class="sign">Головний бухгалтер <span class="line"></span> <span>{{accountant}}</span></p><p class="sign">Одержав <span class="line"></span></p></div></div>

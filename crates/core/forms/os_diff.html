@@ -1,0 +1,10 @@
+<style>@page { size: A4 portrait; margin: 12mm; }</style>
+{{#draft}}<p class="mark">Документ не проведено</p>{{/draft}}
+{{#deleted}}<p class="mark">Документ позначено на вилучення</p>{{/deleted}}
+<p><b>{{org_name}}</b><br>Ідентифікаційний код ЄДРПОУ {{org_code}}</p>
+<h1>Звіряльна відомість інвентаризації основних засобів № {{number}}<br><small>від {{date}}</small></h1>
+<table class="grid">
+<thead><tr><th>№</th><th>Код</th><th>Об’єкт</th><th>Надлишок: кількість</th><th>Надлишок: вартість</th><th>Нестача: кількість</th><th>Нестача: вартість</th></tr></thead>
+{{#rows}}<tr><td>{{n}}</td><td>{{code}}</td><td>{{name}}</td><td class="num">{{more}}</td><td class="num">{{more_sum}}</td><td class="num">{{less}}</td><td class="num">{{less_sum}}</td></tr>{{/rows}}
+</table>
+<p class="sign">Головний бухгалтер <span class="line"></span> <span>{{accountant}}</span></p>{{#doc.ПредседательКомиссии}}<p class="sign">Голова комісії <span class="line"></span> <span>{{doc.ПредседательКомиссии.full}}</span></p>{{/doc.ПредседательКомиссии}}{{#doc.ПервыйЧленКомиссии}}<p class="sign">Член комісії <span class="line"></span> <span>{{doc.ПервыйЧленКомиссии.full}}</span></p>{{/doc.ПервыйЧленКомиссии}}{{#doc.ВторойЧленКомиссии}}<p class="sign">Член комісії <span class="line"></span> <span>{{doc.ВторойЧленКомиссии.full}}</span></p>{{/doc.ВторойЧленКомиссии}}{{#doc.ТретийЧленКомиссии}}<p class="sign">Член комісії <span class="line"></span> <span>{{doc.ТретийЧленКомиссии.full}}</span></p>{{/doc.ТретийЧленКомиссии}}

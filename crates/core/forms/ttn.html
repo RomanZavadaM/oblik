@@ -1,0 +1,21 @@
+<style>@page { size: A4 landscape; margin: 12mm; }</style>
+{{#draft}}<p class="mark">Документ не проведено</p>{{/draft}}
+{{#deleted}}<p class="mark">Документ позначено на вилучення</p>{{/deleted}}
+<h1>Товарно-транспортна накладна № {{number}}<br><small>від {{date}}</small></h1>
+<table class="plain">
+<tr><th>Автомобіль (марка, номер)</th><td></td></tr>
+<tr><th>Причіп / напівпричіп</th><td></td></tr>
+<tr><th>Автомобільний перевізник</th><td></td></tr>
+<tr><th>Водій (ПІБ, посвідчення)</th><td></td></tr>
+<tr><th>Замовник</th><td></td></tr>
+<tr><th>Вантажовідправник</th><td>{{from}}{{#org_address}}, {{org_address}}{{/org_address}}</td></tr>
+<tr><th>Вантажоодержувач</th><td>{{to}}</td></tr>
+<tr><th>Пункт навантаження</th><td>{{warehouse}}</td></tr>
+<tr><th>Пункт розвантаження</th><td></td></tr>
+</table>
+<table class="grid">
+<thead><tr><th>№</th><th>Найменування вантажу</th><th>Од.</th><th>Кількість</th><th>Ціна</th><th>Сума</th><th>Вид пакування</th><th>Маса брутто, т</th></tr></thead>
+{{#rows}}<tr><td>{{n}}</td><td>{{name}}</td><td>{{unit}}</td><td class="num">{{quantity}}</td><td class="num">{{price}}</td><td class="num">{{sum}}</td><td></td><td></td></tr>{{/rows}}
+</table>
+<p>Усього відпущено на суму <b>{{total_words}}</b>{{#vat}}, ПДВ {{vat}}{{/vat}}</p>
+<div class="columns"><div><p class="sign">Відповідальна особа вантажовідправника <span class="line"></span></p><p class="sign">Здав (водій) <span class="line"></span></p></div><div><p class="sign">Прийняв (водій) <span class="line"></span></p><p class="sign">Одержав <span class="line"></span></p></div></div>

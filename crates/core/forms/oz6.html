@@ -1,0 +1,17 @@
+<style>@page { size: A4 portrait; margin: 12mm; }</style>
+{{#draft}}<p class="mark">Документ не проведено</p>{{/draft}}
+{{#deleted}}<p class="mark">Документ позначено на вилучення</p>{{/deleted}}
+<p><b>{{org_name}}</b><br>Ідентифікаційний код ЄДРПОУ {{org_code}}</p>
+<p class="note">Типова форма № ОЗ-6</p>
+<h1>Інвентарна картка обліку основних засобів № {{doc.Code}}</h1>
+<table class="plain">
+<tr><th>Назва об’єкта</th><td><b>{{#doc.НаименованиеПолное}}{{doc.НаименованиеПолное}}{{/doc.НаименованиеПолное}}{{^doc.НаименованиеПолное}}{{doc.Description}}{{/doc.НаименованиеПолное}}</b></td></tr>
+<tr><th>Виробник</th><td>{{doc.Изготовитель}}</td></tr>
+<tr><th>Модель</th><td>{{doc.Модель}}</td></tr>
+<tr><th>Заводський номер</th><td>{{doc.ЗаводскойНомер}}</td></tr>
+<tr><th>Дата випуску</th><td>{{doc.ДатаВыпуска}}</td></tr>
+<tr><th>Примітка</th><td>{{doc.Комментарий}}</td></tr>
+</table>
+<table class="grid"><thead><tr><th>Дата</th><th>Документ</th><th>Операція</th><th>Вартість</th><th>Знос</th></tr></thead>
+<tr><td>&#160;</td><td></td><td></td><td></td><td></td></tr><tr><td>&#160;</td><td></td><td></td><td></td><td></td></tr><tr><td>&#160;</td><td></td><td></td><td></td><td></td></tr></table>
+<p class="sign">Картку заповнив <span class="line"></span></p>

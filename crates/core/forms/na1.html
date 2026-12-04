@@ -1,0 +1,15 @@
+<style>@page { size: A4 portrait; margin: 12mm; }</style>
+{{#draft}}<p class="mark">Документ не проведено</p>{{/draft}}
+{{#deleted}}<p class="mark">Документ позначено на вилучення</p>{{/deleted}}
+<p><b>{{org_name}}</b><br>Ідентифікаційний код ЄДРПОУ {{org_code}}</p>
+<p class="note">Типова форма № НА-1</p>
+<h1>Акт введення в господарський оборот нематеріального активу № {{number}}<br><small>від {{date}}</small></h1>
+<table class="plain">
+<tr><th>Об’єкт</th><td><b>{{doc.НематериальныйАктив.full}}</b></td></tr>
+<tr><th>Підрозділ</th><td>{{doc.ПодразделениеОрганизации}}</td></tr>
+<tr><th>Первісна вартість</th><td>{{doc.СтоимостьБУ}}</td></tr>
+<tr><th>Накопичена амортизація</th><td>{{doc.НакопленнаяАмортизацияБУ}}</td></tr>
+<tr><th>Строк корисного використання, міс.</th><td>{{doc.СрокПолезногоИспользованияБУ}}</td></tr>
+<tr><th>Метод амортизації</th><td>{{doc.СпособНачисленияАмортизацииБУ}}</td></tr>
+</table>
+{{#doc.ПредседательКомиссии}}<p class="sign">Голова комісії <span class="line"></span> <span>{{doc.ПредседательКомиссии.full}}</span></p>{{/doc.ПредседательКомиссии}}{{#doc.ПервыйЧленКомиссии}}<p class="sign">Член комісії <span class="line"></span> <span>{{doc.ПервыйЧленКомиссии.full}}</span></p>{{/doc.ПервыйЧленКомиссии}}{{#doc.ВторойЧленКомиссии}}<p class="sign">Член комісії <span class="line"></span> <span>{{doc.ВторойЧленКомиссии.full}}</span></p>{{/doc.ВторойЧленКомиссии}}{{#doc.ТретийЧленКомиссии}}<p class="sign">Член комісії <span class="line"></span> <span>{{doc.ТретийЧленКомиссии.full}}</span></p>{{/doc.ТретийЧленКомиссии}}<p class="sign">Головний бухгалтер <span class="line"></span> <span>{{accountant}}</span></p>

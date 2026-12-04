@@ -1,0 +1,10 @@
+<style>@page { size: A4 landscape; margin: 12mm; }</style>
+{{#draft}}<p class="mark">Документ не проведено</p>{{/draft}}
+{{#deleted}}<p class="mark">Документ позначено на вилучення</p>{{/deleted}}
+<p><b>{{org_name}}</b><br>Ідентифікаційний код ЄДРПОУ {{org_code}}</p>
+<h1>Відпрацьований час (за даними нарахування, П-5) № {{number}}<br><small>від {{date}}, за {{month}}</small></h1>
+<table class="grid">
+<thead><tr><th>№</th><th>Працівник</th><th>Посада</th><th>Вид нарахування</th><th>З</th><th>По</th><th>Календарні дні</th><th>Відпрацьовано днів</th><th>Відпрацьовано годин</th><th>Норма днів</th><th>Норма годин</th></tr></thead>
+{{#part.Начисления}}<tr><td>{{n}}</td><td>{{Сотрудник}}</td><td>{{Должность}}</td><td>{{Начисление}}</td><td>{{ДатаНачала}}</td><td>{{ДатаОкончания}}</td><td class="num">{{КалендарныеДни}}</td><td class="num">{{ОтработаноДней}}</td><td class="num">{{ОтработаноЧасов}}</td><td class="num">{{НормаДней}}</td><td class="num">{{НормаЧасов}}</td></tr>{{/part.Начисления}}
+</table>
+<p class="sign">Відповідальна особа <span class="line"></span></p><p class="sign">Керівник <span class="line"></span> <span>{{director}}</span></p>

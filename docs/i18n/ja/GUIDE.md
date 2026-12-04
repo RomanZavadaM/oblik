@@ -22,6 +22,8 @@
 
 独自様式：データベースファイルの隣の `forms` フォルダーに HTML を置きます：`ko1.html` または `ko1@2027-01-01.html`（伝票日付で適用）。名前：`ko1`、`ko2`、`payment`、`bill`、`act`、`waybill`、`note`、`offset`、`reconciliation`、`payroll`、`income`。項目 `{{…}}` は `crates/core/forms` を参照。
 
+ほかに経費精算書、税額インボイス、給与様式、人事辞令、委任状、貨物運送状、M-4、M-11、棚卸、資産様式、証明書があります。様式名: `advance`, `taxinvoice`, `payslip`, `pdfo`, `timesheet`, `registry`, `registry_tax`, `benefit`, `p1`, `p4`, `person`, `proxy`, `proxy_blank`, `ttn`, `m11`, `m4`, `bill_in`, `prices`, `inventory`, `inventory_diff`, `os_inventory`, `os_diff`, `os_order`, `oz1`, `oz6`, `na1`, `na2`, `income_subsidy`, `income_social`, `income_pension`。独自様式ではすべての項目を内部名で使えます: `{{doc.Name}}`、`{{#part.Name}}…{{/part.Name}}`、`{{sum.Part.Name}}`。
+
 **様式の編集。** 「編集」で様式上の文字を直接修正でき、画面のとおりに印刷されます。「変更を保存」（または様式を閉じる）でその伝票の修正をデータベースに保存し、「キャンセル」は未保存分を破棄し、「データから復元」（2回クリック）は修正を削除します。会計データは変わりません。その後伝票が変わると警告します。
 
 ## 伝票の入力

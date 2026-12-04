@@ -1,0 +1,17 @@
+<style>@page { size: A4 landscape; margin: 12mm; }</style>
+{{#draft}}<p class="mark">Документ не проведено</p>{{/draft}}
+{{#deleted}}<p class="mark">Документ позначено на вилучення</p>{{/deleted}}
+<p><b>{{org_name}}</b><br>Ідентифікаційний код ЄДРПОУ {{org_code}}</p>
+<p class="note">Типова форма № М-4</p>
+<h1>Прибутковий ордер № {{number}}<br><small>від {{date}}</small></h1>
+<table class="plain">
+<tr><th>Склад</th><td>{{warehouse}}</td></tr>
+{{#doc.Контрагент}}<tr><th>Постачальник</th><td>{{doc.Контрагент}}</td></tr>{{/doc.Контрагент}}
+{{#incoming_number}}<tr><th>Супровідний документ</th><td>№ {{incoming_number}}</td></tr>{{/incoming_number}}
+</table>
+<table class="grid">
+<thead><tr><th>№</th><th>Код</th><th>Найменування</th><th>Од.</th><th>За документом</th><th>Прийнято</th><th>Ціна</th><th>Сума</th></tr></thead>
+{{#rows}}<tr><td>{{n}}</td><td>{{code}}</td><td>{{name}}</td><td>{{unit}}</td><td class="num">{{quantity}}</td><td class="num">{{quantity}}</td><td class="num">{{price}}</td><td class="num">{{sum}}</td></tr>{{/rows}}
+</table>
+<p class="totals">Разом: <b>{{total}}</b>{{#vat}}, ПДВ: {{vat}}{{/vat}}</p>
+<p class="sign">Прийняв (комірник) <span class="line"></span></p><p class="sign">Здав <span class="line"></span></p>

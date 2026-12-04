@@ -1,0 +1,11 @@
+<style>@page { size: A4 portrait; margin: 12mm; }</style>
+{{#draft}}<p class="mark">Документ не проведено</p>{{/draft}}
+{{#deleted}}<p class="mark">Документ позначено на вилучення</p>{{/deleted}}
+<p><b>{{org_name}}</b><br>Ідентифікаційний код ЄДРПОУ {{org_code}}</p>
+<p class="note">Типова форма № НА-2</p>
+<h1>Інвентарна картка обліку нематеріального активу № {{doc.Code}}</h1>
+<table class="plain">
+<tr><th>Назва</th><td><b>{{#doc.НаименованиеПолное}}{{doc.НаименованиеПолное}}{{/doc.НаименованиеПолное}}{{^doc.НаименованиеПолное}}{{doc.Description}}{{/doc.НаименованиеПолное}}</b></td></tr>
+<tr><th>Примітка</th><td>{{doc.Комментарий}}</td></tr>
+</table>
+<p class="sign">Картку заповнив <span class="line"></span></p>

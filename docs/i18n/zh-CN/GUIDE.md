@@ -22,6 +22,8 @@
 
 自定义模板：在数据库文件旁的 `forms` 文件夹中放置 HTML 文件：`ko1.html` 或 `ko1@2027-01-01.html`（按单据日期生效）。名称：`ko1`、`ko2`、`payment`、`bill`、`act`、`waybill`、`note`、`offset`、`reconciliation`、`payroll`、`income`。字段 `{{…}}` 参见 `crates/core/forms`。
 
+另有：费用报销单、税务发票、工资表单、人事命令、授权书、货物运单、M-4、M-11、盘点、资产表单、证明。模板名称：`advance`, `taxinvoice`, `payslip`, `pdfo`, `timesheet`, `registry`, `registry_tax`, `benefit`, `p1`, `p4`, `person`, `proxy`, `proxy_blank`, `ttn`, `m11`, `m4`, `bill_in`, `prices`, `inventory`, `inventory_diff`, `os_inventory`, `os_diff`, `os_order`, `oz1`, `oz6`, `na1`, `na2`, `income_subsidy`, `income_social`, `income_pension`。自定义模板可按内部名称使用任意字段：`{{doc.Name}}`、`{{#part.Name}}…{{/part.Name}}`、`{{sum.Part.Name}}`。
+
 **编辑表单。** 点击“编辑”可直接在表单上修改文字，打印内容与屏幕一致。“保存更改”（或离开表单）将修改按单据保存在数据库中；“取消”放弃未保存内容；“按数据恢复”（点击两次）删除修改。账务数据不受影响。若之后单据发生变化，会给出提示。
 
 ## 录入单据

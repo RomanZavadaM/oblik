@@ -1,0 +1,11 @@
+<style>@page { size: A4 landscape; margin: 12mm; }</style>
+{{#draft}}<p class="mark">Документ не проведено</p>{{/draft}}
+{{#deleted}}<p class="mark">Документ позначено на вилучення</p>{{/deleted}}
+<p><b>{{org_name}}</b><br>Ідентифікаційний код ЄДРПОУ {{org_code}}</p>
+<h1>Звіряльна відомість результатів інвентаризації № {{number}}<br><small>від {{date}}</small></h1>
+<p>Склад: {{doc.Склад}}</p>
+<table class="grid">
+<thead><tr><th>№</th><th>Код</th><th>Найменування</th><th>Од.</th><th>Ціна</th><th>Надлишок: кількість</th><th>Надлишок: сума</th><th>Нестача: кількість</th><th>Нестача: сума</th></tr></thead>
+{{#rows}}<tr><td>{{n}}</td><td>{{code}}</td><td>{{name}}</td><td>{{unit}}</td><td class="num">{{price}}</td><td class="num">{{more}}</td><td class="num">{{more_sum}}</td><td class="num">{{less}}</td><td class="num">{{less_sum}}</td></tr>{{/rows}}
+</table>
+<p class="sign">Головний бухгалтер <span class="line"></span> <span>{{accountant}}</span></p><p class="sign">Матеріально відповідальна особа <span class="line"></span> <span>{{doc.ОтветственноеЛицо}}</span></p>

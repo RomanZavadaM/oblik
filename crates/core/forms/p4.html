@@ -1,0 +1,14 @@
+<style>@page { size: A4 portrait; margin: 12mm; }</style>
+{{#draft}}<p class="mark">Документ не проведено</p>{{/draft}}
+{{#deleted}}<p class="mark">Документ позначено на вилучення</p>{{/deleted}}
+<p><b>{{org_name}}</b><br>Ідентифікаційний код ЄДРПОУ {{org_code}}</p>
+<p class="note">Типова форма № П-4</p>
+<h1>Наказ (розпорядження) про припинення трудового договору № {{number}}<br><small>від {{date}}</small></h1>
+<table class="plain">
+<tr><th>Звільнити</th><td><b>{{doc.Сотрудник.full}}</b>{{#doc.Сотрудник.tax_code}}, податковий номер {{doc.Сотрудник.tax_code}}{{/doc.Сотрудник.tax_code}}</td></tr>
+<tr><th>Дата звільнення</th><td>{{doc.ДатаУвольнения}}</td></tr>
+<tr><th>Підстава (КЗпП України)</th><td>{{doc.СтатьяКЗОТ}}</td></tr>
+<tr><th>Посада, підрозділ</th><td></td></tr>
+{{#doc.Комментарий}}<tr><th>Примітка</th><td>{{doc.Комментарий}}</td></tr>{{/doc.Комментарий}}
+</table>
+<p class="sign">Керівник <span class="line"></span> <span>{{director}}</span></p><p class="sign">З наказом ознайомлений(а) <span class="line"></span> <span>{{doc.Сотрудник.full}}</span></p>

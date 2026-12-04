@@ -1,0 +1,11 @@
+<style>@page { size: A4 portrait; margin: 12mm; }</style>
+{{#draft}}<p class="mark">Документ не проведено</p>{{/draft}}
+{{#deleted}}<p class="mark">Документ позначено на вилучення</p>{{/deleted}}
+<p><b>{{org_name}}</b><br>Ідентифікаційний код ЄДРПОУ {{org_code}}</p>
+<h1>Відомість ПДФО та військового збору № {{number}}<br><small>від {{date}}, за {{month}}</small></h1>
+<table class="grid">
+<thead><tr><th>№</th><th>Особа</th><th>Податковий номер</th><th>Вид ставки</th><th>Нараховано дохід</th><th>Пільга</th><th>Податок</th></tr></thead>
+{{#part.НДФЛ}}<tr><td>{{n}}</td><td>{{ФизическоеЛицо.full}}</td><td>{{ФизическоеЛицо.tax_code}}</td><td>{{ВидСтавки}}</td><td class="num">{{Доход}}</td><td class="num">{{СуммаЛьготы}}</td><td class="num">{{Налог}}</td></tr>{{/part.НДФЛ}}
+<tr><td colspan="4">Разом</td><td class="num">{{sum.НДФЛ.Доход}}</td><td class="num">{{sum.НДФЛ.СуммаЛьготы}}</td><td class="num">{{sum.НДФЛ.Налог}}</td></tr>
+</table>
+<p class="sign">Керівник <span class="line"></span> <span>{{director}}</span></p><p class="sign">Головний бухгалтер <span class="line"></span> <span>{{accountant}}</span></p>

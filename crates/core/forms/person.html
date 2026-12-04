@@ -1,0 +1,13 @@
+<style>@page { size: A4 portrait; margin: 12mm; }</style>
+{{#draft}}<p class="mark">Документ не проведено</p>{{/draft}}
+{{#deleted}}<p class="mark">Документ позначено на вилучення</p>{{/deleted}}
+<h1>Дані фізичної особи</h1>
+<table class="plain">
+<tr><th>Прізвище, ім’я, по батькові</th><td><b>{{#doc.ФИО}}{{doc.ФИО}}{{/doc.ФИО}}{{^doc.ФИО}}{{doc.Description}}{{/doc.ФИО}}</b></td></tr>
+<tr><th>Код у довіднику</th><td>{{doc.Code}}</td></tr>
+<tr><th>Податковий номер</th><td>{{doc.КодПоДРФО}}</td></tr>
+<tr><th>Дата народження</th><td>{{doc.ДатаРождения}}</td></tr>
+<tr><th>Місце народження</th><td>{{doc.МестоРождения}}</td></tr>
+<tr><th>Стать</th><td>{{doc.Пол}}</td></tr>
+{{#part.КонтактнаяИнформация}}<tr><th>{{Вид}}</th><td>{{Представление}}</td></tr>{{/part.КонтактнаяИнформация}}
+</table>

@@ -22,6 +22,8 @@
 
 사용자 양식: 데이터베이스 파일 옆 `forms` 폴더에 HTML 파일을 둡니다: `ko1.html` 또는 `ko1@2027-01-01.html`(문서 날짜 기준). 이름: `ko1`, `ko2`, `payment`, `bill`, `act`, `waybill`, `note`, `offset`, `reconciliation`, `payroll`, `income`. 필드 `{{…}}`는 `crates/core/forms`를 참고하세요.
 
+그 밖에 경비 정산서, 세금계산서, 급여 양식, 인사 명령서, 위임장, 화물 운송장, M-4, M-11, 재고 실사, 자산 양식, 증명서가 있습니다. 양식 이름: `advance`, `taxinvoice`, `payslip`, `pdfo`, `timesheet`, `registry`, `registry_tax`, `benefit`, `p1`, `p4`, `person`, `proxy`, `proxy_blank`, `ttn`, `m11`, `m4`, `bill_in`, `prices`, `inventory`, `inventory_diff`, `os_inventory`, `os_diff`, `os_order`, `oz1`, `oz6`, `na1`, `na2`, `income_subsidy`, `income_social`, `income_pension`. 사용자 양식에서는 모든 항목을 내부 이름으로 쓸 수 있습니다: `{{doc.Name}}`, `{{#part.Name}}…{{/part.Name}}`, `{{sum.Part.Name}}`.
+
 **양식 편집.** ‘편집’을 누르면 양식에서 바로 글자를 고칠 수 있으며 화면에 보이는 대로 인쇄됩니다. ‘변경 사항 저장’(또는 양식 닫기)은 해당 문서의 수정 내용을 데이터베이스에 저장하고, ‘취소’는 저장하지 않은 내용을 버리며, ‘데이터에서 복원’(두 번 클릭)은 수정 내용을 삭제합니다. 회계 데이터는 바뀌지 않습니다. 이후 문서가 바뀌면 경고가 표시됩니다.
 
 ## 문서 입력

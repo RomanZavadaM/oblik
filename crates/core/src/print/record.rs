@@ -5,19 +5,22 @@ use oblik_storage::Result;
 use std::collections::HashMap;
 
 #[derive(Default)]
-pub struct Record(HashMap<String, (Value, u32)>);
+pub struct Record(HashMap<String, (Value, u32, String)>);
+
+/// Реквізит як він лежить у таблиці: значення, знаків після коми, вид.
+pub type Field<'a> = (&'a str, &'a Value, u32, &'a str);
 
 impl Record {
     pub fn text(&self, name: &str) -> String {
         match self.0.get(name) {
-            Some((Value::Text(t), _)) => t.trim().to_string(),
+            Some((Value::Text(t), ..)) => t.trim().to_string(),
             _ => String::new(),
         }
     }
 
     pub fn reference(&self, name: &str) -> Option<Vec<u8>> {
         match self.0.get(name) {
-            Some((Value::Blob(b), _)) if b.iter().any(|x| *x != 0) => Some(b.clone()),
+            Some((Value::Blob(b), ..)) if b.iter().any(|x| *x != 0) => Some(b.clone()),
             _ => None,
         }
     }
@@ -25,8 +28,8 @@ impl Record {
     /// Число з `scale` знаками після коми.
     pub fn number(&self, name: &str, scale: u32) -> i64 {
         match self.0.get(name) {
-            Some((Value::Integer(n), own)) if *own <= scale => n * 10i64.pow(scale - own),
-            Some((Value::Integer(n), own)) => n / 10i64.pow(own - scale),
+            Some((Value::Integer(n), own, _)) if *own <= scale => n * 10i64.pow(scale - own),
+            Some((Value::Integer(n), own, _)) => n / 10i64.pow(own - scale),
             _ => 0,
         }
     }
@@ -37,7 +40,14 @@ impl Record {
     }
 
     pub fn flag(&self, name: &str) -> bool {
-        matches!(self.0.get(name), Some((Value::Integer(n), _)) if *n != 0)
+        matches!(self.0.get(name), Some((Value::Integer(n), ..)) if *n != 0)
+    }
+
+    /// Усі реквізити рядка.
+    pub fn fields(&self) -> impl Iterator<Item = Field<'_>> {
+        self.0
+            .iter()
+            .map(|(name, (value, scale, kind))| (name.as_str(), value, *scale, kind.as_str()))
     }
 
     /// Подання посилання; порожнє, якщо такого об'єкта не перенесено.
@@ -58,17 +68,19 @@ pub fn title(c: &Connection, id: &[u8]) -> Result<String> {
 
 /// Рядки таблиці `table`, де реквізит `name` дорівнює `value`.
 fn read(c: &Connection, table: i64, name: &str, value: &[u8]) -> Result<Vec<Record>> {
-    let columns: Vec<(i64, String, u32)> = c
-        .prepare_cached("SELECT pos, name, scale FROM src_column WHERE table_id = ?1")?
-        .query_map([table], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+    let columns: Vec<(i64, String, u32, String)> = c
+        .prepare_cached("SELECT pos, name, scale, kind FROM src_column WHERE table_id = ?1")?
+        .query_map([table], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
+        })?
         .collect::<std::result::Result<_, _>>()?;
-    let Some((key, ..)) = columns.iter().find(|(_, n, _)| n == name) else {
+    let Some((key, ..)) = columns.iter().find(|(_, n, ..)| n == name) else {
         return Ok(Vec::new());
     };
     let list: Vec<String> = columns.iter().map(|(p, ..)| format!("c{p}")).collect();
     let order = columns
         .iter()
-        .find(|(_, n, _)| n == "LineNo")
+        .find(|(_, n, ..)| n == "LineNo")
         .map(|(p, ..)| format!("c{p}"))
         .unwrap_or_else(|| "rowid".into());
     c.execute_batch(&format!(
@@ -82,8 +94,8 @@ fn read(c: &Connection, table: i64, name: &str, value: &[u8]) -> Result<Vec<Reco
     let mut out = Vec::new();
     while let Some(r) = found.next()? {
         let mut row = HashMap::new();
-        for (i, (_, n, scale)) in columns.iter().enumerate() {
-            row.insert(n.clone(), (r.get(i)?, *scale));
+        for (i, (_, n, scale, kind)) in columns.iter().enumerate() {
+            row.insert(n.clone(), (r.get(i)?, *scale, kind.clone()));
         }
         out.push(Record(row));
     }
