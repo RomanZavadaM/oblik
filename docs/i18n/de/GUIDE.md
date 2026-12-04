@@ -39,6 +39,8 @@ Das Logo für Druckformulare wird in der „Bilanzierungsrichtlinie“ bei den U
 
 Anordnungen, Zeiterfassung und andere Daten, die 1C nicht hat, liegen in der Datenbank des Programms. Ein erneuter Import aus 1C legt eine neue Datenbank an. Zum Übertragen die neue Datenbank in der Liste wählen, „Meine Daten übertragen…“ drücken und die alte Datei angeben — direkt nach dem Import, bevor etwas erfasst wird. Das Programm listet auf, was nicht übertragen wurde (Mitarbeiter fehlt, ähnlicher Beleg schon in 1C usw.); bitte manuell prüfen. Die Daten der alten Datenbank bleiben unverändert, eine Kopie der neuen von vor der Übertragung bleibt daneben. Änderungen an 1C-Registern über die Bilanzierungsrichtlinie aus früheren Versionen wurden nicht protokolliert — erneut erfassen.
 
+„Aus Tabelle laden…“ übernimmt außerhalb des Programms erlassene Anordnungen aus einer CSV-Datei (UTF-8, Trennzeichen „;“). Erste Zeile: `вид;номер;дата;працівник;з;по;підстава`; Art: `unpaid`, `annual`, `military` oder `dismiss`; voller Name wie in der Datenbank. Vorhandene Anordnungen werden nicht wiederholt, unbrauchbare Zeilen aufgelistet.
+
 ## Zeiterfassung
 Der Reiter „Zeiterfassung“ zeigt den Monat nach Mitarbeitern und Tagen. Eintrag wählen (Codes des Formulars P-5), ggf. Stunden, Nacht-, Abend- oder Überstunden, und Tage anklicken. „Aus Plan füllen“ überträgt den Plan in leere Arbeitstage; diese Einträge sind kursiv, vorhandene bleiben.
 

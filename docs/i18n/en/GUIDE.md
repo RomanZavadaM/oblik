@@ -39,6 +39,8 @@ The logo for printed forms is set in “Accounting policy”, company details se
 
 Orders, the timesheet and other data that 1C does not have are kept in the program base. Importing from 1C again creates a new base. To move your data there, select the new base in the list, press “Move my data…” and choose the old file. Do it right after the import, before entering anything. The program lists what was not moved (no such employee, a similar document already in 1C, and so on) — check it manually. Data in the old base is not changed, and a copy of the new base before the transfer is kept next to it. Changes to 1C registers made in the accounting policy by earlier versions were not tracked — enter them again.
 
+“Load from a table…” enters orders issued outside the program from a CSV file (UTF-8, “;” separator). First line: `вид;номер;дата;працівник;з;по;підстава`; type is `unpaid`, `annual`, `military` or `dismiss`; the full name as in the base. Orders already saved are not repeated; lines that cannot be used are listed.
+
 ## Timesheet
 The “Timesheet” tab shows the month by employee and day. Pick a mark (codes of form P-5), optionally hours, night, evening or overtime, and click days. “Fill from schedule” copies the schedule into empty working days; such marks are shown in italics and earlier entries are kept.
 

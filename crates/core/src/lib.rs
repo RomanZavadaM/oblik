@@ -13,6 +13,7 @@ mod logo;
 mod meta;
 mod moves;
 mod orders;
+mod orders_load;
 mod policy;
 mod print;
 mod salary;
@@ -40,6 +41,7 @@ pub use orders::{
     order, order_choices, order_delete, order_number, order_people, order_renew, order_save,
     orders, Order, OrderChoices, OrderItem, OrderList, OrderRow, Person,
 };
+pub use orders_load::{orders_load, Loaded};
 pub use policy::{
     policy, policy_applied, policy_delete, policy_save, policy_sections, Applied, Policy,
     PolicyChange, PolicyField, PolicyRow, PolicySection,

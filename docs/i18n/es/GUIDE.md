@@ -39,6 +39,8 @@ El logotipo de los impresos se define en «Política contable», datos de la emp
 
 Las órdenes, el control horario y otros datos que 1C no tiene se guardan en la base del programa. Volver a importar de 1C crea una base nueva. Para pasar sus datos, seleccione la base nueva en la lista, pulse «Pasar mis datos…» e indique el archivo antiguo; hágalo justo después de importar, antes de introducir nada. El programa enumera lo que no se pasó (no existe el empleado, ya hay un documento parecido en 1C, etc.): revíselo a mano. Los datos de la base antigua no cambian y junto a la nueva queda una copia anterior al traspaso. Los cambios en registros de 1C hechos desde la política contable con versiones anteriores no se registraron: introdúzcalos de nuevo.
 
+«Cargar desde tabla…» registra órdenes emitidas fuera del programa desde un CSV (UTF-8, separador «;»). Primera línea: `вид;номер;дата;працівник;з;по;підстава`; tipo: `unpaid`, `annual`, `military` o `dismiss`; nombre completo como en la base. Las órdenes ya guardadas no se repiten y las líneas no aprovechadas se enumeran.
+
 ## Control horario
 La pestaña «Control horario» muestra el mes por empleados y días. Elija una marca (códigos del formulario P-5), si procede horas, nocturnas, vespertinas o extras, y haga clic en los días. «Rellenar según horario» copia el horario en los días laborables vacíos; esas marcas aparecen en cursiva y las anteriores se conservan.
 

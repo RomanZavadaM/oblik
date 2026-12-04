@@ -1641,3 +1641,63 @@ fn transfer_order_changes_salary_from_its_date() {
     order_delete(&c, id).unwrap();
     assert_eq!(filled(&c, "2026-03-31").accruals.len(), 1);
 }
+
+#[test]
+fn accrual_on_an_old_record_of_the_person_is_not_repeated() {
+    let (_dir, c) = base();
+    with_salary(&c);
+    let fill = || {
+        let mut input = blank(&c, "НачислениеЗарплаты", "").unwrap();
+        input.date = "2026-03-31".into();
+        salary_count(&c, &input, true).unwrap()
+    };
+    assert_eq!(fill().accruals.len(), 1);
+    // колишній запис тієї самої особи (b2), на який помилково нараховано березень
+    let id = |name: &str| -> i64 {
+        c.query_row("SELECT id FROM src_table WHERE name = ?1", [name], |r| {
+            r.get(0)
+        })
+        .unwrap()
+    };
+    let (staff, current, accrued) = (
+        id("Сотрудники"),
+        id("ТекущиеКадровыеДанныеСотрудников"),
+        id("НачисленияУдержанияПоСотрудникам"),
+    );
+    c.execute_batch(&format!(
+        "INSERT INTO t{staff} (c0, c1) VALUES (x'a9', x'b2');
+         INSERT INTO t{current} (c1, c4, c5) VALUES (x'a9', '2019-01-01 00:00:00', '2020-01-01 00:00:00');
+         INSERT INTO t{accrued} (c0, c1, c3, c5, c7, c8, c9) VALUES ('2026-03-05 00:00:00', x'7e', 1, x'a9', x'c1', '2026-03-01 00:00:00', 100);"
+    ))
+    .unwrap();
+    let again = fill();
+    assert!(again.accruals.is_empty(), "{:?}", again.accruals.len());
+    assert!(again
+        .warnings
+        .iter()
+        .any(|w| w.contains("закритий кадровий запис")));
+}
+
+#[test]
+fn orders_load_from_a_table_once() {
+    let (_dir, c) = base();
+    with_salary(&c);
+    let name: String = c
+        .query_row("SELECT text FROM ref WHERE id = x'b1'", [], |r| r.get(0))
+        .unwrap();
+    let table = format!(
+        "\u{feff}вид;номер;дата;працівник;з;по;підстава\n\
+         unpaid;7;27.02.2026;{name};01.03.2026;31.03.2026;заява\n\
+         unpaid;8;27.02.2026;Немає Такої Особи;01.03.2026;;\n\
+         unpaid;9;27.02.2026;{name};раніше;;\n\
+         dismiss;10;01.06.2019;{name};01.06.2019;;"
+    );
+    let first = orders_load(&c, &table).unwrap();
+    assert_eq!((first.orders, first.known), (1, 0), "{:?}", first.skipped);
+    assert_eq!(first.skipped.len(), 3);
+    assert_eq!(timesheet(&c, "2026-03").unwrap().rows[0].worked_days, 0);
+    assert_eq!(timesheet(&c, "2026-03").unwrap().rows[0].days[1].code, "НА");
+    let again = orders_load(&c, &table).unwrap();
+    assert_eq!((again.orders, again.known), (0, 1));
+    assert!(orders_load(&c, "інше\n").is_err());
+}

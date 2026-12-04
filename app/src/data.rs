@@ -283,6 +283,31 @@ pub async fn form_data(s: State<'_, Bases>, name: String, form: String) -> R<For
     query(s, name, move |c| oblik_core::form_data(c, &form)).await
 }
 
+/// Завантажує накази з вибраної таблиці; `None` — вибір скасовано.
+#[tauri::command]
+pub async fn orders_load(
+    app: AppHandle,
+    s: State<'_, Bases>,
+    name: String,
+    title: String,
+    filter: String,
+) -> R<Option<oblik_core::Loaded>> {
+    let Some(file) = app
+        .dialog()
+        .file()
+        .set_title(title)
+        .add_filter(filter, &["csv", "txt"])
+        .blocking_pick_file()
+    else {
+        return Ok(None);
+    };
+    let path: std::path::PathBuf = file.into_path().map_err(|e| e.to_string())?;
+    let table = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+    query(s, name, move |c| oblik_core::orders_load(c, &table))
+        .await
+        .map(Some)
+}
+
 #[tauri::command]
 pub async fn values(
     s: State<'_, Bases>,

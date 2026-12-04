@@ -1,10 +1,11 @@
 // «Кадрові накази»: вікно лише збирає наказ; перевіряє, рахує вплив і складає текст ядро.
 const ORDER_KINDS = [["hire", "Прийняття на роботу"], ["transfer", "Переведення"], ["unpaid", "Відпустка без збереження зарплати"], ["annual", "Щорічна відпустка"], ["military", "Військова служба"], ["dismiss", "Звільнення"]];
-const orderView = { year: "", data: null, edit: null, people: [], month: "", choices: { positions: [], departments: [] } };
+const orderView = { year: "", data: null, edit: null, people: [], month: "", report: [], choices: { positions: [], departments: [] } };
 const orderKind = kind => T(ORDER_KINDS.find(k => k[0] === kind)?.[1] ?? kind);
 
 async function openOrders() {
   tab("orders");
+  orderView.report = [];
   mark();
   if (!orderView.month) {
     const period = await load("data_period", {});
@@ -40,6 +41,17 @@ async function newOrder(kind) {
 const blankItem = (since, till) => ({ employee: "", name: "", since, till, person: "", new_person: false, tax_code: "", birth: "", position: "", department: "", salary: "", linked: false });
 
 const isoToday = () => new Date().toLocaleDateString("sv-SE");
+
+// накази, видані поза програмою: що не завантажилось, показується списком
+async function loadOrders() {
+  const done = await load("orders_load", { title: T("Таблиця наказів"), filter: T("Таблиця CSV") });
+  if (!done) return;
+  orderView.report = [T("Завантажено наказів: {}, уже були: {}.", done.orders, done.known),
+    ...done.skipped.map(s => `${s.what} — ${TR(s.why)}`)];
+  orderView.edit = null;
+  orderView.year = "";
+  await showOrders();
+}
 
 async function renewOrders() {
   const order = await load("order_renew", { month: orderView.month });
@@ -189,7 +201,7 @@ function renderOrders() {
   kind.replaceChildren(...ORDER_KINDS.map(k => new Option(T(k[1]), k[0])));
   if (picked) kind.value = picked;
 
-  const content = [];
+  const content = orderView.report.map(line => el("p", line, "hint"));
   if (orderView.edit) content.push(orderForm());
   if (!data.rows.length) {
     content.push(el("p", T("Наказів ще немає."), "hint"));
@@ -210,4 +222,5 @@ function renderOrders() {
 $("order-year").onchange = () => { orderView.year = $("order-year").value; orderView.edit = null; showOrders(); };
 $("order-month").onchange = () => { orderView.month = $("order-month").value || orderView.month; };
 $("order-renew").onclick = renewOrders;
+$("order-load").onclick = loadOrders;
 $("order-new").onclick = () => newOrder($("order-kind").value);

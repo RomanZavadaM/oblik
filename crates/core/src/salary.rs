@@ -641,6 +641,33 @@ pub(crate) fn fill(
             );
             continue;
         }
+        // та сама людина: у даних 1С місяць інколи нараховано на її давно закритий запис
+        let person = data.person(c, &employee)?;
+        let mut elsewhere = false;
+        if !empty(&person) {
+            for record in data.people.rows(c, "ФизическоеЛицо", &person)? {
+                let id = get(&record, "ID");
+                let other = current.one(c, "Сотрудник", &id)?;
+                let left = text(&other, "ДатаУвольнения").get(..10).unwrap_or("");
+                // ще чинний у цьому місяці запис (сумісництво, переоформлення) — окремий
+                if id == employee || left < "1900" || left >= m.first.as_str() {
+                    continue;
+                }
+                elsewhere |= !before
+                    .rows(c, &accrued, "Сотрудник", &id, |r| {
+                        text(r, "ПериодДействия") == month_start
+                            && get(r, "НачислениеУдержание") == kind
+                    })?
+                    .is_empty();
+            }
+        }
+        if elsewhere {
+            warn(
+                &mut out,
+                format!("{name}: за цей місяць нараховано на інший, закритий кадровий запис цієї особи; перевірте, рядок не заповнено."),
+            );
+            continue;
+        }
         // давно не нараховували — можлива тривала відсутність, якої база не знає
         let latest = before
             .rows(c, &accrued, "Сотрудник", &employee, |r| {
