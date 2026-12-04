@@ -1,0 +1,18 @@
+<style>@page { size: A4 portrait; margin: 12mm; }</style>
+{{#draft}}<p class="mark">Документ не проведено</p>{{/draft}}
+{{#deleted}}<p class="mark">Документ позначено на вилучення</p>{{/deleted}}
+<h1>Акт взаємозаліку № {{number}}<br><small>від {{date}}</small></h1>
+<p><b>{{org_name}}</b>, код ЄДРПОУ {{org_code}}, і <b>{{debtor_name}}</b>{{#debtor_code}}, код ЄДРПОУ {{debtor_code}}{{/debtor_code}}, склали цей акт про залік зустрічних вимог.</p>
+<h2>Заборгованість {{debtor_name}} перед {{org_name}}</h2>
+<table class="grid">
+<thead><tr><th>Договір</th><th>Документ розрахунків</th><th>Сума</th></tr></thead>
+{{#receivable}}<tr><td>{{contract}}</td><td>{{deal}}</td><td class="num">{{sum}}</td></tr>{{/receivable}}
+<tr><td colspan="2"><b>Разом</b></td><td class="num"><b>{{receivable_total}}</b></td></tr></table>
+<h2>Заборгованість {{org_name}} перед {{creditor_name}}</h2>
+<table class="grid">
+<thead><tr><th>Договір</th><th>Документ розрахунків</th><th>Сума</th></tr></thead>
+{{#payable}}<tr><td>{{contract}}</td><td>{{deal}}</td><td class="num">{{sum}}</td></tr>{{/payable}}
+<tr><td colspan="2"><b>Разом</b></td><td class="num"><b>{{payable_total}}</b></td></tr></table>
+<p>Зараховано: <b>{{total}} {{currency}}</b> ({{total_words}}).</p>
+<div class="columns"><div><p><b>{{org_name}}</b></p><p class="sign">Керівник <span class="line"></span> <span>{{director}}</span></p><p class="sign">Головний бухгалтер <span class="line"></span> <span>{{accountant}}</span></p><p>М. П.</p></div>
+<div><p><b>{{debtor_name}}</b></p><p class="sign">Керівник <span class="line"></span></p><p class="sign">Головний бухгалтер <span class="line"></span></p><p>М. П.</p></div></div>

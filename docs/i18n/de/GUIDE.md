@@ -17,6 +17,11 @@ Ein Klick auf die Spaltenüberschrift sortiert, das Feld darunter filtert (Enter
 ## Verknüpfungen
 Jeder gepunktet unterstrichene Wert öffnet die Karte seines Objekts. „Verwendung“ unten zeigt alle Stammdaten, Belege, Register und Buchungen mit diesem Objekt; von dort geht es weiter. „Zurück“ läuft die Kette rückwärts.
 
+## Druckformulare
+Schaltflächen „Drucken: …“ in der Belegkarte öffnen das ausgefüllte Formular; „Drucken“ ruft den Systemdialog auf, dort lässt sich ein PDF speichern. Vorhanden: Kassenbelege KO-1/KO-2, Zahlungsauftrag, Rechnung, Leistungsnachweis, Lieferschein, Buchungsbeleg, Verrechnung, Saldenabstimmung, Lohnliste, Einkommensbescheinigung. Formulare sind ukrainisch und noch nicht mit den geltenden amtlichen Mustern abgeglichen.
+
+Eigene Vorlage: HTML-Datei in den Ordner `forms` neben der Datenbankdatei legen: `ko1.html` oder `ko1@2027-01-01.html` (gültig nach Belegdatum). Namen: `ko1`, `ko2`, `payment`, `bill`, `act`, `waybill`, `note`, `offset`, `reconciliation`, `payroll`, `income`. Feldnamen `{{…}}` siehe `crates/core/forms`.
+
 ## Belege erfassen
 Im Journal „+ Neu“ drücken. „Buchungen anzeigen“ speichert nichts; „Speichern und buchen“ speichert. Ändern und löschen lassen sich nur in diesem Programm erfasste Belege; kopieren kann man auch importierte Belege dieser Arten.
 

@@ -1,0 +1,176 @@
+//! Друковані форми: які є в документа, які дані вони отримують і за яким бланком друкуються.
+mod data;
+mod record;
+mod template;
+mod words;
+
+use crate::{links, unhex};
+use oblik_storage::rusqlite::Connection;
+use oblik_storage::{Error, Result};
+use serde::Serialize;
+use std::path::Path;
+
+struct Layout {
+    id: &'static str,
+    title: &'static str,
+    documents: &'static [&'static str],
+    template: &'static str,
+}
+
+macro_rules! layout {
+    ($id:literal, $title:literal, $($document:literal)|+) => {
+        Layout {
+            id: $id,
+            title: $title,
+            documents: &[$($document),+],
+            template: include_str!(concat!("../../forms/", $id, ".html")),
+        }
+    };
+}
+
+const LAYOUTS: &[Layout] = &[
+    layout!(
+        "ko1",
+        "Прибутковий касовий ордер (КО-1)",
+        "ПриходныйКассовыйОрдер"
+    ),
+    layout!(
+        "ko2",
+        "Видатковий касовий ордер (КО-2)",
+        "РасходныйКассовыйОрдер"
+    ),
+    layout!("payment", "Платіжна інструкція", "ПлатежноеПоручение"),
+    layout!("bill", "Рахунок на оплату", "СчетНаОплатуПокупателю"),
+    layout!("act", "Акт наданих послуг", "РеализацияТоваровУслуг"),
+    layout!(
+        "waybill",
+        "Накладна",
+        "РеализацияТоваровУслуг"
+            | "ПоступлениеТоваровУслуг"
+            | "ПеремещениеТоваров"
+            | "СписаниеТоваров"
+    ),
+    layout!("note", "Бухгалтерська довідка", "ОперацияБух"),
+    layout!("offset", "Акт взаємозаліку", "КорректировкаДолга"),
+    layout!("reconciliation", "Акт звірки", "АктСверкиВзаиморасчетов"),
+    layout!(
+        "payroll",
+        "Відомість на виплату зарплати",
+        "ВедомостьНаВыплатуЗарплатыВКассу" | "ВедомостьНаВыплатуЗарплатыВБанк"
+    ),
+    layout!("income", "Довідка про доходи", "СправкаОДоходах"),
+];
+
+#[derive(Debug, Serialize)]
+pub struct PrintForm {
+    pub id: &'static str,
+    pub title: &'static str,
+}
+
+#[derive(Debug, Serialize)]
+pub struct Printed {
+    pub html: String,
+    /// Узято бланк користувача, а не вбудований.
+    pub own: bool,
+}
+
+/// Форми, які можна надрукувати з документа.
+pub fn print_forms(c: &Connection, id: &[u8]) -> Result<Vec<PrintForm>> {
+    let Some((_, name)) = record::kind_of(c, id)? else {
+        return Ok(Vec::new());
+    };
+    let mut out = Vec::new();
+    for l in LAYOUTS
+        .iter()
+        .filter(|l| l.documents.contains(&name.as_str()))
+    {
+        if data::applies(c, l.id, &name, id)? {
+            out.push(PrintForm {
+                id: l.id,
+                title: l.title,
+            });
+        }
+    }
+    Ok(out)
+}
+
+/// Бланк користувача: `<форма>.html` або `<форма>@РРРР-ММ-ДД.html` (чинний з цієї дати).
+fn own_template(dir: &Path, form: &str, date: &str) -> Result<Option<String>> {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return Ok(None);
+    };
+    let day = date.get(..10).unwrap_or(date);
+    let best = entries
+        .filter_map(|e| e.ok())
+        .filter_map(|e| {
+            let name = e.file_name().into_string().ok()?;
+            let stem = name.strip_suffix(".html")?;
+            let (id, since) = stem.split_once('@').unwrap_or((stem, ""));
+            (id == form && since <= day).then(|| (since.to_string(), e.path()))
+        })
+        .max();
+    best.map(|(_, path)| {
+        std::fs::read_to_string(path).map_err(|e| Error(format!("Бланк не читається: {e}")))
+    })
+    .transpose()
+}
+
+/// Заповнений бланк документа. `dir` — тека з бланками користувача.
+pub fn print(c: &Connection, id: &str, form: &str, dir: Option<&Path>) -> Result<Printed> {
+    links::ensure(c)?;
+    let bytes = unhex(id)?;
+    let missing = || Error("Для цього документа немає такої форми.".into());
+    if !print_forms(c, &bytes)?.iter().any(|f| f.id == form) {
+        return Err(missing());
+    }
+    let layout = LAYOUTS.iter().find(|l| l.id == form).ok_or_else(missing)?;
+    let (_, name) = record::kind_of(c, &bytes)?.ok_or_else(missing)?;
+    let doc = record::object(c, Some(bytes.clone()))?;
+    let values = data::collect(c, layout.id, &name, &bytes, &doc)?;
+    let own = match dir {
+        Some(dir) => own_template(dir, form, &doc.text("Date_Time"))?,
+        None => None,
+    };
+    Ok(Printed {
+        html: template::render(own.as_deref().unwrap_or(layout.template), &values)?,
+        own: own.is_some(),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::template::{render, Data};
+    use super::words;
+
+    #[test]
+    fn amounts_in_words() {
+        assert_eq!(words::hryvnias(0), "Нуль гривень 00 копійок");
+        assert_eq!(words::hryvnias(101), "Одна гривня 01 копійка");
+        assert_eq!(words::hryvnias(222), "Дві гривні 22 копійки");
+        assert_eq!(
+            words::hryvnias(100_121_110_011),
+            "Один мільярд один мільйон двісті одинадцять тисяч сто гривень 11 копійок"
+        );
+        assert_eq!(words::number(2_002, false), "дві тисячі два");
+        assert_eq!(words::date("2026-12-04 10:00:00"), "04 грудня 2026 р.");
+        assert_eq!(words::month("2026-12-01"), "Грудень 2026 р.");
+    }
+
+    #[test]
+    fn template_fills_lists_and_escapes() {
+        let mut row = Data::default();
+        row.set("name", "<Товар>");
+        let mut data = Data::default();
+        data.set("title", "A&B")
+            .list("rows", vec![row.clone(), row]);
+        let out = render(
+            "{{title}}:{{#rows}}[{{name}}{{title}}]{{/rows}}{{^no}}-{{/no}}",
+            &data,
+        );
+        assert_eq!(
+            out.unwrap(),
+            "A&amp;B:[&lt;Товар&gt;A&amp;B][&lt;Товар&gt;A&amp;B]-"
+        );
+        assert!(render("{{#rows}}", &data).is_err());
+    }
+}

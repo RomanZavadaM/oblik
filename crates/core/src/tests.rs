@@ -398,6 +398,24 @@ fn payment_closes_oldest_debts_and_can_be_edited_and_deleted() {
     assert_eq!(doc.movements[0].title, "Книга доходів");
     assert_eq!(count(&c, "SELECT sum(c6) FROM t4"), 1200);
 
+    // друк: вбудований бланк і бланк користувача, чинний з дати
+    assert_eq!(doc.prints[0].id, "ko1");
+    let printed = print(&c, &id, "ko1", None).unwrap();
+    assert!(!printed.own);
+    for part in [
+        "КО-010",
+        "01 лютого 2025",
+        "Дванадцять гривень 00 копійок",
+        ">36<",
+    ] {
+        assert!(printed.html.contains(part), "{part}");
+    }
+    assert!(print(&c, &id, "ko2", None).is_err());
+    std::fs::write(dir.path().join("ko1@2025-01-01.html"), "свій {{number}}").unwrap();
+    std::fs::write(dir.path().join("ko1@2026-01-01.html"), "пізніший").unwrap();
+    let own_form = print(&c, &id, "ko1", Some(dir.path())).unwrap();
+    assert!(own_form.own && own_form.html == "свій КО-010");
+
     // копіювання зливає розділену оплату в один рядок
     let copy = draft(&c, &id).unwrap();
     assert_eq!(copy.lines.len(), 1);

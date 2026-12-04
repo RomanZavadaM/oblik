@@ -12,10 +12,11 @@ Desktop-Buchhaltung in Rust für Windows und macOS. Ohne Server; jedes Unternehm
 - Import aus 1C: `.dt`-Export oder Datei `1Cv8.1CD` (8.2.14);
 - Saldenliste, Kontenblätter und Belegansicht, Analytik, Journale, Suche;
 - Bank, Kasse, manuelle Vorgänge, Umlagerung, Abschreibung, Wareneingang, Leistungsverkauf (FIFO);
+- wichtigste Druckformulare (Kassenbelege, Zahlungsauftrag, Rechnung, Leistungsnachweis, Lieferscheine, Lohnliste u. a.);
 - Sperre abgeschlossener Zeiträume; Oberfläche in 8 Sprachen.
 
 ## Noch nicht enthalten
-USt, Lohn, Warenverkauf, Berichte und Druckformulare, Export nach 1C. **An einer Datenkopie prüfen.**
+USt, Lohn, Warenverkauf, Berichte, weitere Druckformulare, Export nach 1C. **An einer Datenkopie prüfen.**
 
 📘 [Benutzerhandbuch](de/GUIDE.md)
 

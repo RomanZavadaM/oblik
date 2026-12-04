@@ -17,6 +17,11 @@ Click a column header to sort; type in the field below it to filter (Enter); num
 ## Links
 Every value with a dotted underline opens the card of its object. “Where used” at the bottom of a card lists all catalogs, documents, registers and entries with that object; you can go on from there. “Back” retraces the chain.
 
+## Printed forms
+“Print: …” buttons on a document card open the filled form; “Print” opens the system dialog, where you can save a PDF. Available: cash vouchers KO-1 and KO-2, payment instruction, invoice, service statement, delivery note, accounting memo, netting, reconciliation, payroll sheet, income certificate. Forms are in Ukrainian and not yet checked against current official samples.
+
+Own template: put an HTML file into a `forms` folder next to the database file: `ko1.html` or `ko1@2027-01-01.html` (effective by document date). Names: `ko1`, `ko2`, `payment`, `bill`, `act`, `waybill`, `note`, `offset`, `reconciliation`, `payroll`, `income`. Take the `{{field}}` names from the built-in templates in `crates/core/forms`.
+
 ## Entering documents
 In a journal press “+ New”. “Show entries” saves nothing; “Save and post” saves. Only documents entered in this program can be edited or deleted; imported documents of the supported types can be copied too.
 

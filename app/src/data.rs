@@ -2,7 +2,7 @@
 use crate::{err, safe_file_name, with, Bases, R};
 use oblik_core::{
     Analytics, AppSection, Balance, Card, CardRow, Choice, Document, Filter, Form, FormData,
-    Groups, Input, Kind, Only, Page, TableInfo, Usages,
+    Groups, Input, Kind, Only, Page, Printed, TableInfo, Usages,
 };
 use oblik_storage::rusqlite::Connection;
 use serde::Serialize;
@@ -153,6 +153,23 @@ pub async fn analytics(
 #[tauri::command]
 pub async fn document(s: State<'_, Bases>, name: String, id: String) -> R<Document> {
     query(s, name, move |c| oblik_core::document(c, &id)).await
+}
+
+/// Заповнений бланк. Власні бланки беруться з теки `forms` поруч із файлом бази.
+#[tauri::command]
+pub async fn print_form(s: State<'_, Bases>, name: String, id: String, form: String) -> R<Printed> {
+    let path = with(&s, |r| Ok(r.get(&name)?.path.clone()))?;
+    let dir = PathBuf::from(&path).parent().map(|p| p.join("forms"));
+    query(s, name, move |c| {
+        oblik_core::print(c, &id, &form, dir.as_deref())
+    })
+    .await
+}
+
+/// Системний друк вікна; звідти ж можна зберегти у PDF.
+#[tauri::command]
+pub fn print_window(window: tauri::WebviewWindow) -> R<()> {
+    window.print().map_err(crate::err)
 }
 
 #[tauri::command]

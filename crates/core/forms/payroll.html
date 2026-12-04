@@ -1,0 +1,12 @@
+<style>@page { size: A4 portrait; margin: 12mm; }</style>
+{{#draft}}<p class="mark">Документ не проведено</p>{{/draft}}
+{{#deleted}}<p class="mark">Документ позначено на вилучення</p>{{/deleted}}
+<h1>{{#cash}}Відомість на виплату зарплати{{/cash}}{{^cash}}Список перерахувань зарплати в банк{{/cash}} № {{number}}<br><small>від {{date}}, за {{month}}</small></h1>
+<p><b>{{org_name}}</b><br>Ідентифікаційний код ЄДРПОУ {{org_code}}</p>
+<table class="grid">
+<thead><tr><th>№</th><th>Прізвище, ім'я, по батькові</th><th>Податковий номер</th>{{^cash}}<th>Особовий рахунок</th>{{/cash}}<th>Сума</th>{{#cash}}<th>Підпис про одержання</th>{{/cash}}</tr></thead>
+{{#rows}}<tr><td>{{n}}</td><td>{{person}}</td><td>{{tax_code}}</td>{{^cash}}<td>{{account}}</td>{{/cash}}<td class="num">{{sum}}</td>{{#cash}}<td class="space"></td>{{/cash}}</tr>{{/rows}}
+</table>
+<p class="totals"><b>Разом: {{total}}</b></p>
+<p>Всього осіб: {{count}}, на суму <b>{{total_words}}</b></p>
+<p class="sign">Керівник <span class="line"></span> <span>{{director}}</span></p><p class="sign">Головний бухгалтер <span class="line"></span> <span>{{accountant}}</span></p>{{#cash}}<p>Виплачено: ____________ грн. Депоновано: ____________ грн.</p><p class="sign">Касир <span class="line"></span> <span>{{cashier}}</span></p>{{/cash}}

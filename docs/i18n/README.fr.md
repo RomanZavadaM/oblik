@@ -12,10 +12,11 @@ Comptabilité de bureau écrite en Rust pour Windows et macOS. Sans serveur ; un
 - import depuis 1C : export `.dt` ou fichier `1Cv8.1CD` (8.2.14) ;
 - balance, fiches de comptes et de documents, analytique, journaux, recherche ;
 - banque, caisse, opérations manuelles, transferts, sorties, réceptions, vente de services (FIFO) ;
+- principaux formulaires imprimés (pièces de caisse, ordre de paiement, facture, attestation de service, bons de livraison, paie, etc.) ;
 - verrouillage des périodes clôturées ; interface en 8 langues.
 
 ## Pas encore disponible
-TVA, paie, vente de marchandises, états et formulaires imprimés, export vers 1C. **Vérifiez sur une copie de vos données.**
+TVA, paie, vente de marchandises, états, autres formulaires imprimés, export vers 1C. **Vérifiez sur une copie de vos données.**
 
 📘 [Guide d’utilisation](fr/GUIDE.md)
 

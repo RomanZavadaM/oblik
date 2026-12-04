@@ -78,3 +78,38 @@ td a { color: inherit; text-decoration: underline dotted; text-underline-offset:
 td a:hover { color: #2f6fed; text-decoration-style: solid; }
 details { margin: 4px 8px; }
 summary { cursor: pointer; padding: 3px 0; }
+
+/* друкована форма: на екрані — аркуш поверх вікна, на папері — тільки він */
+#print[hidden] { display: none; }
+#print { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; gap: 8px; padding: 10px; background: Canvas; }
+#paper { flex: 1; overflow: auto; background: #fff; color: #000; padding: 24px; border: 1px solid #8886; font: 13px/1.35 "Times New Roman", serif; }
+#paper h1 { font-size: 17px; text-align: center; margin: 10px 0; }
+#paper h2 { font-size: 14px; text-align: center; margin: 8px 0; }
+#paper p { margin: 5px 0; }
+#paper table { width: 100%; border-collapse: collapse; margin: 6px 0; }
+#paper thead { position: static; display: table-header-group; }
+#paper th, #paper td { position: static; background: none; border: 0; padding: 2px 4px; text-align: left; vertical-align: top; font-size: inherit; white-space: normal; }
+#paper .grid th, #paper .grid td { border: 1px solid #000; }
+#paper .grid th { text-align: center; font-weight: bold; }
+#paper .keys th, #paper .plain th { width: 28%; text-align: left; }
+#paper .num { text-align: right; white-space: nowrap; }
+#paper .center { text-align: center; }
+#paper .totals { text-align: right; }
+#paper .space { width: 30%; }
+#paper .note { text-align: right; font-size: 11px; }
+#paper .mark { color: #a00; border: 1px solid #a00; display: inline-block; padding: 1px 6px; }
+#paper .line { display: inline-block; min-width: 140px; border-bottom: 1px solid #000; }
+#paper .line.long { min-width: 360px; }
+#paper .sign { margin-top: 14px; }
+#paper .columns { display: flex; gap: 24px; }
+#paper .columns > div { flex: 1; }
+#paper .columns > .wide { flex: 2; }
+#paper .stub { border-left: 1px dashed #000; padding-left: 14px; }
+@media print {
+  body.printing > :not(#print), #print .bar { display: none !important; }
+  html, body, body.printing { height: auto; overflow: visible; margin: 0; padding: 0; background: #fff; }
+  #print { position: static; display: block; padding: 0; }
+  #paper { overflow: visible; border: 0; padding: 0; font-size: 11pt; }
+  #paper tr { break-inside: avoid; }
+  #paper .mark { display: none; }
+}

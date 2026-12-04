@@ -188,6 +188,8 @@ fn main() {
             data::analytics,
             data::document,
             data::usages,
+            data::print_form,
+            data::print_window,
             data::usage_rows,
             data::usage_entries,
             data::tables,

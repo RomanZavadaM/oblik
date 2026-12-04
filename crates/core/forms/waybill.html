@@ -1,0 +1,22 @@
+<style>@page { size: A4 portrait; margin: 12mm; }</style>
+{{#draft}}<p class="mark">Документ не проведено</p>{{/draft}}
+{{#deleted}}<p class="mark">Документ позначено на вилучення</p>{{/deleted}}
+<h1>{{subject}} № {{number}}<br><small>від {{date}}</small></h1>
+<p><b>{{org_name}}</b>, код ЄДРПОУ {{org_code}}</p>
+<table class="plain">
+{{#from}}<tr><th>{{#writeoff}}Склад{{/writeoff}}{{^writeoff}}Від кого{{/writeoff}}</th><td>{{from}}</td></tr>{{/from}}
+{{#to}}<tr><th>Кому</th><td>{{to}}</td></tr>{{/to}}
+{{^transfer}}{{^writeoff}}{{#warehouse}}<tr><th>Склад</th><td>{{warehouse}}</td></tr>{{/warehouse}}{{/writeoff}}{{/transfer}}
+{{#basis}}<tr><th>Підстава</th><td>{{basis}}</td></tr>{{/basis}}
+{{#incoming_number}}<tr><th>Документ постачальника</th><td>№ {{incoming_number}}</td></tr>{{/incoming_number}}
+{{#writeoff}}{{#account}}<tr><th>Списано на</th><td>{{account}}</td></tr>{{/account}}{{/writeoff}}
+</table>
+<table class="grid">
+<thead><tr><th>№</th><th>Код</th><th>Назва</th><th>Кількість</th><th>Од.</th>{{#with_prices}}<th>Ціна</th><th>Сума</th>{{/with_prices}}</tr></thead>
+{{#rows}}<tr><td>{{n}}</td><td>{{code}}</td><td>{{name}}</td><td class="num">{{quantity}}</td><td>{{unit}}</td>{{#with_prices}}<td class="num">{{price}}</td><td class="num">{{sum}}</td>{{/with_prices}}</tr>{{/rows}}
+</table>
+{{#with_prices}}<p class="totals"><b>Всього: {{total}} {{currency}}</b>{{#vat}}<br>{{#vat_included}}у тому числі {{/vat_included}}ПДВ: {{vat}}{{/vat}}</p>
+<p>Всього найменувань {{count}}, на суму <b>{{total_words}}</b></p>{{/with_prices}}
+{{^with_prices}}<p>Всього найменувань {{count}}</p>{{/with_prices}}
+{{#writeoff}}{{#commission}}<p class="sign">Член комісії <span class="line"></span> {{member}}</p>{{/commission}}<p class="sign">Керівник <span class="line"></span> <span>{{director}}</span></p>{{/writeoff}}
+<div class="columns"><div><p class="sign">Відпустив <span class="line"></span></p></div><div><p class="sign">Одержав <span class="line"></span></p></div></div>

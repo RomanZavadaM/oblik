@@ -12,10 +12,11 @@ Desktop accounting written in Rust for Windows and macOS. No server; each compan
 - import from 1C: a `.dt` export or the `1Cv8.1CD` file (8.2.14);
 - trial balance, account and document cards, analytics, journals, search;
 - bank, cash, manual operations, transfers, write-offs, receipts, sales of services (FIFO);
+- main printed forms (cash vouchers, payment instruction, invoice, service statement, delivery notes, payroll sheet and others);
 - closed-period lock; interface in 8 languages.
 
 ## Not yet available
-VAT, payroll, sales of goods, reports and printed forms, export to 1C. **Verify on a copy of your data.**
+VAT, payroll, sales of goods, reports, other printed forms, export to 1C. **Verify on a copy of your data.**
 
 📘 [User guide](en/GUIDE.md)
 

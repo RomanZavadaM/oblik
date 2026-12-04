@@ -17,6 +17,11 @@ Pulse el encabezado de columna para ordenar; el campo inferior filtra (Enter); p
 ## Vínculos
 Cada valor con subrayado punteado abre la ficha de su objeto. «Dónde se usa», al final, muestra catálogos, documentos, registros y asientos con ese objeto; desde allí se sigue. «Atrás» recorre la cadena.
 
+## Formularios impresos
+Los botones «Imprimir: …» de la ficha del documento abren el formulario relleno; «Imprimir» abre el diálogo del sistema, donde puede guardar un PDF. Hay: recibos KO-1 y KO-2, orden de pago, factura, acta de servicios, albarán, nota contable, compensación, conciliación, nómina y certificado de ingresos. Están en ucraniano y aún no se han cotejado con los modelos oficiales vigentes.
+
+Plantilla propia: ponga un HTML en la carpeta `forms` junto al archivo de la base: `ko1.html` o `ko1@2027-01-01.html` (según la fecha del documento). Nombres: `ko1`, `ko2`, `payment`, `bill`, `act`, `waybill`, `note`, `offset`, `reconciliation`, `payroll`, `income`. Campos `{{…}}`: véase `crates/core/forms`.
+
 ## Introducir documentos
 En un diario pulse «+ Nuevo». «Mostrar asientos» no guarda nada; «Guardar y contabilizar» guarda. Solo se editan o eliminan los documentos introducidos en este programa; cualquier documento de esos tipos se puede copiar.
 

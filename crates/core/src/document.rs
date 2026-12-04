@@ -33,6 +33,8 @@ pub struct Document {
     pub form: Option<String>,
     /// Введений у цій програмі: можна змінити й вилучити.
     pub own: bool,
+    /// Друковані форми, які є в цього об'єкта.
+    pub prints: Vec<crate::PrintForm>,
     pub fields: Vec<Field>,
     pub parts: Vec<Section>,
     pub entries: Vec<CardRow>,
@@ -172,6 +174,7 @@ pub fn document(c: &Connection, id: &str) -> Result<Document> {
         account: false,
         form,
         own,
+        prints: crate::print_forms(c, &bytes)?,
         fields,
         parts,
         entries,
@@ -209,6 +212,7 @@ fn account(c: &Connection, id: &[u8]) -> Result<Document> {
         account: true,
         form: None,
         own: false,
+        prints: Vec::new(),
         fields,
         parts: Vec::new(),
         entries: Vec::new(),

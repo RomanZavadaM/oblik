@@ -17,6 +17,11 @@ Un clic sur l’en-tête trie la colonne ; le champ en dessous filtre (Entrée) 
 ## Liens
 Chaque valeur soulignée en pointillés ouvre la fiche de son objet. « Utilisations », en bas, liste référentiels, documents, registres et écritures qui le citent ; on peut continuer de là. « Retour » remonte la chaîne.
 
+## Formulaires imprimés
+Les boutons « Imprimer : … » de la fiche ouvrent le formulaire rempli ; « Imprimer » ouvre la boîte système, d’où l’on peut enregistrer un PDF. Disponibles : pièces de caisse KO-1 et KO-2, ordre de paiement, facture, attestation de service, bon de livraison, note comptable, compensation, rapprochement, bordereau de paie, attestation de revenus. Ils sont en ukrainien et pas encore vérifiés avec les modèles officiels en vigueur.
+
+Modèle personnel : placez un fichier HTML dans le dossier `forms` à côté de la base : `ko1.html` ou `ko1@2027-01-01.html` (selon la date du document). Noms : `ko1`, `ko2`, `payment`, `bill`, `act`, `waybill`, `note`, `offset`, `reconciliation`, `payroll`, `income`. Champs `{{…}}` : voir `crates/core/forms`.
+
 ## Saisir des documents
 Dans un journal, appuyez sur « + Nouveau ». « Afficher les écritures » n’enregistre rien ; « Enregistrer et comptabiliser » enregistre. Seuls les documents saisis dans ce programme sont modifiables ou supprimables ; tout document de ces types peut être copié.
 

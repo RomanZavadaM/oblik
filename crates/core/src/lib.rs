@@ -8,6 +8,7 @@ mod goods;
 mod input;
 mod links;
 mod meta;
+mod print;
 mod sections;
 #[cfg(test)]
 mod tests;
@@ -23,6 +24,7 @@ pub use input::{
     Dim, Form, FormData, Input, Line, Scheme, Side,
 };
 pub use links::{usage_entries, usage_rows, usages, Usage, Usages};
+pub use print::{print, print_forms, PrintForm, Printed};
 pub use sections::{sections, AppSection, Group};
 
 use oblik_storage::rusqlite::{types::Value, types::ValueRef, Connection, OptionalExtension};

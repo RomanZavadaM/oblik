@@ -292,6 +292,12 @@ async function openDocument(id, back = false) {
   if (!doc) return;
   if (!back && !(view.current === "document" && view.doc.id === id)) view.history.push(here());
   view.doc = { id, form: doc.form };
+  $("doc-prints").replaceChildren(...doc.prints.map(f => {
+    const b = el("button", `${T("Друк")}: ${TR(f.title)}`);
+    b.type = "button";
+    b.onclick = () => openPrint(id, f.id);
+    return b;
+  }));
   $("doc-copy").hidden = !doc.form;
   $("doc-edit").hidden = $("doc-delete").hidden = !doc.own;
   $("document-title").textContent = doc.kind === "Документ" ? doc.title
@@ -327,6 +333,25 @@ async function openDocument(id, back = false) {
   $("document-body").scrollTop = 0;
   showUsages(id, usage);
 }
+
+// бланк лягає поверх вікна; друкується лише він
+async function openPrint(id, form) {
+  const printed = await load("print_form", { id, form });
+  if (!printed) return;
+  $("paper").innerHTML = printed.html;
+  $("print-own").hidden = !printed.own;
+  $("print").hidden = false;
+  document.body.classList.add("printing");
+}
+
+function closePrint() {
+  $("print").hidden = true;
+  $("paper").replaceChildren();
+  document.body.classList.remove("printing");
+}
+$("print-close").onclick = closePrint;
+$("print-run").onclick = () => load("print_window");
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("print").hidden) closePrint(); });
 
 async function accountCard(id, title) {
   const code = title.split(" ")[0];

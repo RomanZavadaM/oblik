@@ -1,0 +1,19 @@
+<style>@page { size: A4 portrait; margin: 12mm; }</style>
+{{#draft}}<p class="mark">Документ не проведено</p>{{/draft}}
+{{#deleted}}<p class="mark">Документ позначено на вилучення</p>{{/deleted}}
+<p class="note">Типова форма № КО-2</p>
+<p><b>{{org_name}}</b><br>Ідентифікаційний код ЄДРПОУ {{org_code}}</p>
+<h1>Видатковий касовий ордер № {{number}}<br><small>від {{date}}</small></h1>
+<table class="grid">
+<thead><tr><th>№ з/п</th><th>Номер документа</th><th>Дата складання</th><th>Кореспондуючий рахунок, субрахунок</th><th>Код аналітичного рахунку</th><th>Сума</th><th>Код цільового призначення</th></tr></thead>
+{{#accounts}}<tr><td>{{n}}</td><td class="center">{{number}}</td><td class="center">{{day}}</td><td class="center">{{account}}</td><td></td><td class="num">{{sum}}</td><td></td></tr>{{/accounts}}
+</table>
+<p>Видати: <u>{{person}}</u></p>
+<p>Підстава: <u>{{basis}}</u></p>
+<p>Сума: <b>{{total_words}}</b></p>
+<p>Додаток: {{attachment}}</p>
+<p class="sign">Керівник <span class="line"></span> <span>{{director}}</span></p><p class="sign">Головний бухгалтер <span class="line"></span> <span>{{accountant}}</span></p>
+<p>Одержав (сума словами): <span class="line long"></span> грн ____ коп.</p>
+<p>«___» ____________ 20___ р. &nbsp; Підпис одержувача <span class="line"></span></p>
+<p>За: {{identity}}<br><small>найменування, номер, дата та місце видачі документа, який посвідчує особу одержувача</small></p>
+<p class="sign">Видав касир <span class="line"></span> <span>{{cashier}}</span></p>

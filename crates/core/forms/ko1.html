@@ -1,0 +1,31 @@
+<style>@page { size: A4 landscape; margin: 12mm; }</style>
+{{#draft}}<p class="mark">Документ не проведено</p>{{/draft}}
+{{#deleted}}<p class="mark">Документ позначено на вилучення</p>{{/deleted}}
+<div class="columns">
+<div class="wide">
+<p class="note">Типова форма № КО-1</p>
+<p><b>{{org_name}}</b><br>Ідентифікаційний код ЄДРПОУ {{org_code}}</p>
+<h1>Прибутковий касовий ордер № {{number}}<br><small>від {{date}}</small></h1>
+<table class="grid">
+<thead><tr><th>№ з/п</th><th>Кореспондуючий рахунок, субрахунок</th><th>Код аналітичного рахунку</th><th>Сума</th><th>Код цільового призначення</th><th>Примітка</th></tr></thead>
+{{#accounts}}<tr><td>{{n}}</td><td class="center">{{account}}</td><td></td><td class="num">{{sum}}</td><td></td><td></td></tr>{{/accounts}}
+</table>
+<p>Прийнято від: <u>{{person}}</u></p>
+<p>Підстава: <u>{{basis}}</u></p>
+<p>Сума: <b>{{total_words}}</b></p>
+<p>У тому числі ПДВ: {{vat}} грн</p>
+<p>Додатки: {{attachment}}</p>
+<p class="sign">Головний бухгалтер <span class="line"></span> <span>{{accountant}}</span></p><p class="sign">Одержав касир <span class="line"></span> <span>{{cashier}}</span></p>
+</div>
+<div class="stub">
+<p><b>{{org_name}}</b><br>Ідентифікаційний код ЄДРПОУ {{org_code}}</p>
+<h2>Квитанція<br>до прибуткового касового ордера № {{number}}<br>від {{date}}</h2>
+<p>Прийнято від: {{person}}</p>
+<p>Підстава: {{basis}}</p>
+<p>Сума: <b>{{total}} {{currency}}</b></p>
+<p>{{total_words}}</p>
+<p>У тому числі ПДВ: {{vat}} грн</p>
+<p>М. П.</p>
+<p class="sign">Головний бухгалтер <span class="line"></span> <span>{{accountant}}</span></p><p class="sign">Касир <span class="line"></span> <span>{{cashier}}</span></p>
+</div>
+</div>

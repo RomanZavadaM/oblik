@@ -1,0 +1,15 @@
+<style>@page { size: A4 portrait; margin: 12mm; }</style>
+{{#draft}}<p class="mark">Документ не проведено</p>{{/draft}}
+{{#deleted}}<p class="mark">Документ позначено на вилучення</p>{{/deleted}}
+<h1>Рахунок на оплату № {{number}} від {{date}}</h1>
+<table class="plain">
+<tr><th>Постачальник</th><td><b>{{org_name}}</b><br>Код ЄДРПОУ {{org_code}}{{#org_address}}<br>{{org_address}}{{/org_address}}{{#org_account}}<br>Рахунок {{org_account}} у {{org_bank}}{{#org_bank_code}}, МФО {{org_bank_code}}{{/org_bank_code}}{{/org_account}}</td></tr>
+<tr><th>Покупець</th><td><b>{{partner_name}}</b>{{#partner_code}}<br>Код ЄДРПОУ {{partner_code}}{{/partner_code}}{{#partner_address}}<br>{{partner_address}}{{/partner_address}}</td></tr>
+{{#contract}}<tr><th>Договір</th><td>{{contract}}</td></tr>{{/contract}}
+</table>
+<table class="grid">
+<thead><tr><th>№</th><th>Код</th><th>Назва</th><th>Кількість</th><th>Од.</th><th>Ціна</th><th>Сума</th></tr></thead>
+{{#rows}}<tr><td>{{n}}</td><td>{{code}}</td><td>{{name}}</td><td class="num">{{quantity}}</td><td>{{unit}}</td><td class="num">{{price}}</td><td class="num">{{sum}}</td></tr>{{/rows}}
+</table>
+<p class="totals">{{#vat}}{{^vat_included}}Разом без ПДВ: {{sum}}<br>ПДВ: {{vat}}<br>{{/vat_included}}{{/vat}}<b>Всього: {{total}} {{currency}}</b>{{#vat}}{{#vat_included}}<br>у тому числі ПДВ: {{vat}}{{/vat_included}}{{/vat}}{{^vat}}<br>Без ПДВ{{/vat}}</p>
+<p>Всього найменувань {{count}}, на суму <b>{{total_words}}</b></p><p class="sign">Виписав <span class="line"></span> <span>{{our_person}}</span></p>

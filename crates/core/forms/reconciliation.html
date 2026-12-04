@@ -1,0 +1,16 @@
+<style>@page { size: A4 landscape; margin: 12mm; }</style>
+{{#draft}}<p class="mark">Документ не проведено</p>{{/draft}}
+{{#deleted}}<p class="mark">Документ позначено на вилучення</p>{{/deleted}}
+<h1>Акт звірки взаємних розрахунків<br><small>за період з {{from}} по {{to}}</small></h1>
+<p>Ми, що нижче підписалися, <b>{{org_name}}</b> (код {{org_code}}) і <b>{{partner_name}}</b>{{#partner_code}} (код {{partner_code}}){{/partner_code}}, склали цей акт про те, що стан взаємних розрахунків{{#contract}} за договором «{{contract}}»{{/contract}} за даними обліку такий:</p>
+<table class="grid">
+<thead><tr><th colspan="4">За даними {{org_name}}, {{currency}}</th><th colspan="4">За даними {{partner_name}}, {{currency}}</th></tr>
+<tr><th>Дата</th><th>Документ</th><th>Дебет</th><th>Кредит</th><th>Дата</th><th>Документ</th><th>Дебет</th><th>Кредит</th></tr></thead>
+<tr><td colspan="2"><b>Сальдо на початок</b></td><td class="num">{{opening_debit}}</td><td class="num">{{opening_credit}}</td><td colspan="2"><b>Сальдо на початок</b></td><td></td><td></td></tr>
+{{#rows}}<tr><td>{{our_date}}</td><td>{{our_text}}</td><td class="num">{{our_debit}}</td><td class="num">{{our_credit}}</td><td>{{their_date}}</td><td>{{their_text}}</td><td class="num">{{their_debit}}</td><td class="num">{{their_credit}}</td></tr>{{/rows}}
+<tr><td colspan="2"><b>Обороти за період</b></td><td class="num">{{turnover_debit}}</td><td class="num">{{turnover_credit}}</td><td colspan="2"><b>Обороти за період</b></td><td></td><td></td></tr>
+<tr><td colspan="2"><b>Сальдо на кінець</b></td><td class="num">{{closing_debit}}</td><td class="num">{{closing_credit}}</td><td colspan="2"><b>Сальдо на кінець</b></td><td></td><td></td></tr>
+</table>
+<p>{{#in_favour}}Станом на {{to}} заборгованість на користь {{in_favour}} становить {{closing}} {{currency}} ({{closing_words}}).{{/in_favour}}{{^in_favour}}Станом на {{to}} заборгованості немає.{{/in_favour}}</p>
+<div class="columns"><div><p><b>{{org_name}}</b></p><p class="sign"><span class="line"></span> {{#our_person}}{{our_person}}{{/our_person}}{{^our_person}}{{director}}{{/our_person}}</p><p>М. П.</p></div>
+<div><p><b>{{partner_name}}</b></p><p class="sign"><span class="line"></span> {{their_person}}</p><p>М. П.</p></div></div>
