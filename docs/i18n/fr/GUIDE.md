@@ -32,6 +32,13 @@ Dans un journal, appuyez sur « + Nouveau ». « Afficher les écritures » n’
 ## Journal des écritures
 Toutes les écritures de la période par date. Filtrez par compte débit et crédit (code, sous-comptes inclus), par texte du libellé, du document ou de l’analytique, ou par montant exact. Une ligne ouvre le document.
 
+## Feuille de temps
+L’onglet « Feuille de temps » présente le mois par salarié et par jour. Choisissez une marque (codes du formulaire P-5), éventuellement les heures, de nuit, de soirée ou supplémentaires, puis cliquez sur les jours. « Remplir depuis le planning » reporte le planning sur les jours ouvrés vides ; ces marques sont en italique et les saisies existantes sont conservées.
+
+Cliquez sur un nom pour définir le régime avec une date « En vigueur à partir du » : par jours de la semaine ou cycle de postes (ex. 2/2). Sans entrée : semaine de cinq jours de 8 heures.
+
+Quand tous les jours prévus sont renseignés, la paie reprend les jours et heures travaillés. Congés, maladie, missions, travail les jours de repos et heures de nuit se saisissent à la main — le programme le signale. L’impression du formulaire P-5 depuis la feuille n’existe pas encore.
+
 ## Paie
 « Remplir » reprend les salariés et les taux de la base et calcule les éléments de paie, l’impôt sur le revenu, la contribution militaire et la cotisation sociale. Vérifiez les avertissements, corrigez, cliquez sur « Recalculer » et enregistrez. Un « Acompte » ne passe aucune écriture. Pas encore automatiques : congés, maladie, indexation, complément au salaire minimum (avertissement seulement) ; l’avantage fiscal est choisi par vous.
 

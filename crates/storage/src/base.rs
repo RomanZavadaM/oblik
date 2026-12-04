@@ -38,6 +38,14 @@ const MIGRATIONS: &[&str] = &[
     "CREATE TABLE param (section TEXT NOT NULL, series TEXT NOT NULL, since TEXT NOT NULL,
          field TEXT NOT NULL, value TEXT NOT NULL,
          PRIMARY KEY (section, series, since, field)) WITHOUT ROWID;",
+    // режим роботи з датою дії та фактичний табель по днях
+    "CREATE TABLE regime (employee BLOB NOT NULL, since TEXT NOT NULL, kind TEXT NOT NULL,
+         hours TEXT NOT NULL, work INTEGER NOT NULL, rest INTEGER NOT NULL,
+         PRIMARY KEY (employee, since)) WITHOUT ROWID;
+     CREATE TABLE timesheet (employee BLOB NOT NULL, date TEXT NOT NULL, code TEXT NOT NULL,
+         minutes INTEGER NOT NULL, night INTEGER NOT NULL, evening INTEGER NOT NULL,
+         overtime INTEGER NOT NULL, planned INTEGER NOT NULL,
+         PRIMARY KEY (employee, date)) WITHOUT ROWID;",
 ];
 
 fn pragma(c: &Connection, name: &str) -> Result<i64> {

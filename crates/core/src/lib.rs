@@ -17,6 +17,7 @@ mod sections;
 mod sheet;
 #[cfg(test)]
 mod tests;
+mod timesheet;
 
 pub use analytics::{analytics, analytics_kinds, Analytics, Kind};
 pub use balance::{period_of_data, trial_balance, Balance, BalanceRow, Sums};
@@ -37,6 +38,10 @@ pub use print::{print, print_forms, reset_print, save_print, PrintForm, Printed}
 pub use salary::{Accrual, Deduction, EsvRow, Pit, Salary};
 pub use sections::{sections, AppSection, Group};
 pub use sheet::{PayFund, PayRow, PayTax, Payout, Sheet, Unpaid};
+pub use timesheet::{
+    regime_delete, regime_save, regimes, timesheet, timesheet_fill, timesheet_mark, Absence, Mark,
+    Regime, TimeCell, TimeCode, TimeRow, Timesheet,
+};
 
 use oblik_storage::rusqlite::{types::Value, types::ValueRef, Connection, OptionalExtension};
 use oblik_storage::{Error, Result};

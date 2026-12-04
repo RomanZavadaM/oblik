@@ -1,0 +1,864 @@
+//! Табель робочого часу: режим роботи з датою дії, план за режимом, факт по днях
+//! (коди форми № П-5) і відпрацьоване для нарахування зарплати.
+//!
+//! План обчислюється й не зберігається. Факт — лише те, що записано: план стає
+//! фактом тільки за командою «заповнити з графіка» і лишається позначеним.
+
+use crate::calendar::{self, Day};
+use crate::meta;
+use crate::salary::{empty, martial, parse_month, text, title, to_key, value, Src};
+use crate::{check_date, date_ua, input, scaled};
+use oblik_storage::rusqlite::{types::Value, Connection};
+use oblik_storage::{Error, Result};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Kind {
+    /// Відпрацьований час, що оплачується за тарифом.
+    Work,
+    /// Робота у вихідний чи святковий день: оплата окремо.
+    Rest,
+    /// Відрядження: оплата за середнім.
+    Trip,
+    Absence,
+}
+
+/// Позначення, номер, назва, вид, група підсумків форми П-5.
+const CODES: &[(&str, &str, &str, Kind, &str)] = &[
+    ("Р", "01", "Робота за графіком", Kind::Work, ""),
+    ("РС", "02", "Неповний робочий день", Kind::Work, ""),
+    (
+        "РВ",
+        "06",
+        "Робота у вихідний чи святковий день",
+        Kind::Rest,
+        "",
+    ),
+    ("ВД", "07", "Відрядження", Kind::Trip, ""),
+    (
+        "В",
+        "08",
+        "Основна щорічна відпустка",
+        Kind::Absence,
+        "8-10",
+    ),
+    (
+        "Д",
+        "09",
+        "Щорічна додаткова відпустка",
+        Kind::Absence,
+        "8-10",
+    ),
+    (
+        "Ч",
+        "10",
+        "Додаткова відпустка постраждалим від аварії на ЧАЕС",
+        Kind::Absence,
+        "8-10",
+    ),
+    ("ТВ", "11", "Творча відпустка", Kind::Absence, "11-15,17,22"),
+    (
+        "Н",
+        "12",
+        "Додаткова відпустка у зв’язку з навчанням",
+        Kind::Absence,
+        "11-15,17,22",
+    ),
+    (
+        "НБ",
+        "13",
+        "Відпустка без збереження зарплати у зв’язку з навчанням",
+        Kind::Absence,
+        "11-15,17,22",
+    ),
+    (
+        "ДБ",
+        "14",
+        "Обов’язкова відпустка без збереження зарплати",
+        Kind::Absence,
+        "11-15,17,22",
+    ),
+    (
+        "ДО",
+        "15",
+        "Додаткова відпустка працівникам з дітьми",
+        Kind::Absence,
+        "11-15,17,22",
+    ),
+    (
+        "ВП",
+        "16",
+        "Відпустка у зв’язку з вагітністю, пологами, доглядом до 3 років",
+        Kind::Absence,
+        "16",
+    ),
+    (
+        "ДД",
+        "17",
+        "Відпустка для догляду за дитиною до 6 років",
+        Kind::Absence,
+        "11-15,17,22",
+    ),
+    (
+        "НА",
+        "18",
+        "Відпустка без збереження зарплати за згодою сторін",
+        Kind::Absence,
+        "18",
+    ),
+    (
+        "БЗ",
+        "19",
+        "Інші відпустки без збереження зарплати",
+        Kind::Absence,
+        "19",
+    ),
+    (
+        "НД",
+        "20",
+        "Неповний робочий день з ініціативи роботодавця",
+        Kind::Absence,
+        "20",
+    ),
+    (
+        "НП",
+        "21",
+        "Тимчасове переведення на інше підприємство",
+        Kind::Absence,
+        "21",
+    ),
+    (
+        "ІН",
+        "22",
+        "Інший невідпрацьований час",
+        Kind::Absence,
+        "11-15,17,22",
+    ),
+    ("П", "23", "Простій", Kind::Absence, "23"),
+    ("ПР", "24", "Прогул", Kind::Absence, "24"),
+    ("С", "25", "Страйк", Kind::Absence, "25"),
+    (
+        "ТН",
+        "26",
+        "Оплачувана тимчасова непрацездатність",
+        Kind::Absence,
+        "26-27",
+    ),
+    (
+        "НН",
+        "27",
+        "Неоплачувана тимчасова непрацездатність",
+        Kind::Absence,
+        "26-27",
+    ),
+    (
+        "НЗ",
+        "28",
+        "Неявка з нез’ясованих причин",
+        Kind::Absence,
+        "28-30",
+    ),
+    (
+        "ІВ",
+        "29",
+        "Інші неявки за колективним договором",
+        Kind::Absence,
+        "28-30",
+    ),
+    ("І", "30", "Інші причини неявок", Kind::Absence, "28-30"),
+];
+
+fn kind_of(code: &str) -> Option<Kind> {
+    CODES.iter().find(|c| c.0 == code).map(|c| c.3)
+}
+
+// ---------- режим роботи ----------
+
+/// Режим роботи, чинний з дати `since`. Години — текстом («8», «7,2»).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Regime {
+    pub since: String,
+    /// `week` — за днями тижня, `cycle` — змінний: днів роботи / днів відпочинку.
+    pub kind: String,
+    /// Тиждень: сім значень з понеділка; цикл: одна тривалість зміни.
+    pub hours: Vec<String>,
+    pub work: u32,
+    pub rest: u32,
+}
+
+impl Default for Regime {
+    /// П'ятиденний тиждень по 8 годин.
+    fn default() -> Self {
+        Regime {
+            since: String::new(),
+            kind: "week".into(),
+            hours: ["8", "8", "8", "8", "8", "", ""]
+                .iter()
+                .map(|h| h.to_string())
+                .collect(),
+            work: 0,
+            rest: 0,
+        }
+    }
+}
+
+fn minutes(text: &str) -> Result<i64> {
+    let hundredths = input::parse_scaled(text, 2)?;
+    if !(0..=2400).contains(&hundredths) {
+        return Err(Error(format!("Неправильна кількість годин: «{text}».")));
+    }
+    Ok((hundredths * 60 + 50) / 100)
+}
+
+/// Хвилини як години: «8», «7,2»; нуль — порожньо.
+fn hours(minutes: i64) -> String {
+    if minutes == 0 {
+        return String::new();
+    }
+    let text = scaled((minutes * 100 + 30) / 60, 2);
+    text.chars()
+        .filter(|c| !c.is_whitespace())
+        .collect::<String>()
+        .trim_end_matches('0')
+        .trim_end_matches(',')
+        .to_string()
+}
+
+fn read_regimes(c: &Connection, employee: &[u8]) -> Result<Vec<Regime>> {
+    Ok(c.prepare_cached(
+        "SELECT since, kind, hours, work, rest FROM regime WHERE employee = ?1 ORDER BY since",
+    )?
+    .query_map([employee], |r| {
+        Ok(Regime {
+            since: r.get(0)?,
+            kind: r.get(1)?,
+            hours: r
+                .get::<_, String>(2)?
+                .split(';')
+                .map(String::from)
+                .collect(),
+            work: r.get(3)?,
+            rest: r.get(4)?,
+        })
+    })?
+    .collect::<std::result::Result<_, _>>()?)
+}
+
+fn blob(key: &str) -> Result<Vec<u8>> {
+    match value(key)? {
+        Value::Blob(b) => Ok(b),
+        _ => Err(Error("Виберіть працівника.".into())),
+    }
+}
+
+/// Історія режимів працівника, найновіші перші. Без записів діє п'ятиденний тиждень.
+pub fn regimes(c: &Connection, employee: &str) -> Result<Vec<Regime>> {
+    let mut out = read_regimes(c, &blob(employee)?)?;
+    out.reverse();
+    Ok(out)
+}
+
+fn check_open(c: &Connection, date: &str) -> Result<()> {
+    let lock = input::lock(c)?;
+    if !date.is_empty() && !lock.is_empty() && date <= lock.as_str() {
+        return Err(Error(format!(
+            "Період по {} закритий для змін.",
+            date_ua(&lock)
+        )));
+    }
+    Ok(())
+}
+
+/// Додає режим «діє з» або виправляє наявний (`was` — його дата).
+pub fn regime_save(c: &Connection, employee: &str, was: &str, regime: &Regime) -> Result<()> {
+    let id = blob(employee)?;
+    check_date(&regime.since)?;
+    check_open(c, &regime.since)?;
+    check_open(c, was)?;
+    let cycle = regime.kind == "cycle";
+    if !cycle && regime.kind != "week" {
+        return Err(Error("Виберіть вид режиму.".into()));
+    }
+    if regime.hours.len() != if cycle { 1 } else { 7 } {
+        return Err(Error("Вкажіть тривалість роботи.".into()));
+    }
+    let mut total = 0;
+    for h in &regime.hours {
+        total += minutes(h)?;
+    }
+    if total == 0 || (cycle && (regime.work == 0 || regime.work + regime.rest > 366)) {
+        return Err(Error("Вкажіть тривалість роботи.".into()));
+    }
+    let known = read_regimes(c, &id)?;
+    if regime.since != was && known.iter().any(|r| r.since == regime.since) {
+        return Err(Error(format!(
+            "Запис із датою {} уже є.",
+            date_ua(&regime.since)
+        )));
+    }
+    let tx = c.unchecked_transaction()?;
+    tx.execute(
+        "DELETE FROM regime WHERE employee = ?1 AND since = ?2",
+        (&id, was),
+    )?;
+    tx.execute(
+        "INSERT INTO regime (employee, since, kind, hours, work, rest)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        (
+            &id,
+            &regime.since,
+            &regime.kind,
+            regime.hours.join(";"),
+            if cycle { regime.work } else { 0 },
+            if cycle { regime.rest } else { 0 },
+        ),
+    )?;
+    tx.commit()?;
+    Ok(())
+}
+
+pub fn regime_delete(c: &Connection, employee: &str, since: &str) -> Result<()> {
+    check_date(since)?;
+    check_open(c, since)?;
+    c.execute(
+        "DELETE FROM regime WHERE employee = ?1 AND since = ?2",
+        (blob(employee)?, since),
+    )?;
+    Ok(())
+}
+
+/// Номер дня від початку літочислення — для відліку циклу змін.
+fn day_number(year: i32, month: u32, day: u32) -> i64 {
+    let y = i64::from(year) - i64::from(month <= 2);
+    let m = i64::from((month + 9) % 12);
+    365 * y + y / 4 - y / 100 + y / 400 + (153 * m + 2) / 5 + i64::from(day) - 1
+}
+
+fn parts(date: &str) -> Option<(i32, u32, u32)> {
+    Some((
+        date.get(0..4)?.parse().ok()?,
+        date.get(5..7)?.parse().ok()?,
+        date.get(8..10)?.parse().ok()?,
+    ))
+}
+
+/// Місяць для планування: календар закону та режими працівника.
+struct Plan {
+    year: i32,
+    month: u32,
+    days: u32,
+    calendar: Vec<Day>,
+    martial: calendar::Martial,
+}
+
+impl Plan {
+    fn new(c: &Connection, year: i32, month: u32) -> Result<Self> {
+        let days = calendar::days_in_month(year, month);
+        let martial = martial(c)?;
+        // для років без переліку свят — лише вихідні
+        let calendar = calendar::month(year, month, &martial).unwrap_or_else(|| {
+            (1..=days)
+                .map(|d| {
+                    if calendar::weekday(year, month, d) >= 5 {
+                        Day::Rest
+                    } else {
+                        Day::Work
+                    }
+                })
+                .collect()
+        });
+        Ok(Plan {
+            year,
+            month,
+            days,
+            calendar,
+            martial,
+        })
+    }
+
+    /// Робочий час дня за режимом, у хвилинах.
+    fn minutes(&self, regimes: &[Regime], day: u32) -> i64 {
+        let date = calendar::date(self.year, self.month, day);
+        let standard = Regime::default();
+        let regime = regimes
+            .iter()
+            .rev()
+            .find(|r| r.since <= date)
+            .unwrap_or(&standard);
+        if regime.kind == "cycle" {
+            let Some((y, m, d)) = parts(&regime.since) else {
+                return 0;
+            };
+            let passed = day_number(self.year, self.month, day) - day_number(y, m, d);
+            let length = i64::from(regime.work + regime.rest).max(1);
+            // змінний графік свят не оминає
+            return if passed.rem_euclid(length) < i64::from(regime.work) {
+                regime.hours.first().map_or(0, |h| minutes(h).unwrap_or(0))
+            } else {
+                0
+            };
+        }
+        let weekday = calendar::weekday(self.year, self.month, day) as usize;
+        let planned = regime
+            .hours
+            .get(weekday)
+            .map_or(0, |h| minutes(h).unwrap_or(0));
+        let law = self.calendar[day as usize - 1];
+        let holiday = (weekday < 5 && law == Day::Rest)
+            || (calendar::holidays(self.year).contains(&(self.month, day))
+                && !self.martial.covers(&date));
+        match law {
+            _ if holiday => 0,
+            Day::Short => (planned - 60).max(0),
+            _ => planned,
+        }
+    }
+}
+
+// ---------- табель місяця ----------
+
+#[derive(Debug, Clone, Default)]
+struct Fact {
+    code: String,
+    minutes: i64,
+    night: i64,
+    evening: i64,
+    overtime: i64,
+    planned: bool,
+}
+
+/// Факт працівника за дати місяця: число → запис.
+fn facts(c: &Connection, employee: &[u8], month: &str) -> Result<BTreeMap<u32, Fact>> {
+    Ok(c.prepare_cached(
+        "SELECT date, code, minutes, night, evening, overtime, planned FROM timesheet
+         WHERE employee = ?1 AND date >= ?2 AND date <= ?3",
+    )?
+    .query_map(
+        (employee, format!("{month}-01"), format!("{month}-31")),
+        |r| {
+            let date: String = r.get(0)?;
+            Ok((
+                parts(&date).map_or(0, |p| p.2),
+                Fact {
+                    code: r.get(1)?,
+                    minutes: r.get(2)?,
+                    night: r.get(3)?,
+                    evening: r.get(4)?,
+                    overtime: r.get(5)?,
+                    planned: r.get(6)?,
+                },
+            ))
+        },
+    )?
+    .collect::<std::result::Result<_, _>>()?)
+}
+
+struct Member {
+    id: Vec<u8>,
+    name: String,
+    department: String,
+    position: String,
+    from: u32,
+    to: u32,
+}
+
+/// Працівники, які були в штаті хоч день місяця.
+fn staff(c: &Connection, month: &str) -> Result<Vec<Member>> {
+    let m = parse_month(month)?;
+    if meta::table(c, "ТекущиеКадровыеДанныеСотрудников", None)?.is_none()
+    {
+        return Ok(Vec::new());
+    }
+    let current = Src::open(c, "ТекущиеКадровыеДанныеСотрудников", None)?;
+    let rows: Vec<Vec<Value>> = c
+        .prepare(&format!(
+            "SELECT {}, {}, {}, {}, {} FROM t{}",
+            current.t.sql("Сотрудник"),
+            current.t.sql("ТекущееПодразделение"),
+            current.t.sql("ТекущаяДолжность"),
+            current.t.sql("ДатаПриема"),
+            current.t.sql("ДатаУвольнения"),
+            current.t.id
+        ))?
+        .query_map([], |r| (0..5).map(|i| r.get(i)).collect())?
+        .collect::<std::result::Result<_, _>>()?;
+    let mut out: Vec<Member> = Vec::new();
+    for row in rows {
+        let Value::Blob(id) = &row[0] else { continue };
+        let record = [("hired", row[3].clone()), ("fired", row[4].clone())]
+            .into_iter()
+            .map(|(k, v)| (k.to_string(), v))
+            .collect();
+        let hired = text(&record, "hired").get(..10).unwrap_or("");
+        let fired = text(&record, "fired").get(..10).unwrap_or("");
+        let fired = if fired < "1900" { "" } else { fired };
+        if hired < "1900"
+            || hired > m.last.as_str()
+            || (!fired.is_empty() && fired < m.first.as_str())
+            || out.iter().any(|o| &o.id == id)
+        {
+            continue;
+        }
+        let day = |date: &str| parts(date).map_or(1, |p| p.2);
+        out.push(Member {
+            id: id.clone(),
+            name: title(c, &row[0])?,
+            department: title(c, &row[1])?,
+            position: title(c, &row[2])?,
+            from: if hired > m.first.as_str() {
+                day(hired)
+            } else {
+                1
+            },
+            to: if !fired.is_empty() && fired < m.last.as_str() {
+                day(fired)
+            } else {
+                m.days
+            },
+        });
+    }
+    out.sort_by_cached_key(|o| o.name.to_lowercase());
+    Ok(out)
+}
+
+#[derive(Debug, Serialize)]
+pub struct TimeCode {
+    pub code: String,
+    pub number: String,
+    pub title: String,
+    /// Для коду задаються години.
+    pub timed: bool,
+}
+
+#[derive(Debug, Serialize)]
+pub struct TimeCell {
+    pub code: String,
+    pub hours: String,
+    pub night: String,
+    pub evening: String,
+    pub overtime: String,
+    /// Перенесено з графіка, а не введено.
+    pub planned: bool,
+    /// Години за режимом; порожньо — вихідний.
+    pub plan: String,
+    /// Працівник у цей день не в штаті.
+    pub out: bool,
+}
+
+#[derive(Debug, Serialize)]
+pub struct Absence {
+    pub group: String,
+    pub days: u32,
+}
+
+#[derive(Debug, Serialize)]
+pub struct TimeRow {
+    pub employee: String,
+    pub name: String,
+    pub department: String,
+    pub position: String,
+    pub regime: Regime,
+    pub days: Vec<TimeCell>,
+    pub worked_days: u32,
+    pub worked_hours: String,
+    pub night: String,
+    pub evening: String,
+    pub overtime: String,
+    pub rest_days: u32,
+    pub plan_days: u32,
+    pub plan_hours: String,
+    /// Робочих днів за графіком без відмітки.
+    pub missing: u32,
+    pub absences: Vec<Absence>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct Timesheet {
+    pub month: String,
+    pub codes: Vec<TimeCode>,
+    /// За законом: `work`, `short`, `rest`.
+    pub calendar: Vec<&'static str>,
+    pub rows: Vec<TimeRow>,
+}
+
+fn row(c: &Connection, plan: &Plan, month: &str, member: &Member) -> Result<TimeRow> {
+    let regimes = read_regimes(c, &member.id)?;
+    let facts = facts(c, &member.id, month)?;
+    let mut out = TimeRow {
+        employee: to_key(&Value::Blob(member.id.clone())),
+        name: member.name.clone(),
+        department: member.department.clone(),
+        position: member.position.clone(),
+        regime: regimes
+            .iter()
+            .rev()
+            .find(|r| r.since <= calendar::date(plan.year, plan.month, plan.days))
+            .cloned()
+            .unwrap_or_default(),
+        days: Vec::new(),
+        worked_days: 0,
+        worked_hours: String::new(),
+        night: String::new(),
+        evening: String::new(),
+        overtime: String::new(),
+        rest_days: 0,
+        plan_days: 0,
+        plan_hours: String::new(),
+        missing: 0,
+        absences: Vec::new(),
+    };
+    let (mut worked, mut night, mut evening, mut overtime, mut planned) = (0, 0, 0, 0, 0);
+    for day in 1..=plan.days {
+        let employed = (member.from..=member.to).contains(&day);
+        let norm = if employed {
+            plan.minutes(&regimes, day)
+        } else {
+            0
+        };
+        let fact = facts.get(&day);
+        if norm > 0 {
+            out.plan_days += 1;
+            planned += norm;
+            if fact.is_none() {
+                out.missing += 1;
+            }
+        }
+        let fact = fact.cloned().unwrap_or_default();
+        match kind_of(&fact.code) {
+            Some(Kind::Work) => {
+                out.worked_days += 1;
+                worked += fact.minutes;
+            }
+            Some(Kind::Rest) => {
+                out.rest_days += 1;
+                worked += fact.minutes;
+            }
+            Some(_) => {
+                let group = CODES.iter().find(|c| c.0 == fact.code).map_or("", |c| c.4);
+                let group = if group.is_empty() { &fact.code } else { group };
+                match out.absences.iter_mut().find(|a| a.group == group) {
+                    Some(a) => a.days += 1,
+                    None => out.absences.push(Absence {
+                        group: group.into(),
+                        days: 1,
+                    }),
+                }
+            }
+            None => {}
+        }
+        night += fact.night;
+        evening += fact.evening;
+        overtime += fact.overtime;
+        out.days.push(TimeCell {
+            code: fact.code,
+            hours: hours(fact.minutes),
+            night: hours(fact.night),
+            evening: hours(fact.evening),
+            overtime: hours(fact.overtime),
+            planned: fact.planned,
+            plan: hours(norm),
+            out: !employed,
+        });
+    }
+    out.worked_hours = hours(worked);
+    out.night = hours(night);
+    out.evening = hours(evening);
+    out.overtime = hours(overtime);
+    out.plan_hours = hours(planned);
+    Ok(out)
+}
+
+/// Табель місяця `РРРР-ММ`.
+pub fn timesheet(c: &Connection, month: &str) -> Result<Timesheet> {
+    let m = parse_month(month)?;
+    let plan = Plan::new(c, m.year, m.month)?;
+    let mut rows = Vec::new();
+    for member in staff(c, month)? {
+        rows.push(row(c, &plan, month, &member)?);
+    }
+    Ok(Timesheet {
+        month: month.into(),
+        codes: CODES
+            .iter()
+            .map(|(code, number, title, kind, _)| TimeCode {
+                code: (*code).into(),
+                number: (*number).into(),
+                title: (*title).into(),
+                timed: *kind != Kind::Absence,
+            })
+            .collect(),
+        calendar: plan
+            .calendar
+            .iter()
+            .map(|d| match d {
+                Day::Work => "work",
+                Day::Short => "short",
+                Day::Rest => "rest",
+            })
+            .collect(),
+        rows,
+    })
+}
+
+/// Відмітка дня; порожній код прибирає її.
+#[derive(Debug, Deserialize)]
+pub struct Mark {
+    pub employee: String,
+    pub date: String,
+    pub code: String,
+    pub hours: String,
+    pub night: String,
+    pub evening: String,
+    pub overtime: String,
+}
+
+pub fn timesheet_mark(c: &Connection, mark: &Mark) -> Result<()> {
+    let id = blob(&mark.employee)?;
+    check_date(&mark.date)?;
+    check_open(c, &mark.date)?;
+    if mark.code.is_empty() {
+        c.execute(
+            "DELETE FROM timesheet WHERE employee = ?1 AND date = ?2",
+            (&id, &mark.date),
+        )?;
+        return Ok(());
+    }
+    let kind = kind_of(&mark.code).ok_or_else(|| Error("Невідомий код табеля.".into()))?;
+    let (mut worked, night, evening, overtime) = (
+        minutes(&mark.hours)?,
+        minutes(&mark.night)?,
+        minutes(&mark.evening)?,
+        minutes(&mark.overtime)?,
+    );
+    if kind == Kind::Absence {
+        worked = 0;
+    } else if worked == 0 {
+        // без годин — за графіком дня
+        let (y, m, d) = parts(&mark.date).ok_or_else(|| Error("Вкажіть дати періоду.".into()))?;
+        worked = Plan::new(c, y, m)?.minutes(&read_regimes(c, &id)?, d);
+        if worked == 0 && kind != Kind::Trip {
+            return Err(Error("Вкажіть кількість годин.".into()));
+        }
+    }
+    if night > worked || evening > worked || overtime > worked {
+        return Err(Error(
+            "Нічних, вечірніх чи надурочних годин більше, ніж відпрацьованих.".into(),
+        ));
+    }
+    c.execute(
+        "INSERT OR REPLACE INTO timesheet
+         (employee, date, code, minutes, night, evening, overtime, planned)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0)",
+        (
+            &id, &mark.date, &mark.code, worked, night, evening, overtime,
+        ),
+    )?;
+    Ok(())
+}
+
+/// Переносить графік у факт для робочих днів без відмітки. Наявні відмітки не чіпає.
+/// `employee` порожній — для всіх. Повертає кількість доданих відміток.
+pub fn timesheet_fill(c: &Connection, month: &str, employee: &str) -> Result<usize> {
+    let m = parse_month(month)?;
+    let plan = Plan::new(c, m.year, m.month)?;
+    let tx = c.unchecked_transaction()?;
+    let lock = input::lock(&tx)?;
+    let mut added = 0;
+    for member in staff(&tx, month)? {
+        if !employee.is_empty() && blob(employee)? != member.id {
+            continue;
+        }
+        let regimes = read_regimes(&tx, &member.id)?;
+        for day in member.from..=member.to {
+            let date = calendar::date(m.year, m.month, day);
+            let norm = plan.minutes(&regimes, day);
+            if norm == 0 || (!lock.is_empty() && date <= lock) {
+                continue;
+            }
+            added += tx.execute(
+                "INSERT OR IGNORE INTO timesheet
+                 (employee, date, code, minutes, night, evening, overtime, planned)
+                 VALUES (?1, ?2, 'Р', ?3, 0, 0, 0, 1)",
+                (&member.id, &date, norm),
+            )?;
+        }
+    }
+    tx.commit()?;
+    Ok(added)
+}
+
+// ---------- для зарплати ----------
+
+/// Відпрацьоване за табелем за дні `from..=to` місяця.
+pub(crate) struct Worked {
+    pub days: u32,
+    pub hours: u32,
+    /// Відпрацьовано все, що передбачав графік.
+    pub whole: bool,
+    /// Відмітки, які оплачуються окремо від тарифу.
+    pub extra: bool,
+    /// Графік — звичайний п’ятиденний тиждень.
+    pub standard: bool,
+}
+
+pub(crate) enum Sheet {
+    /// У табелі за ці дні нічого немає.
+    Empty,
+    /// Є відмітки, але не на всі робочі дні графіка.
+    Partial,
+    Full(Worked),
+}
+
+pub(crate) fn worked(
+    c: &Connection,
+    employee: &Value,
+    year: i32,
+    month: u32,
+    from: u32,
+    to: u32,
+) -> Result<Sheet> {
+    let Value::Blob(id) = employee else {
+        return Ok(Sheet::Empty);
+    };
+    if empty(employee) {
+        return Ok(Sheet::Empty);
+    }
+    let facts = facts(c, id, &format!("{year:04}-{month:02}"))?;
+    if facts.range(from..=to).next().is_none() {
+        return Ok(Sheet::Empty);
+    }
+    let plan = Plan::new(c, year, month)?;
+    let regimes = read_regimes(c, id)?;
+    let (mut days, mut total, mut missed, mut extra) = (0, 0, false, false);
+    for day in from..=to {
+        let norm = plan.minutes(&regimes, day);
+        let Some(fact) = facts.get(&day) else {
+            if norm > 0 {
+                return Ok(Sheet::Partial);
+            }
+            continue;
+        };
+        extra |= fact.night > 0 || fact.evening > 0 || fact.overtime > 0;
+        match kind_of(&fact.code) {
+            Some(Kind::Work) => {
+                days += 1;
+                total += fact.minutes;
+                missed |= fact.minutes < norm;
+            }
+            kind => {
+                extra |= kind != Some(Kind::Absence) || matches!(fact.code.as_str(), "В" | "ТН");
+                missed |= norm > 0;
+            }
+        }
+    }
+    Ok(Sheet::Full(Worked {
+        days,
+        hours: u32::try_from((total + 30) / 60).unwrap_or(0),
+        whole: !missed,
+        extra,
+        standard: regimes
+            .iter()
+            .all(|r| r.kind == Regime::default().kind && r.hours == Regime::default().hours),
+    }))
+}

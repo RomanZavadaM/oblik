@@ -26,7 +26,7 @@ impl Default for Martial {
 }
 
 impl Martial {
-    fn covers(&self, date: &str) -> bool {
+    pub(crate) fn covers(&self, date: &str) -> bool {
         !self.from.is_empty()
             && date >= self.from.as_str()
             && (self.to.is_empty() || date <= self.to.as_str())
@@ -55,7 +55,7 @@ pub fn date(year: i32, month: u32, day: u32) -> String {
 }
 
 /// 0 — понеділок.
-fn weekday(year: i32, month: u32, day: u32) -> u32 {
+pub(crate) fn weekday(year: i32, month: u32, day: u32) -> u32 {
     const SHIFT: [i32; 12] = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4];
     let y = if month < 3 { year - 1 } else { year };
     let sunday_first = (y + y / 4 - y / 100 + y / 400 + SHIFT[month as usize - 1] + day as i32) % 7;

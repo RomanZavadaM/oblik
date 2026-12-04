@@ -27,7 +27,7 @@ def needed():
         if CYRILLIC.search(key):
             keys.setdefault(key, where)
 
-    for path in ["app/ui/app.js", "app/ui/work.js", "app/ui/form.js", "app/ui/salary.js", "app/ui/payout.js", "app/ui/policy.js"]:
+    for path in ["app/ui/app.js", "app/ui/work.js", "app/ui/form.js", "app/ui/salary.js", "app/ui/payout.js", "app/ui/policy.js", "app/ui/timesheet.js"]:
         for found in re.finditer(r"\bTR?\(\s*" + LITERAL, read(path)):
             add(found[1].replace('\\"', '"'), path)
     page = read("app/ui/index.html")
@@ -62,6 +62,12 @@ def needed():
         add(text(found[1] or found[2]), "policy.rs")
     for key in ["так", "ні"]:
         add(key, "policy.rs")
+    # назви кодів табеля та днів тижня
+    sheet = read("crates/core/src/timesheet.rs")
+    for found in re.finditer(r"\"\d\d\",\s*" + LITERAL, sheet[sheet.index("const CODES") : sheet.index("fn kind_of")]):
+        add(text(found[1]), "timesheet.rs")
+    for key in ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"]:
+        add(key, "timesheet.js")
     for line in read("crates/core/sections.txt").splitlines():
         if line.startswith("= "):
             add(line[2:].strip(), "sections.txt")

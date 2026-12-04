@@ -153,3 +153,13 @@ summary { cursor: pointer; padding: 3px 0; }
   #paper tr { break-inside: avoid; }
   #paper .mark { display: none; }
 }
+
+.grid-box.timesheet th, .grid-box.timesheet td { padding: 1px 2px; text-align: center; }
+.grid-box.timesheet td:first-child { position: sticky; left: 0; background: var(--panel); text-align: left; z-index: 1; }
+.grid-box.timesheet button.day { min-width: 2.6em; padding: 3px 2px; font-size: .8rem; }
+.grid-box.timesheet button.day.off { background: var(--soft-2); }
+.grid-box.timesheet button.day.planned { font-style: italic; color: var(--muted); }
+.grid-box.timesheet button.day.missing { border-color: var(--gold); }
+.grid-box.timesheet th span.rest { color: var(--danger); }
+.grid-box.timesheet th span.short { color: var(--warning); }
+label.field input.small { width: 5em; text-align: right; }

@@ -1,7 +1,7 @@
 // Вікна відкритої бази. Лише показ: усі суми й відбори рахує ядро.
 // Усі значення вставляються тільки як текст: вони походять із завантаженого файлу.
 const PAGE = 200;
-const SECTIONS = ["balance", "journal", "card", "analytics", "document", "form", "data", "policy"];
+const SECTIONS = ["balance", "journal", "card", "analytics", "document", "form", "data", "policy", "timesheet"];
 const view = { base: null, session: 0 };
 
 function reset(name) {
@@ -44,7 +44,7 @@ function show(section) {
 function mark() {
   const first = view.history[0] ?? view.current;
   const root = typeof first === "object" ? "document" : first;
-  const key = root === "data" ? view.menuKey : ["balance", "journal", "policy"].includes(root) ? root : null;
+  const key = root === "data" ? view.menuKey : ["balance", "journal", "policy", "timesheet"].includes(root) ? root : null;
   for (const b of $("tabs").children) b.classList.toggle("active", b.dataset.key === key);
 }
 
@@ -100,6 +100,7 @@ function renderTabs() {
     button("journal", T("Журнал проводок"), openJournal),
     button("balance", T("Відомість"), () => tab("balance")),
     button("all", T("Усі дані"), openAll),
+    button("timesheet", T("Табель"), openTimesheet),
     button("policy", T("Облікова політика"), openPolicy),
   );
   mark();
@@ -142,7 +143,8 @@ async function openWork(name) {
   $("title").textContent = name;
   $("lock").textContent = "";
   showLock();
-  for (const id of ["balance-table", "journal-table", "journal-pager", "journal-sum", "card-table", "analytics-table", "document-body", "rows-table", "tables", "rows-pager", "group", "tabs", "policy-sections", "policy-body"]) $(id).replaceChildren();
+  for (const id of ["balance-table", "journal-table", "journal-pager", "journal-sum", "card-table", "analytics-table", "document-body", "rows-table", "tables", "rows-pager", "group", "tabs", "policy-sections", "policy-body", "time-body"]) $(id).replaceChildren();
+  Object.assign(timeView, { month: "", data: null, who: null, regimes: [], edit: null });
   Object.assign(policyView, { section: null, series: "", data: null, edit: null });
   $("table-title").textContent = T("Виберіть зліва");
   $("search").value = $("table-filter").value = $("data-from").value = $("data-to").value = "";

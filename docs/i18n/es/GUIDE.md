@@ -32,6 +32,13 @@ En un diario pulse «+ Nuevo». «Mostrar asientos» no guarda nada; «Guardar y
 ## Diario de asientos
 Todos los asientos del periodo por fecha. Filtre por cuenta del debe y del haber (código, con subcuentas) y por texto del concepto, documento o analítica, o por importe exacto. La fila abre el documento.
 
+## Control horario
+La pestaña «Control horario» muestra el mes por empleados y días. Elija una marca (códigos del formulario P-5), si procede horas, nocturnas, vespertinas o extras, y haga clic en los días. «Rellenar según horario» copia el horario en los días laborables vacíos; esas marcas aparecen en cursiva y las anteriores se conservan.
+
+Haga clic en el nombre para fijar el régimen con fecha «Vigente desde»: por días de la semana o ciclo de turnos (p. ej., 2/2). Sin registro rige la semana de cinco días de 8 horas.
+
+Cuando todos los días laborables están marcados, la nómina toma del control horario los días y horas trabajados. Vacaciones, bajas, viajes, trabajo en días libres y horas nocturnas se calculan a mano; el programa avisa. Aún no se imprime el formulario P-5 desde aquí.
+
 ## Nómina
 «Rellenar» toma empleados y tarifas de la base y calcula devengos, IRPF, tasa militar y contribución social. Revise los avisos, corrija líneas, pulse «Recalcular» y guarde. Un «Anticipo» no genera asientos. Aún no se calculan solos: vacaciones, bajas, indexación, complemento hasta el salario mínimo (solo aviso); el beneficio fiscal lo elige usted.
 

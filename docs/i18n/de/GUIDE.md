@@ -32,6 +32,13 @@ Im Journal „+ Neu“ drücken. „Buchungen anzeigen“ speichert nichts; „S
 ## Buchungsjournal
 Alle Buchungen eines Zeitraums nach Datum. Filter nach Soll- und Habenkonto (Nummer, Unterkonten inklusive), nach Text in Buchungstext, Beleg oder Analytik oder nach genauem Betrag. Eine Zeile öffnet den Beleg.
 
+## Zeiterfassung
+Der Reiter „Zeiterfassung“ zeigt den Monat nach Mitarbeitern und Tagen. Eintrag wählen (Codes des Formulars P-5), ggf. Stunden, Nacht-, Abend- oder Überstunden, und Tage anklicken. „Aus Plan füllen“ überträgt den Plan in leere Arbeitstage; diese Einträge sind kursiv, vorhandene bleiben.
+
+Klick auf den Namen legt das Arbeitszeitmodell mit „Gültig ab“ fest: nach Wochentagen oder als Schichtzyklus (z. B. 2/2). Ohne Eintrag gilt die Fünftagewoche mit 8 Stunden.
+
+Sind alle Plantage erfasst, übernimmt die Lohnabrechnung Tage und Stunden aus der Zeiterfassung. Urlaub, Krankheit, Dienstreisen, Arbeit an freien Tagen und Nachtstunden manuell abrechnen — das Programm weist darauf hin. Der Druck des Formulars P-5 aus der Zeiterfassung fehlt noch.
+
 ## Lohnabrechnung
 „Ausfüllen“ übernimmt Mitarbeiter und Tarife aus der Datenbank und berechnet Bezüge, Einkommensteuer, Militärabgabe und Sozialbeitrag. Hinweise prüfen, Zeilen korrigieren, „Neu berechnen“ und speichern. Eine „Abschlagszahlung“ bucht nichts. Noch nicht automatisch: Urlaubs- und Krankengeld, Indexierung, Aufstockung auf den Mindestlohn (nur Hinweis); die Steuervergünstigung wählen Sie selbst.
 

@@ -216,6 +216,12 @@ fn main() {
             data::policy_save,
             data::policy_delete,
             data::policy_applied,
+            data::timesheet,
+            data::timesheet_mark,
+            data::timesheet_fill,
+            data::regimes,
+            data::regime_save,
+            data::regime_delete,
             data::rows,
             data::groups
         ])

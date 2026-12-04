@@ -1087,3 +1087,96 @@ fn own_history_and_martial_law_keep_their_periods() {
     policy_delete(&c, "martial", "", "2022-02-24").unwrap();
     assert!(policy(&c, "martial", "").unwrap().rows.is_empty());
 }
+
+fn mark(date: &str, code: &str, hours: &str) -> Mark {
+    Mark {
+        employee: "bb1".into(),
+        date: date.into(),
+        code: code.into(),
+        hours: hours.into(),
+        night: String::new(),
+        evening: String::new(),
+        overtime: String::new(),
+    }
+}
+
+#[test]
+fn timesheet_follows_the_regime_and_feeds_the_salary() {
+    let (_dir, c) = base();
+    with_salary(&c);
+    let employee = |c: &Connection| timesheet(c, "2026-03").unwrap().rows.remove(0);
+    let row = employee(&c);
+    // воєнний стан: свята не вихідні
+    assert_eq!((row.plan_days, row.plan_hours.as_str()), (22, "176"));
+    assert_eq!((row.worked_days, row.missing), (0, 22));
+    assert_eq!(row.days[0].plan, "");
+    assert_eq!(row.days[1].plan, "8");
+
+    // змінний графік 2/2 по 12 годин з 1 березня
+    let mut shifts = Regime {
+        since: "2026-03-01".into(),
+        kind: "cycle".into(),
+        hours: vec!["12".into()],
+        work: 2,
+        rest: 2,
+    };
+    regime_save(&c, "bb1", "", &shifts).unwrap();
+    assert!(regime_save(&c, "bb1", "", &shifts).is_err());
+    let row = employee(&c);
+    assert_eq!((row.plan_days, row.plan_hours.as_str()), (16, "192"));
+    let planned: Vec<&str> = row.days[..5].iter().map(|d| d.plan.as_str()).collect();
+    assert_eq!(planned, ["12", "12", "", "", "12"]);
+    // попередній місяць лишається п'ятиденним
+    assert_eq!(timesheet(&c, "2026-02").unwrap().rows[0].plan_days, 20);
+    shifts.since = "2026-04-01".into();
+    regime_save(&c, "bb1", "2026-03-01", &shifts).unwrap();
+    regime_delete(&c, "bb1", "2026-04-01").unwrap();
+    assert!(regimes(&c, "bb1").unwrap().is_empty());
+
+    let filled = |c: &Connection| {
+        let mut input = blank(c, "НачислениеЗарплаты", "").unwrap();
+        input.date = "2026-03-31".into();
+        salary_count(c, &input, true).unwrap()
+    };
+    timesheet_mark(&c, &mark("2026-03-02", "В", "")).unwrap();
+    let partial = filled(&c);
+    assert_eq!(partial.accruals[0].days, 22);
+    assert!(partial.warnings.iter().any(|w| w.contains("не повністю")));
+
+    // графік переноситься лише в порожні дні: відпустка лишається
+    assert_eq!(timesheet_fill(&c, "2026-03", "").unwrap(), 21);
+    assert_eq!(timesheet_fill(&c, "2026-03", "").unwrap(), 0);
+    timesheet_mark(&c, &mark("2026-03-03", "Р", "4,5")).unwrap();
+    let row = employee(&c);
+    assert_eq!(
+        (row.worked_days, row.worked_hours.as_str(), row.missing),
+        (21, "164,5", 0)
+    );
+    assert_eq!(
+        (row.absences[0].group.as_str(), row.absences[0].days),
+        ("8-10", 1)
+    );
+    assert!(!row.days[2].planned && row.days[3].planned);
+    let salary = filled(&c);
+    assert_eq!(
+        (salary.accruals[0].days, salary.accruals[0].hours),
+        (21, 165)
+    );
+    assert_eq!(salary.accruals[0].result, "21\u{a0}000,00");
+    assert!(salary.warnings.iter().any(|w| w.contains("окремо")));
+
+    // повністю відпрацьований графік оплачується повністю
+    timesheet_mark(&c, &mark("2026-03-02", "Р", "")).unwrap();
+    timesheet_mark(&c, &mark("2026-03-03", "Р", "8")).unwrap();
+    let salary = filled(&c);
+    assert_eq!(salary.accruals[0].days, 22);
+    assert!(salary.warnings.is_empty(), "{:?}", salary.warnings);
+
+    set_lock(&c, "2026-03-31").unwrap();
+    assert!(timesheet_mark(&c, &mark("2026-03-02", "", "")).is_err());
+    set_lock(&c, "").unwrap();
+    timesheet_mark(&c, &mark("2026-03-02", "", "")).unwrap();
+    assert_eq!(employee(&c).missing, 1);
+    assert!(timesheet_mark(&c, &mark("2026-03-07", "РВ", "")).is_err());
+    assert!(timesheet_mark(&c, &mark("2026-03-04", "Р", "25")).is_err());
+}

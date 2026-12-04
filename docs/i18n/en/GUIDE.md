@@ -32,6 +32,13 @@ In a journal press “+ New”. “Show entries” saves nothing; “Save and po
 ## Entry journal
 All entries of a period in date order. Filter by debit and credit account (code, sub-accounts included) and by text in the note, document or analytics, or by an exact amount. A row opens the document.
 
+## Timesheet
+The “Timesheet” tab shows the month by employee and day. Pick a mark (codes of form P-5), optionally hours, night, evening or overtime, and click days. “Fill from schedule” copies the schedule into empty working days; such marks are shown in italics and earlier entries are kept.
+
+Click a name to set the work regime with an “Effective from” date: by weekdays or a shift cycle (for example 2/2). Without an entry a five-day week of 8 hours applies.
+
+When every scheduled working day is marked, payroll accrual takes worked days and hours from the timesheet. Accrue leave, sick pay, business trips, days-off work and night hours manually — the program warns you. Printing form P-5 from the timesheet is not available yet.
+
 ## Payroll accrual
 “Fill in” takes employees and rates from the database and calculates accruals, personal income tax, military levy and social contribution. Check the warnings, correct lines, press “Recalculate” and save. An “Advance payment” posts nothing. Not calculated automatically yet: vacation pay, sick pay, indexation, top-up to the minimum wage (warning only); you choose the tax benefit.
 

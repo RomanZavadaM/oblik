@@ -5,6 +5,7 @@ use oblik_core::{
     FormData, Groups, Input, Journal, JournalFilter, Kind, Only, Page, Policy, PolicyChange,
     PolicySection, Printed, Salary, Sheet, TableInfo, Unpaid, Usages,
 };
+use oblik_core::{Mark, Regime, Timesheet};
 use oblik_storage::rusqlite::Connection;
 use serde::Serialize;
 use std::path::PathBuf;
@@ -399,4 +400,59 @@ pub async fn policy_delete(
 #[tauri::command]
 pub async fn policy_applied(s: State<'_, Bases>, name: String, date: String) -> R<Vec<Applied>> {
     query(s, name, move |c| oblik_core::policy_applied(c, &date)).await
+}
+
+#[tauri::command]
+pub async fn timesheet(s: State<'_, Bases>, name: String, month: String) -> R<Timesheet> {
+    query(s, name, move |c| oblik_core::timesheet(c, &month)).await
+}
+
+#[tauri::command]
+pub async fn timesheet_mark(s: State<'_, Bases>, name: String, mark: Mark) -> R<()> {
+    query(s, name, move |c| oblik_core::timesheet_mark(c, &mark)).await
+}
+
+#[tauri::command]
+pub async fn timesheet_fill(
+    s: State<'_, Bases>,
+    name: String,
+    month: String,
+    employee: String,
+) -> R<usize> {
+    query(s, name, move |c| {
+        oblik_core::timesheet_fill(c, &month, &employee)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn regimes(s: State<'_, Bases>, name: String, employee: String) -> R<Vec<Regime>> {
+    query(s, name, move |c| oblik_core::regimes(c, &employee)).await
+}
+
+#[tauri::command]
+pub async fn regime_save(
+    s: State<'_, Bases>,
+    name: String,
+    employee: String,
+    was: String,
+    regime: Regime,
+) -> R<()> {
+    query(s, name, move |c| {
+        oblik_core::regime_save(c, &employee, &was, &regime)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn regime_delete(
+    s: State<'_, Bases>,
+    name: String,
+    employee: String,
+    since: String,
+) -> R<()> {
+    query(s, name, move |c| {
+        oblik_core::regime_delete(c, &employee, &since)
+    })
+    .await
 }

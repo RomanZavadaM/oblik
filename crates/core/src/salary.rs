@@ -6,6 +6,7 @@ use crate::calendar::{self, Day, Martial};
 use crate::input::{self, entry, parse_scaled, Posting, Side};
 use crate::meta::{self, Table};
 use crate::salary_calc::{self as calc, Method, Time};
+use crate::timesheet;
 use crate::{hex, key, presentation, scaled, unkey};
 use oblik_storage::rusqlite::{types::Value, Connection, OptionalExtension};
 use oblik_storage::{Error, Result};
@@ -670,6 +671,45 @@ pub(crate) fn fill(
             None => (0, 0),
         };
         let whole = first == 1 && last == m.days;
+        // увесь місяць — норма документа, інакше робочі дні календаря
+        let mut counted = if whole {
+            (out.norm_days, out.norm_hours)
+        } else {
+            (
+                i64::from(worked_days).min(out.norm_days),
+                i64::from(worked_hours).min(out.norm_hours),
+            )
+        };
+        match timesheet::worked(c, &employee, m.year, m.month, first, last)? {
+            timesheet::Sheet::Empty => {}
+            timesheet::Sheet::Partial => warn(
+                &mut out,
+                format!("{name}: табель заповнено не повністю, дні взято з календаря."),
+            ),
+            timesheet::Sheet::Full(sheet) => {
+                // повністю відпрацьований графік не зменшує оплату, хоч скільки в ньому днів
+                if !sheet.whole {
+                    counted = (
+                        i64::from(sheet.days).min(out.norm_days),
+                        i64::from(sheet.hours).min(out.norm_hours),
+                    );
+                    if !sheet.standard {
+                        warn(
+                            &mut out,
+                            format!("{name}: графік відрізняється від норми документа, перевірте дні та суму."),
+                        );
+                    }
+                }
+                if sheet.extra {
+                    warn(
+                        &mut out,
+                        format!(
+                            "{name}: у табелі є час, що оплачується окремо, нарахуйте його вручну."
+                        ),
+                    );
+                }
+            }
+        }
         out.accruals.push(Accrual {
             employee: to_key(&employee),
             department: to_key(&get(&row, "ТекущееПодразделение")),
@@ -679,17 +719,8 @@ pub(crate) fn fill(
             to,
             size: shown(size),
             result: String::new(),
-            // увесь місяць — норма документа, інакше робочі дні календаря
-            days: if whole {
-                out.norm_days
-            } else {
-                i64::from(worked_days).min(out.norm_days)
-            },
-            hours: if whole {
-                out.norm_hours
-            } else {
-                i64::from(worked_hours).min(out.norm_hours)
-            },
+            days: counted.0,
+            hours: counted.1,
             auto: true,
         });
     }
