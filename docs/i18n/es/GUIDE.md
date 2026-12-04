@@ -29,6 +29,12 @@ También: informe de gastos, factura fiscal, formularios de nómina, órdenes de
 ## Introducir documentos
 En un diario pulse «+ Nuevo». «Mostrar asientos» no guarda nada; «Guardar y contabilizar» guarda. Solo se editan o eliminan los documentos introducidos en este programa; cualquier documento de esos tipos se puede copiar.
 
+## Diario de asientos
+Todos los asientos del periodo por fecha. Filtre por cuenta del debe y del haber (código, con subcuentas) y por texto del concepto, documento o analítica, o por importe exacto. La fila abre el documento.
+
+## Nómina
+«Rellenar» toma empleados y tarifas de la base y calcula devengos, IRPF, tasa militar y contribución social. Revise los avisos, corrija líneas, pulse «Recalcular» y guarde. Un «Anticipo» no genera asientos. Aún no se calculan solos: vacaciones, bajas, indexación, complemento hasta el salario mínimo (solo aviso); el beneficio fiscal lo elige usted.
+
 ## Periodo cerrado
 El botón de arriba a la derecha fija la fecha hasta la que (inclusive) no se permiten cambios. Un campo vacío quita el bloqueo.
 

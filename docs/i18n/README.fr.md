@@ -13,10 +13,11 @@ Comptabilité de bureau écrite en Rust pour Windows et macOS. Sans serveur ; un
 - balance, fiches de comptes et de documents, analytique, journaux, recherche ;
 - banque, caisse, opérations manuelles, transferts, sorties, réceptions, vente de services (FIFO) ;
 - principaux formulaires imprimés (pièces de caisse, ordre de paiement, facture, attestation de service, bons de livraison, paie, etc.) ;
+- paie (première version) et journal des écritures ;
 - verrouillage des périodes clôturées ; interface en 8 langues.
 
 ## Pas encore disponible
-TVA, paie, vente de marchandises, états, autres formulaires imprimés, export vers 1C. **Vérifiez sur une copie de vos données.**
+TVA, indemnités de congés et de maladie, vente de marchandises, états, autres formulaires imprimés, export vers 1C. **Vérifiez sur une copie de vos données.**
 
 📘 [Guide d’utilisation](fr/GUIDE.md)
 

@@ -29,6 +29,12 @@ Außerdem: Reisekostenabrechnung, Steuerrechnung, Lohnformulare, Personalanordnu
 ## Belege erfassen
 Im Journal „+ Neu“ drücken. „Buchungen anzeigen“ speichert nichts; „Speichern und buchen“ speichert. Ändern und löschen lassen sich nur in diesem Programm erfasste Belege; kopieren kann man auch importierte Belege dieser Arten.
 
+## Buchungsjournal
+Alle Buchungen eines Zeitraums nach Datum. Filter nach Soll- und Habenkonto (Nummer, Unterkonten inklusive), nach Text in Buchungstext, Beleg oder Analytik oder nach genauem Betrag. Eine Zeile öffnet den Beleg.
+
+## Lohnabrechnung
+„Ausfüllen“ übernimmt Mitarbeiter und Tarife aus der Datenbank und berechnet Bezüge, Einkommensteuer, Militärabgabe und Sozialbeitrag. Hinweise prüfen, Zeilen korrigieren, „Neu berechnen“ und speichern. Eine „Abschlagszahlung“ bucht nichts. Noch nicht automatisch: Urlaubs- und Krankengeld, Indexierung, Aufstockung auf den Mindestlohn (nur Hinweis); die Steuervergünstigung wählen Sie selbst.
+
 ## Gesperrter Zeitraum
 Die Schaltfläche oben rechts legt das Datum fest, bis zu dem (einschließlich) Änderungen gesperrt sind. Ein leeres Feld hebt die Sperre auf.
 

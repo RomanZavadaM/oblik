@@ -13,10 +13,11 @@ Contabilidad de escritorio en Rust para Windows y macOS. Sin servidor; cada empr
 - balance, mayor y fichas de documentos, analítica, diarios, búsqueda;
 - banco, caja, operaciones manuales, traslados, bajas, recepciones, venta de servicios (FIFO);
 - principales formularios impresos (recibos de caja, orden de pago, factura, acta de servicios, albaranes, nómina y otros);
+- nómina (primera versión) y diario de asientos;
 - bloqueo de periodos cerrados; interfaz en 8 idiomas.
 
 ## Aún no disponible
-IVA, nómina, venta de mercancías, informes, otros formularios impresos, exportación a 1C. **Compruebe con una copia de sus datos.**
+IVA, vacaciones y bajas, venta de mercancías, informes, otros formularios impresos, exportación a 1C. **Compruebe con una copia de sus datos.**
 
 📘 [Guía de usuario](es/GUIDE.md)
 

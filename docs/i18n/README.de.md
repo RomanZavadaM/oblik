@@ -13,10 +13,11 @@ Desktop-Buchhaltung in Rust für Windows und macOS. Ohne Server; jedes Unternehm
 - Saldenliste, Kontenblätter und Belegansicht, Analytik, Journale, Suche;
 - Bank, Kasse, manuelle Vorgänge, Umlagerung, Abschreibung, Wareneingang, Leistungsverkauf (FIFO);
 - wichtigste Druckformulare (Kassenbelege, Zahlungsauftrag, Rechnung, Leistungsnachweis, Lieferscheine, Lohnliste u. a.);
+- Lohnabrechnung (erste Version) und Buchungsjournal;
 - Sperre abgeschlossener Zeiträume; Oberfläche in 8 Sprachen.
 
 ## Noch nicht enthalten
-USt, Lohn, Warenverkauf, Berichte, weitere Druckformulare, Export nach 1C. **An einer Datenkopie prüfen.**
+USt, Urlaubs- und Krankengeld, Warenverkauf, Berichte, weitere Druckformulare, Export nach 1C. **An einer Datenkopie prüfen.**
 
 📘 [Benutzerhandbuch](de/GUIDE.md)
 

@@ -29,6 +29,12 @@ Also available: expense report, tax invoice, payroll forms, HR orders, power of 
 ## Entering documents
 In a journal press “+ New”. “Show entries” saves nothing; “Save and post” saves. Only documents entered in this program can be edited or deleted; imported documents of the supported types can be copied too.
 
+## Entry journal
+All entries of a period in date order. Filter by debit and credit account (code, sub-accounts included) and by text in the note, document or analytics, or by an exact amount. A row opens the document.
+
+## Payroll accrual
+“Fill in” takes employees and rates from the database and calculates accruals, personal income tax, military levy and social contribution. Check the warnings, correct lines, press “Recalculate” and save. An “Advance payment” posts nothing. Not calculated automatically yet: vacation pay, sick pay, indexation, top-up to the minimum wage (warning only); you choose the tax benefit.
+
 ## Closed period
 The button at the top right sets the date through which (inclusive) changes are forbidden. An empty field removes the lock.
 
