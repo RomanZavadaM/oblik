@@ -27,7 +27,7 @@ def needed():
         if CYRILLIC.search(key):
             keys.setdefault(key, where)
 
-    for path in ["app/ui/app.js", "app/ui/work.js", "app/ui/form.js"]:
+    for path in ["app/ui/app.js", "app/ui/work.js", "app/ui/form.js", "app/ui/salary.js"]:
         for found in re.finditer(r"\bTR?\(\s*" + LITERAL, read(path)):
             add(found[1].replace('\\"', '"'), path)
     page = read("app/ui/index.html")
@@ -39,13 +39,14 @@ def needed():
         r"\b(?:Error|broken|invalid|at)\(\s*(?:format!\(\s*)?" + LITERAL
         + r"|\bstage:\s*" + LITERAL
     )
+    warning = re.compile(r"(?:\bwarn\(\s*[^,()]*,\s*|let text = )(?:format!\(\s*)?" + LITERAL)
     word = re.compile(r"\breference\([^()\"]*,\s*" + LITERAL)
     for path in sorted(ROOT.glob("crates/*/src/*.rs")):
         if path.name.endswith("tests.rs"):
             continue
         code = path.read_text(encoding="utf-8").split("#[cfg(test)]\nmod ")[0]
         code = re.sub(r"(?m)^\s*//.*$", "", code)
-        for pattern in (call, word):
+        for pattern in (call, word, warning):
             for found in pattern.finditer(code):
                 add(text(next(g for g in found.groups() if g is not None)), path.name)
     # назви, які ядро й імпорт віддають вікнам як заголовки

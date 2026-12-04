@@ -87,6 +87,7 @@ function sideFields(side, title, auto) {
 
 function renderForm() {
   const { data, input: doc } = entering;
+  if (doc.salary) return renderSalary();
   if (doc.goods) return renderGoods();
   const money = data.form.money;
   const scroll = $("form-body").scrollTop;
@@ -278,7 +279,7 @@ async function openForm(name, doc, title) {
   if (!data) return;
   if (!doc.date) doc.date = today();
   doc.titles ??= {};
-  if (!doc.goods && !doc.lines.length) doc.lines.push({ dt: { account: "", dims: [], quantity: "" }, ct: { account: "", dims: [], quantity: "" }, amount: "", note: "", income: "" });
+  if (!doc.goods && !doc.salary && !doc.lines.length) doc.lines.push({ dt: { account: "", dims: [], quantity: "" }, ct: { account: "", dims: [], quantity: "" }, amount: "", note: "", income: "" });
   Object.assign(entering, { data, input: doc });
   $("form-title").textContent = `${data.form.title}: ${title}`;
   renderForm();

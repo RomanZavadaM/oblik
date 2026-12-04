@@ -69,6 +69,14 @@ label.field { display: flex; flex-direction: column; gap: 2px; font-size: .8rem;
 label.field input, label.field select, label.field button { font: inherit; font-size: .9rem; padding: 4px 6px; max-width: 320px; }
 button.value { min-width: 180px; text-align: left; }
 fieldset { border: 1px solid #8886; margin: 0 0 8px; }
+.grid-box { overflow-x: auto; margin-bottom: 6px; }
+.grid-box table { width: max-content; min-width: 0; }
+.grid-box input.num { width: 6.5em; text-align: right; }
+.grid-box input.small { width: 3.5em; text-align: right; }
+.grid-box input[type="date"] { width: 8.5em; }
+.grid-box td button.value { min-width: 100px; max-width: 230px; }
+.grid-box th, .grid-box td { padding: 3px 4px; }
+.warnings { margin: 0 0 8px; }
 #form-body > button { align-self: flex-start; }
 #pick-list { height: 300px; width: 460px; max-width: 80vw; }
 #pick-list li { padding: 4px 8px; cursor: pointer; }

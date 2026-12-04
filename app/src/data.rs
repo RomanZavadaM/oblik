@@ -2,7 +2,7 @@
 use crate::{err, safe_file_name, with, Bases, R};
 use oblik_core::{
     Analytics, AppSection, Balance, Card, CardRow, Choice, Document, Filter, Form, FormData,
-    Groups, Input, Kind, Only, Page, Printed, TableInfo, Usages,
+    Groups, Input, Kind, Only, Page, Printed, Salary, TableInfo, Usages,
 };
 use oblik_storage::rusqlite::Connection;
 use serde::Serialize;
@@ -293,6 +293,17 @@ pub async fn draft(s: State<'_, Bases>, name: String, id: String) -> R<Input> {
 #[tauri::command]
 pub async fn own(s: State<'_, Bases>, name: String, id: String) -> R<Option<Input>> {
     query(s, name, move |c| oblik_core::own(c, &id)).await
+}
+
+/// Заповнює (`fill`) або перераховує нарахування зарплати; у базу нічого не пише.
+#[tauri::command]
+pub async fn salary_count(
+    s: State<'_, Bases>,
+    name: String,
+    input: Input,
+    fill: bool,
+) -> R<Salary> {
+    query(s, name, move |c| oblik_core::salary_count(c, &input, fill)).await
 }
 
 #[tauri::command]

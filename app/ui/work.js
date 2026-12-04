@@ -298,7 +298,8 @@ async function openDocument(id, back = false) {
     b.onclick = () => openPrint(id, f.id);
     return b;
   }));
-  $("doc-copy").hidden = !doc.form;
+  // нарахування зарплати не копіюється: його заповнюють з даних
+  $("doc-copy").hidden = !doc.form || doc.form === "НачислениеЗарплаты";
   $("doc-edit").hidden = $("doc-delete").hidden = !doc.own;
   $("document-title").textContent = doc.kind === "Документ" ? doc.title
     : doc.account ? `${TR("Рахунок")} ${doc.title}`

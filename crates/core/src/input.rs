@@ -6,6 +6,7 @@
 use crate::card::{entry_row, CardRow, ENTRY_COLUMNS};
 use crate::goods::{self, Goods};
 use crate::meta::{self, Table};
+use crate::salary::{self, Salary};
 use crate::{check_date, hex, key, money, presentation, scaled, shown, unhex, unkey};
 use oblik_storage::rusqlite::{params_from_iter, types::Value, Connection, OptionalExtension};
 use oblik_storage::{Error, Result};
@@ -31,6 +32,7 @@ pub enum Scheme {
     WriteOff,
     Purchase,
     Sale,
+    Salary,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -46,7 +48,7 @@ pub struct Form {
 }
 
 /// Документи, які можна вводити.
-const FORMS: [(&str, Scheme, Money, &str); 9] = [
+const FORMS: [(&str, Scheme, Money, &str); 10] = [
     (
         "ПоступлениеНаРасчетныйСчет",
         Scheme::Money,
@@ -76,6 +78,7 @@ const FORMS: [(&str, Scheme, Money, &str); 9] = [
     ("СписаниеТоваров", Scheme::WriteOff, Money::No, ""),
     ("ПоступлениеТоваровУслуг", Scheme::Purchase, Money::No, ""),
     ("РеализацияТоваровУслуг", Scheme::Sale, Money::No, ""),
+    (salary::DOC, Scheme::Salary, Money::No, ""),
 ];
 
 const PART: &str = "РасшифровкаПлатежа";
@@ -124,6 +127,8 @@ pub struct Input {
     pub lines: Vec<Line>,
     /// Заповнюється замість `lines` для товарних документів.
     pub goods: Option<Goods>,
+    /// Заповнюється замість `lines` для нарахування зарплати.
+    pub salary: Option<Salary>,
     /// Назви вибраних значень за їхніми ключами; лише для показу.
     pub titles: BTreeMap<String, String>,
 }
@@ -414,8 +419,12 @@ pub fn values(c: &Connection, kind: &str, search: &str, owner: &str) -> Result<V
     };
     match source {
         Values::Catalog(name) => {
-            let t = meta::table(c, &name, None)?
-                .ok_or_else(|| Error("Довідника немає в базі.".into()))?;
+            // види нарахувань і утримань звуться так само, як регістри
+            let t = match meta::table(c, &name, Some("План видів розрахунку"))? {
+                Some(t) => Some(t),
+                None => meta::table(c, &name, None)?,
+            }
+            .ok_or_else(|| Error("Довідника немає в базі.".into()))?;
             let mut sql = format!("SELECT {} FROM t{} WHERE 1", t.sql("ID"), t.id);
             // позначені на вилучення та групи не пропонуються
             if t.column("Marked").is_some() {
@@ -706,8 +715,19 @@ fn remove(c: &Connection, table: &Table, id: &[u8]) -> Result<()> {
             part.delete(c, "_Owner", &value)?;
         }
     }
-    if let Some(book) = meta::table(c, INCOME_BOOK, None)? {
-        book.delete(c, "Recorder", &value)?;
+    // рухи документа в усіх регістрах
+    for (_, register) in meta::of_kinds(
+        c,
+        &[
+            "Регістр відомостей",
+            "Регістр накопичення",
+            "Регістр розрахунку",
+        ],
+    )? {
+        if register.column("Recorder").is_some() {
+            register.index(c, "Recorder")?;
+            register.delete_if_any(c, "Recorder", &value)?;
+        }
     }
     table.delete(c, "ID", &value)?;
     for sql in [
@@ -816,6 +836,18 @@ fn write(c: &Connection, input: &Input, id: &[u8]) -> Result<()> {
             n => n.to_string(),
         };
         let header = goods::post(c, &form, &table, input, id, &period)?;
+        return finish(c, &form, &table, input, id, &period, &number, header);
+    }
+    if form.scheme == Scheme::Salary {
+        let number = match input.number.trim() {
+            "" => next_number(c, &table)?,
+            n => n.to_string(),
+        };
+        let filled = input
+            .salary
+            .as_ref()
+            .ok_or_else(|| Error("Додайте хоча б один рядок.".into()))?;
+        let header = salary::post(c, filled, &period, &number, id)?;
         return finish(c, &form, &table, input, id, &period, &number, header);
     }
     if input.lines.is_empty() {
@@ -1190,6 +1222,9 @@ pub fn draft(c: &Connection, id: &str) -> Result<Input> {
     }
     let (form, (operation, comment)) =
         source.ok_or_else(|| Error("Такий документ копіювати не можна.".into()))?;
+    if form.scheme == Scheme::Salary {
+        return Err(Error("Такий документ копіювати не можна.".into()));
+    }
     if !matches!(form.scheme, Scheme::Money | Scheme::Manual) {
         let (_, table) = self::form(c, form.name)?;
         let goods = goods::read(c, &form, &table, &value)?;
@@ -1333,6 +1368,11 @@ pub fn blank(c: &Connection, name: &str, operation: &str) -> Result<Input> {
     if form.scheme == Scheme::Manual {
         return Ok(input);
     }
+    if form.scheme == Scheme::Salary {
+        input.lines.clear();
+        input.salary = Some(Salary::default());
+        return Ok(input);
+    }
     let operation = match operation {
         // без вибору — найчастіша операція серед останніх документів
         "" => c
@@ -1397,4 +1437,32 @@ pub fn blank(c: &Connection, name: &str, operation: &str) -> Result<Input> {
         input.lines = vec![line];
     }
     Ok(input)
+}
+
+/// Заповнення чи перерахунок нарахування зарплати за введеним у вікні.
+/// `fill` — зібрати працівників наново, інакше лише перерахувати показані рядки.
+pub fn salary_count(c: &Connection, input: &Input, fill: bool) -> Result<Salary> {
+    index(c)?;
+    check_date(&input.date).map_err(|_| Error("Вкажіть дату документа.".into()))?;
+    let time = if input.time.is_empty() {
+        "12:00:00"
+    } else {
+        &input.time
+    };
+    let period = format!("{} {time}", input.date);
+    let own = if input.id.is_empty() {
+        Vec::new()
+    } else {
+        unhex(&input.id)?
+    };
+    let mut data = input.salary.clone().unwrap_or_default();
+    if data.month.is_empty() {
+        data.month = salary::month_of(&input.date);
+    }
+    if fill {
+        return salary::fill(c, &data, &period, &input.number, &own);
+    }
+    data.warnings.clear();
+    salary::recalculate(c, &mut data, &period, &input.number, &own)?;
+    Ok(data)
 }

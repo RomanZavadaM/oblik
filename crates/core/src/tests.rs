@@ -597,3 +597,159 @@ fn goods_leave_by_fifo_and_the_closed_period_stays_closed() {
     assert_eq!(count(&c, "SELECT count(*) FROM entry"), 2);
     assert_eq!(count(&c, "SELECT count(*) FROM t3"), 0);
 }
+
+/// Таблиця перенесеної бази: колонки — `назва:вид:знаків`.
+fn table(c: &Connection, id: i64, name: &str, kind: &str, columns: &str) {
+    c.execute(
+        "INSERT INTO src_table VALUES (?1, 'T' || ?1, ?2, ?2, ?3, 0)",
+        (id, name, kind),
+    )
+    .unwrap();
+    let mut list = Vec::new();
+    for (pos, column) in columns.split_whitespace().enumerate() {
+        let mut part = column.split(':');
+        let name = part.next().unwrap();
+        let kind = part.next().unwrap_or("ref");
+        let scale: i64 = part.next().map_or(0, |s| s.parse().unwrap());
+        c.execute(
+            "INSERT INTO src_column VALUES (?1, ?2, ?3, ?3, ?3, ?4, ?5)",
+            (id, pos as i64, name, kind, scale),
+        )
+        .unwrap();
+        list.push(format!("c{pos}"));
+    }
+    c.execute_batch(&format!("CREATE TABLE t{id} ({})", list.join(",")))
+        .unwrap();
+}
+
+/// Один працівник з окладом 22 000, ставки та проводки (усе вигадане).
+fn with_salary(c: &Connection) {
+    let register = "Period:date Recorder LineNo:num Active:bool Организация";
+    let pit = "ФизическоеЛицо НалоговыйПериод:date ДоходНДФЛ Налог:num:2 Доход:num:2";
+    let tables: &[(&str, &str, &str)] = &[
+        (
+            "НачислениеЗарплаты",
+            "Документ",
+            "ID Date_Time:date Number:str Posted:bool Marked:bool Организация МесяцНачисления:date Комментарий:str",
+        ),
+        (
+            "НачислениеЗарплаты.Начисления",
+            "Таблична частина",
+            "_Owner LineNo:num Сотрудник Начисление Размер:num:2 Результат:num:2 ОтработаноДней:num",
+        ),
+        ("НачислениеЗарплаты.НДФЛ", "Таблична частина", "_Owner LineNo:num ФизическоеЛицо ДоходНДФЛ Налог:num:2"),
+        ("НачислениеЗарплаты.ВзносыФОТ", "Таблична частина", "_Owner LineNo:num ФизическоеЛицо Результат:num:2"),
+        ("Начисления", "План видів розрахунку", "ID СпособРасчета ДоходНДФЛ ВидЕСВ СчетУчета СпособОтраженияВБухучете СтратегияОтраженияВУчете"),
+        ("ВидыДоходовНДФЛ", "Довідник", "ID ВидСтавкиРезидента ОблагаетсяВоеннымСбором2021 СпособОтраженияВРеглУчете УчитыватьНСЛ:bool"),
+        ("Сотрудники", "Довідник", "ID ФизическоеЛицо"),
+        ("ТекущиеКадровыеДанныеСотрудников", "Регістр відомостей", "ГоловнаяОрганизация Сотрудник ТекущееПодразделение ТекущаяДолжность ДатаПриема:date ДатаУвольнения:date ТекущийВидЗанятости"),
+        ("ТекущаяТарифнаяСтавкаСотрудников", "Регістр відомостей", "Сотрудник ТекущаяТарифнаяСтавка:num:2 ТекущаяКатегорияЕСВ"),
+        ("СтавкиНДФЛ", "Регістр відомостей", "Period:date ВидСтавки Ставка:num:2"),
+        ("ПараметрыКатегорийЕСВ", "Регістр відомостей", "Period:date Категория Вид ЕСВФОТ СвязаннаяКатегория"),
+        ("ШкалаСтавокНалогов", "Регістр відомостей", "Period:date Налог Организация Ставка:num:4 СтатьяНалоговойДекларации"),
+        ("ПределыСтраховыхВзносов", "Регістр відомостей", "Period:date ВидЕСВ Предел:num:2 МинимальнаяБаза:num:2"),
+        ("МинимальнаяОплатаТруда", "Регістр відомостей", "Period:date Размер:num:2"),
+        ("СпособыОтраженияЗарплатыВРеглУчете", "Довідник", "ID СчетДт СчетКт СубконтоКт1"),
+    ];
+    for (i, (name, kind, columns)) in tables.iter().enumerate() {
+        table(c, 100 + i as i64, name, kind, columns);
+    }
+    let accumulation = [
+        ("НачисленияУдержанияПоСотрудникам", "Сотрудник ФизическоеЛицо НачислениеУдержание ПериодДействия:date Сумма:num:2".to_string()),
+        ("ВзаиморасчетыССотрудниками", "ФизическоеЛицо СуммаВзаиморасчетов:num:2".into()),
+        ("ВзаиморасчетыПоУдержаниям", "ФизическоеЛицо КодОперации СуммаВзаиморасчетов:num:2".into()),
+        ("НДФЛПоСотрудникам", pit.into()),
+        ("ВзаиморасчетыПоНДФЛ", pit.into()),
+        ("ЕСВПоСотрудникам", "ФизическоеЛицо НалоговыйПериод:date СпособРасчета База:num:2 БазаДоначисление:num:2 Сумма:num:2".into()),
+        ("ВзаиморасчетыПоВзносамВФонды", "ФизическоеЛицо Сумма:num:2".into()),
+    ];
+    for (i, (name, columns)) in accumulation.iter().enumerate() {
+        let columns = format!("{register} {columns}");
+        table(c, 200 + i as i64, name, "Регістр накопичення", &columns);
+    }
+    let columns = format!("{register} Сотрудник CalcKind Результат:num:2");
+    table(c, 300, "Начисления", "Регістр розрахунку", &columns);
+    c.execute_batch(
+        "INSERT INTO account VALUES (x'92','92','Адмінвитрати',NULL,'92',0),
+             (x'66','661','Зарплата',NULL,'661',0), (x'65','651','ЄСВ',NULL,'651',0),
+             (x'64','641','ПДФО',NULL,'641',0), (x'67','642','Збір',NULL,'642',0);
+         INSERT INTO ref VALUES (x'a1','Підприємство'), (x'b1','Тестовий Працівник'), (x'b2','Тестова Особа'),
+             (x'c1','Оклад'), (x'c2','По місячній тарифній ставці'), (x'c3','Як задано виду розрахунку'),
+             (x'd1','Заробітна плата'), (x'd2','Основна ставка'), (x'd3','Військовий збір (зарплата)'),
+             (x'd4','Ставка збору'), (x'e1','Основна зарплата'),
+             (x'e2','Найманий працівник на загальних підставах'), (x'e3','ЄСВ на зарплату'),
+             (x'f9','Основне місце роботи');
+         INSERT INTO t100 VALUES (x'0d','2026-02-28 12:00:00','000001',1,0,x'a1','2026-02-01 00:00:00','');
+         INSERT INTO t101 VALUES (x'0d',1,x'b1',x'c1',2200000,2200000,20);
+         INSERT INTO t104 VALUES (x'c1',x'c2',x'd1',x'e1',x'66',x'f1',x'c3');
+         INSERT INTO t105 VALUES (x'd1',x'd2',x'd3',x'f2',0), (x'd3',x'd4',NULL,x'f3',0);
+         INSERT INTO t106 VALUES (x'b1',x'b2');
+         INSERT INTO t107 VALUES (x'a1',x'b1',NULL,NULL,'2020-01-01 00:00:00','0001-01-01 00:00:00',x'f9');
+         INSERT INTO t108 VALUES (x'b1',2200000,x'e2');
+         INSERT INTO t109 VALUES ('2016-01-01 00:00:00',x'd2',18), ('2024-12-01 00:00:00',x'd4',5);
+         INSERT INTO t110 VALUES ('2016-01-01 00:00:00',x'e2',x'e1',x'e3',NULL);
+         INSERT INTO t111 VALUES ('2016-01-01 00:00:00',x'e3',NULL,2200,NULL);
+         INSERT INTO t112 VALUES ('2026-01-01 00:00:00',x'e1',17294000,864700);
+         INSERT INTO t113 VALUES ('2026-01-01 00:00:00',864700);
+         INSERT INTO t114 VALUES (x'f1',x'92',x'66',NULL), (x'f2',NULL,x'64',NULL), (x'f3',NULL,x'67',NULL);
+         INSERT INTO t200 VALUES ('2026-02-01 00:00:00',x'0d',1,1,x'a1',x'b1',x'b2',x'c1','2026-02-01 00:00:00',2200000);",
+    )
+    .unwrap();
+}
+
+#[test]
+fn salary_is_filled_recalculated_posted_and_removed() {
+    let (_dir, c) = base();
+    with_salary(&c);
+    let mut input = blank(&c, "НачислениеЗарплаты", "").unwrap();
+    input.date = "2026-03-31".into();
+    let filled = salary_count(&c, &input, true).unwrap();
+    // воєнний стан: свята не вихідні, тож у березні 2026 — 22 робочі дні
+    assert_eq!((filled.norm_days, filled.norm_hours), (22, 176));
+    assert_eq!(filled.accruals.len(), 1);
+    assert_eq!(filled.accruals[0].result, "22\u{a0}000,00");
+    let taxes: Vec<&str> = filled.pit.iter().map(|p| p.tax.as_str()).collect();
+    assert_eq!(taxes, ["3\u{a0}960,00", "1\u{a0}100,00"]);
+    assert_eq!(filled.esv[0].amount, "4\u{a0}840,00");
+    assert!(filled.warnings.is_empty(), "{:?}", filled.warnings);
+
+    // виправлена вручну сума лишається, повторне заповнення рядок не дублює
+    let mut edited = filled.clone();
+    edited.accruals[0].auto = false;
+    edited.accruals[0].result = "11000".into();
+    input.salary = Some(edited);
+    let again = salary_count(&c, &input, true).unwrap();
+    assert_eq!(again.accruals.len(), 1);
+    assert_eq!(again.pit[0].tax, "1\u{a0}980,00");
+
+    // записується лише перераховане
+    let mut stale = filled.clone();
+    stale.accruals[0].days = 11;
+    stale.accruals[0].hours = 88;
+    input.salary = Some(stale);
+    assert!(save(&c, &input).is_err());
+
+    let own_entries = "SELECT count(*) FROM entry WHERE note IN
+        ('Нараховано зарплата','Нараховано ЄСВ на ФОП','Утримано ПДФО','Утримано військовий збір')";
+    input.salary = Some(salary_count(&c, &input, false).unwrap());
+    let id = save(&c, &input).unwrap();
+    assert_eq!(count(&c, own_entries), 4);
+    assert_eq!(
+        count(&c, "SELECT sum(amount) FROM entry WHERE dt = x'92'"),
+        1_100_000 + 242_000
+    );
+    assert_eq!(count(&c, "SELECT count(*) FROM t101"), 2);
+    assert_eq!(count(&c, "SELECT count(*) FROM t203"), 2);
+
+    // зміна записаного документа не враховує його власні рухи двічі
+    let mut stored = own(&c, &id).unwrap().unwrap();
+    stored.salary = Some(salary_count(&c, &stored, false).unwrap());
+    save(&c, &stored).unwrap();
+    assert_eq!(count(&c, own_entries), 4);
+
+    delete(&c, &id).unwrap();
+    assert_eq!(count(&c, own_entries), 0);
+    assert_eq!(count(&c, "SELECT count(*) FROM t101"), 1);
+    assert_eq!(count(&c, "SELECT count(*) FROM t200"), 1);
+    assert_eq!(count(&c, "SELECT count(*) FROM t203"), 0);
+}

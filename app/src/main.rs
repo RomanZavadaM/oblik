@@ -203,6 +203,7 @@ fn main() {
             data::draft,
             data::own,
             data::preview,
+            data::salary_count,
             data::save_document,
             data::delete_document,
             data::lock,

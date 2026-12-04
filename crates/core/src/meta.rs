@@ -102,6 +102,20 @@ impl Table {
         Ok(())
     }
 
+    /// Те саме, але лічильник рядків оновлюється лише коли щось вилучено.
+    pub fn delete_if_any(&self, c: &Connection, name: &str, value: &Value) -> Result<()> {
+        if let Some(column) = self.column(name) {
+            let removed = c.execute(
+                &format!("DELETE FROM t{} WHERE c{} = ?1", self.id, column.pos),
+                [value],
+            )?;
+            if removed > 0 {
+                self.count(c)?;
+            }
+        }
+        Ok(())
+    }
+
     fn count(&self, c: &Connection) -> Result<()> {
         c.execute(
             &format!(
