@@ -39,6 +39,8 @@ pub struct Document {
     pub parts: Vec<Section>,
     pub entries: Vec<CardRow>,
     pub movements: Vec<Section>,
+    /// Дата, чиї ставки діяли на нарахування; порожньо — показувати нема чого.
+    pub rates_date: String,
 }
 
 struct Source {
@@ -80,6 +82,25 @@ fn related(c: &Connection, source: &Source, field: &str, id: &Value) -> Result<O
         rows: found.rows,
         links: found.links,
     }))
+}
+
+/// Останній день місяця нарахування: на нього беруться ставки.
+fn month_end(c: &Connection, table: i64, id: &[u8]) -> Result<String> {
+    let (Some(month), Some(key)) = (
+        column(c, table, "МесяцНачисления")?,
+        column(c, table, "ID")?,
+    ) else {
+        return Ok(String::new());
+    };
+    Ok(c.query_row(
+        &format!(
+            "SELECT date(substr(c{month}, 1, 10), 'start of month', '+1 month', '-1 day')
+             FROM t{table} WHERE c{key} = ?1"
+        ),
+        [id],
+        |r| r.get::<_, Option<String>>(0),
+    )?
+    .unwrap_or_default())
 }
 
 pub fn document(c: &Connection, id: &str) -> Result<Document> {
@@ -167,7 +188,13 @@ pub fn document(c: &Connection, id: &str) -> Result<Document> {
             |r| r.get::<_, i64>(0),
         )? > 0;
     }
+    let rates_date = if source.name == "НачислениеЗарплаты" {
+        month_end(c, source.id, &bytes)?
+    } else {
+        String::new()
+    };
     Ok(Document {
+        rates_date,
         title: presentation(c, &bytes)?,
         kind: source.kind.clone(),
         table: source.title.clone(),
@@ -217,5 +244,6 @@ fn account(c: &Connection, id: &[u8]) -> Result<Document> {
         parts: Vec::new(),
         entries: Vec::new(),
         movements: Vec::new(),
+        rates_date: String::new(),
     })
 }

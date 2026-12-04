@@ -38,6 +38,13 @@ Toutes les écritures de la période par date. Filtrez par compte débit et cré
 ## Versement des salaires
 Dans le bordereau de paiement (caisse ou banque), choisissez le mois et le type (paiement régulier, acompte, virement des cotisations) puis « Remplir ». Le programme reprend les dettes à la date du bordereau, arrondit, reporte les kopecks restants au mois suivant et affiche les impôts. Retirez les lignes en trop, cliquez sur « Recalculer » et enregistrez. Le bordereau ne génère pas d’écritures. Pour payer, créez un ordre de décaissement (bordereau de caisse) ou un débit bancaire (bordereau bancaire) avec l’opération de paiement des salaires et ajoutez le bordereau : les écritures en découlent. Vérifiez les cotisations avant le virement ; elles sont modifiables.
 
+## Politique comptable
+L’onglet « Politique comptable » regroupe tout ce qui change avec le temps : données de l’entreprise, codes d’immatriculation, responsables, fiscalité et TVA, évaluation des stocks, taux, plafonds de cotisation, salaire minimum, minimum vital, loi martiale.
+
+Chaque entrée a une date « En vigueur à partir du ». Un changement est une nouvelle entrée ; les précédentes restent dans l’historique. Un document suit ce qui est en vigueur à sa date : un taux ultérieur ne touche pas les anciens documents. Rien ne s’ajoute ni ne change dans une période close. Dans la paie, le bloc « En vigueur au … » montre les taux applicables et la période de chacun.
+
+Les taux de TVA par défaut (20, 7, 14) viennent du Code des impôts : vérifiez-les.
+
 ## Période clôturée
 Le bouton en haut à droite fixe la date jusqu’à laquelle (incluse) les modifications sont interdites. Un champ vide lève le verrou.
 

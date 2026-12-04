@@ -38,6 +38,13 @@ All entries of a period in date order. Filter by debit and credit account (code,
 ## Salary payment
 In a payment sheet (cash or bank) choose the month and type (regular payment, advance, contribution transfer) and press “Fill”. The program takes the debts as of the sheet date, rounds the amounts, carries the remaining kopecks to the next month and shows the taxes. Remove extra lines, press “Recalculate” and save. The sheet itself makes no entries. To pay, create a cash payment order (cash sheet) or a bank debit (bank sheet) with the salary payment operation and add the sheet: entries are made from it. Check contribution amounts before transferring; they can be edited.
 
+## Accounting policy
+The “Accounting policy” tab holds everything that changes over time: company details, registration codes, responsible persons, taxation system and VAT, inventory valuation, rates, social contribution limits, minimum wage, subsistence minimum, martial law.
+
+Every entry has an “Effective from” date. A change is a new entry; earlier ones stay in the history. A document uses what is in force on its date, so a later rate does not affect older documents. Entries in a closed period cannot be added or changed. In payroll accrual the “In force on …” block shows the applicable rates and the period of each.
+
+The default VAT rates (20, 7, 14) come from the Tax Code — verify them.
+
 ## Closed period
 The button at the top right sets the date through which (inclusive) changes are forbidden. An empty field removes the lock.
 

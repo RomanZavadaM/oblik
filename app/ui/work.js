@@ -1,7 +1,7 @@
 // Вікна відкритої бази. Лише показ: усі суми й відбори рахує ядро.
 // Усі значення вставляються тільки як текст: вони походять із завантаженого файлу.
 const PAGE = 200;
-const SECTIONS = ["balance", "journal", "card", "analytics", "document", "form", "data"];
+const SECTIONS = ["balance", "journal", "card", "analytics", "document", "form", "data", "policy"];
 const view = { base: null, session: 0 };
 
 function reset(name) {
@@ -44,7 +44,7 @@ function show(section) {
 function mark() {
   const first = view.history[0] ?? view.current;
   const root = typeof first === "object" ? "document" : first;
-  const key = root === "data" ? view.menuKey : root === "balance" || root === "journal" ? root : null;
+  const key = root === "data" ? view.menuKey : ["balance", "journal", "policy"].includes(root) ? root : null;
   for (const b of $("tabs").children) b.classList.toggle("active", b.dataset.key === key);
 }
 
@@ -100,6 +100,7 @@ function renderTabs() {
     button("journal", T("Журнал проводок"), openJournal),
     button("balance", T("Відомість"), () => tab("balance")),
     button("all", T("Усі дані"), openAll),
+    button("policy", T("Облікова політика"), openPolicy),
   );
   mark();
 }
@@ -141,7 +142,8 @@ async function openWork(name) {
   $("title").textContent = name;
   $("lock").textContent = "";
   showLock();
-  for (const id of ["balance-table", "journal-table", "journal-pager", "journal-sum", "card-table", "analytics-table", "document-body", "rows-table", "tables", "rows-pager", "group", "tabs"]) $(id).replaceChildren();
+  for (const id of ["balance-table", "journal-table", "journal-pager", "journal-sum", "card-table", "analytics-table", "document-body", "rows-table", "tables", "rows-pager", "group", "tabs", "policy-sections", "policy-body"]) $(id).replaceChildren();
+  Object.assign(policyView, { section: null, series: "", data: null, edit: null });
   $("table-title").textContent = T("Виберіть зліва");
   $("search").value = $("table-filter").value = $("data-from").value = $("data-to").value = "";
   $("dates").hidden = $("group-off").hidden = $("all-fields-label").hidden = $("new-doc").hidden = true;
@@ -354,6 +356,7 @@ async function openDocument(id, back = false) {
     open.onclick = () => accountCard(id, doc.title);
     body.push(open);
   }
+  if (doc.rates_date) body.push(appliedBlock(doc.rates_date));
   const section = s => body.push(el("h2", TR(s.title)),
     table(s.columns.map(TR), s.rows.map((cells, i) => ({ cells, links: s.links[i] })), () => false));
   doc.parts.forEach(section);

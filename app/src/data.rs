@@ -1,9 +1,9 @@
 //! Команди для даних бази: імпорт з 1С і перегляд.
 use crate::{err, safe_file_name, with, Bases, R};
 use oblik_core::{
-    Analytics, AppSection, Balance, Card, CardRow, Choice, Document, Filter, Form, FormData,
-    Groups, Input, Journal, JournalFilter, Kind, Only, Page, Printed, Salary, Sheet, TableInfo,
-    Unpaid, Usages,
+    Analytics, AppSection, Applied, Balance, Card, CardRow, Choice, Document, Filter, Form,
+    FormData, Groups, Input, Journal, JournalFilter, Kind, Only, Page, Policy, PolicyChange,
+    PolicySection, Printed, Salary, Sheet, TableInfo, Unpaid, Usages,
 };
 use oblik_storage::rusqlite::Connection;
 use serde::Serialize;
@@ -360,4 +360,43 @@ pub async fn set_lock(s: State<'_, Bases>, name: String, date: String) -> R<()> 
 #[tauri::command]
 pub async fn delete_document(s: State<'_, Bases>, name: String, id: String) -> R<()> {
     query(s, name, move |c| oblik_core::delete(c, &id)).await
+}
+
+#[tauri::command]
+pub async fn policy_sections(s: State<'_, Bases>, name: String) -> R<Vec<PolicySection>> {
+    query(s, name, oblik_core::policy_sections).await
+}
+
+#[tauri::command]
+pub async fn policy(
+    s: State<'_, Bases>,
+    name: String,
+    section: String,
+    series: String,
+) -> R<Policy> {
+    query(s, name, move |c| oblik_core::policy(c, &section, &series)).await
+}
+
+#[tauri::command]
+pub async fn policy_save(s: State<'_, Bases>, name: String, change: PolicyChange) -> R<()> {
+    query(s, name, move |c| oblik_core::policy_save(c, &change)).await
+}
+
+#[tauri::command]
+pub async fn policy_delete(
+    s: State<'_, Bases>,
+    name: String,
+    section: String,
+    series: String,
+    since: String,
+) -> R<()> {
+    query(s, name, move |c| {
+        oblik_core::policy_delete(c, &section, &series, &since)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn policy_applied(s: State<'_, Bases>, name: String, date: String) -> R<Vec<Applied>> {
+    query(s, name, move |c| oblik_core::policy_applied(c, &date)).await
 }

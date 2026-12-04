@@ -319,7 +319,7 @@ fn setting(c: &Connection, name: &str) -> Result<Option<String>> {
     )
 }
 
-fn martial(c: &Connection) -> Result<Martial> {
+pub(crate) fn martial(c: &Connection) -> Result<Martial> {
     let mut out = Martial::default();
     if let Some(from) = setting(c, "martial_from")? {
         out.from = from;

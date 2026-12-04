@@ -38,6 +38,13 @@ Todos los asientos del periodo por fecha. Filtre por cuenta del debe y del haber
 ## Pago de salarios
 En la lista de pago (caja o banco) elija el mes y el tipo (pago ordinario, anticipo, transferencia de cotizaciones) y pulse «Rellenar». El programa toma las deudas a la fecha de la lista, redondea, pasa los céntimos restantes al mes siguiente y muestra los impuestos. Quite las líneas sobrantes, pulse «Recalcular» y guarde. La lista no genera asientos. Para pagar, cree una orden de pago de caja (lista de caja) o un cargo bancario (lista de banco) con la operación de pago de salarios y añada la lista: de ella salen los asientos. Revise las cotizaciones antes de transferirlas; se pueden modificar.
 
+## Política contable
+La pestaña «Política contable» reúne todo lo que cambia con el tiempo: datos de la empresa, códigos registrales, responsables, régimen fiscal e IVA, valoración de existencias, tipos, límites de cotización, salario mínimo, mínimo de subsistencia, ley marcial.
+
+Cada registro tiene «Vigente desde». Un cambio es un registro nuevo; los anteriores quedan en el historial. A un documento se aplica lo vigente en su fecha, así que un tipo posterior no afecta a los documentos anteriores. En un periodo cerrado no se añade ni se modifica nada. En la nómina, el bloque «Vigente el …» muestra los tipos aplicables y el periodo de cada uno.
+
+Los tipos de IVA predeterminados (20, 7, 14) proceden del Código Tributario: verifíquelos.
+
 ## Periodo cerrado
 El botón de arriba a la derecha fija la fecha hasta la que (inclusive) no se permiten cambios. Un campo vacío quita el bloqueo.
 

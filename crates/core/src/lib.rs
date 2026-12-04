@@ -9,6 +9,7 @@ mod goods;
 mod input;
 mod links;
 mod meta;
+mod policy;
 mod print;
 mod salary;
 mod salary_calc;
@@ -28,6 +29,10 @@ pub use input::{
     sheet_count, unpaid_sheets, values, Choice, Dim, Form, FormData, Input, Line, Scheme, Side,
 };
 pub use links::{usage_entries, usage_rows, usages, Usage, Usages};
+pub use policy::{
+    policy, policy_applied, policy_delete, policy_save, policy_sections, Applied, Policy,
+    PolicyChange, PolicyField, PolicyRow, PolicySection,
+};
 pub use print::{print, print_forms, reset_print, save_print, PrintForm, Printed};
 pub use salary::{Accrual, Deduction, EsvRow, Pit, Salary};
 pub use sections::{sections, AppSection, Group};

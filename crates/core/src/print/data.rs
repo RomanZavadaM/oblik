@@ -123,7 +123,47 @@ fn party(c: &Connection, id: Option<Vec<u8>>, account: Option<Vec<u8>>) -> Resul
     })
 }
 
+/// Власна організація документа з реквізитами на його дату.
+fn own_party(c: &Connection, doc: &Record, account: Option<Vec<u8>>) -> Result<Party> {
+    let id = doc.reference("Организация");
+    let mut out = party(c, id.clone(), account)?;
+    if let Some(id) = id {
+        out.dated(c, &id, &doc.text("Date_Time"))?;
+    }
+    Ok(out)
+}
+
 impl Party {
+    /// Реквізити власної організації, чинні на дату документа (облікова політика).
+    fn dated(&mut self, c: &Connection, id: &[u8], date: &str) -> Result<()> {
+        let series = crate::policy::series_of(id);
+        let name_full = crate::policy::own_value(c, "org", &series, "name_full", date)?;
+        let name = crate::policy::own_value(c, "org", &series, "name", date)?;
+        for (target, value) in [
+            (
+                &mut self.name,
+                if name_full.is_empty() {
+                    name
+                } else {
+                    name_full
+                },
+            ),
+            (
+                &mut self.code,
+                crate::policy::own_value(c, "org", &series, "code", date)?,
+            ),
+            (
+                &mut self.address,
+                crate::policy::own_value(c, "org", &series, "address", date)?,
+            ),
+        ] {
+            if !value.is_empty() {
+                *target = value;
+            }
+        }
+        Ok(())
+    }
+
     fn put(&self, d: &mut Data, prefix: &str) {
         for (field, value) in [
             ("name", &self.name),
@@ -224,7 +264,11 @@ fn header(c: &Connection, doc: &Record) -> Result<Data> {
         Some(id) => Some(id),
         None => only_organization(c)?,
     };
-    party(c, organization.clone(), None)?.put(&mut d, "org");
+    let mut org = party(c, organization.clone(), None)?;
+    if let Some(organization) = &organization {
+        org.dated(c, organization, &date)?;
+    }
+    org.put(&mut d, "org");
     if let Some(organization) = organization {
         officials(c, &mut d, &organization, &date)?;
     }
@@ -381,11 +425,7 @@ fn waybill(c: &Connection, d: &mut Data, name: &str, id: &[u8], doc: &Record) ->
             false,
         ),
     };
-    let org = party(
-        c,
-        doc.reference("Организация"),
-        doc.reference("БанковскийСчетОрганизации"),
-    )?;
+    let org = own_party(c, doc, doc.reference("БанковскийСчетОрганизации"))?;
     let (from, to) = match name {
         "РеализацияТоваровУслуг" => {
             (org.name.clone(), counterparty.name.clone())
@@ -471,7 +511,7 @@ fn reconciliation(c: &Connection, d: &mut Data, name: &str, id: &[u8], doc: &Rec
     let credit: i64 = ours.iter().map(|r| r.money("Кредит")).sum();
     let opening = doc.money("ОстатокНаНачало");
     let closing = opening + debit - credit;
-    let org = d_name(c, doc.reference("Организация"))?;
+    let org = own_party(c, doc, None)?.name;
     let other = party(c, doc.reference("Контрагент"), None)?;
     other.put(d, "partner");
     d.list("rows", rows)
@@ -508,10 +548,6 @@ fn reconciliation(c: &Connection, d: &mut Data, name: &str, id: &[u8], doc: &Rec
         )
         .set("their_person", doc.shown(c, "ПредставительКонтрагента")?);
     amount(d, doc, "closing", closing.abs(), c)
-}
-
-fn d_name(c: &Connection, id: Option<Vec<u8>>) -> Result<String> {
-    Ok(party(c, id, None)?.name)
 }
 
 /// Розрахункові листки: нараховане й утримане за документом по кожній особі.
@@ -720,7 +756,7 @@ pub fn collect(c: &Connection, form: &str, name: &str, id: &[u8], doc: &Record) 
             differences(c, &mut d, name, id)?
         }
         "taxinvoice" => {
-            party(c, doc.reference("Организация"), None)?.put(&mut d, "org");
+            own_party(c, doc, None)?.put(&mut d, "org");
             party(c, doc.reference("Контрагент"), None)?.put(&mut d, "partner");
         }
         "person" => {
@@ -758,11 +794,7 @@ pub fn collect(c: &Connection, form: &str, name: &str, id: &[u8], doc: &Record) 
             amount(&mut d, doc, "total", total, c)?;
         }
         "payment" => {
-            let payer = party(
-                c,
-                doc.reference("Организация"),
-                doc.reference("СчетОрганизации"),
-            )?;
+            let payer = own_party(c, doc, doc.reference("СчетОрганизации"))?;
             let payee = party(
                 c,
                 doc.reference("Контрагент"),
@@ -797,7 +829,7 @@ pub fn collect(c: &Connection, form: &str, name: &str, id: &[u8], doc: &Record) 
             let account = doc
                 .reference("БанковскийСчетОрганизации")
                 .or_else(|| doc.reference("СтруктурнаяЕдиница"));
-            party(c, doc.reference("Организация"), account)?.put(&mut d, "org");
+            own_party(c, doc, account)?.put(&mut d, "org");
             party(c, doc.reference("Контрагент"), None)?.put(&mut d, "partner");
             d.set("contract", doc.shown(c, "ДоговорКонтрагента")?)
                 .set("place", doc.text("МестоСоставленияДокумента"))

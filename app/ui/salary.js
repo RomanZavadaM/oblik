@@ -96,6 +96,8 @@ function renderSalary() {
 
   const body = [head, actions,
     el("p", T("Заповнення бере працівників і ставки з бази. Перевірте суми, виправте потрібне, натисніть «Перерахувати», потім проведіть."), "hint")];
+  const end = monthEnd(s.month);
+  if (end) body.push(appliedBlock(end));
   if (s.warnings.length) {
     const list = el("ul", undefined, "warnings");
     list.append(...s.warnings.map(w => el("li", TR(w), "warn")));

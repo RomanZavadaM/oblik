@@ -38,6 +38,13 @@ Alle Buchungen eines Zeitraums nach Datum. Filter nach Soll- und Habenkonto (Num
 ## Lohnauszahlung
 In der Auszahlungsliste (Kasse oder Bank) Monat und Art wählen (reguläre Auszahlung, Abschlag, Überweisung der Beiträge) und „Ausfüllen“ drücken. Das Programm übernimmt die Schulden zum Listendatum, rundet, trägt die restlichen Kopeken in den Folgemonat vor und zeigt die Steuern. Überflüssige Zeilen entfernen, „Neu berechnen“ drücken und speichern. Die Liste selbst erzeugt keine Buchungen. Zur Zahlung einen Kassenausgabebeleg (Kassenliste) oder eine Bankbelastung (Bankliste) mit der Lohnzahlung als Vorgang anlegen und die Liste hinzufügen: Daraus entstehen die Buchungen. Beitragsbeträge vor der Überweisung prüfen; sie sind änderbar.
 
+## Bilanzierungsrichtlinie
+Der Reiter „Bilanzierungsrichtlinie“ enthält alles, was sich im Lauf der Zeit ändert: Unternehmensdaten, Registercodes, Verantwortliche, Besteuerung und USt, Vorratsbewertung, Sätze, Beitragsgrenzen, Mindestlohn, Existenzminimum, Kriegsrecht.
+
+Jeder Eintrag hat „Gültig ab“. Eine Änderung ist ein neuer Eintrag; frühere bleiben in der Historie. Für einen Beleg gilt, was an seinem Datum in Kraft ist; ein späterer Satz berührt ältere Belege nicht. Im geschlossenen Zeitraum kann nichts hinzugefügt oder geändert werden. Bei der Lohnabrechnung zeigt der Block „Gültig am …“ die Sätze mit ihrem Gültigkeitszeitraum.
+
+Die Standard-USt-Sätze (20, 7, 14) stammen aus dem Steuergesetzbuch — bitte prüfen.
+
 ## Gesperrter Zeitraum
 Die Schaltfläche oben rechts legt das Datum fest, bis zu dem (einschließlich) Änderungen gesperrt sind. Ein leeres Feld hebt die Sperre auf.
 

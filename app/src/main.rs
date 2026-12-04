@@ -211,6 +211,11 @@ fn main() {
             data::delete_document,
             data::lock,
             data::set_lock,
+            data::policy_sections,
+            data::policy,
+            data::policy_save,
+            data::policy_delete,
+            data::policy_applied,
             data::rows,
             data::groups
         ])

@@ -27,7 +27,7 @@ def needed():
         if CYRILLIC.search(key):
             keys.setdefault(key, where)
 
-    for path in ["app/ui/app.js", "app/ui/work.js", "app/ui/form.js", "app/ui/salary.js", "app/ui/payout.js"]:
+    for path in ["app/ui/app.js", "app/ui/work.js", "app/ui/form.js", "app/ui/salary.js", "app/ui/payout.js", "app/ui/policy.js"]:
         for found in re.finditer(r"\bTR?\(\s*" + LITERAL, read(path)):
             add(found[1].replace('\\"', '"'), path)
     page = read("app/ui/index.html")
@@ -54,6 +54,14 @@ def needed():
     for path in ["crates/import-1c/src/import.rs", "crates/core/src/sections.rs"]:
         for found in label.finditer(read(path).split("#[cfg(test)]\nmod ")[0]):
             add(text(found[1]), path)
+    # назви розділів і полів облікової політики
+    policy = read("crates/core/src/policy.rs")
+    block = policy[policy.index("const SECTIONS") : policy.index("pub struct PolicyField")]
+    title = re.compile(r"\btitle:\s*" + LITERAL + r"|\(\s*\"\w+\",\s*" + LITERAL + r",\s*Kind::")
+    for found in title.finditer(block):
+        add(text(found[1] or found[2]), "policy.rs")
+    for key in ["так", "ні"]:
+        add(key, "policy.rs")
     for line in read("crates/core/sections.txt").splitlines():
         if line.startswith("= "):
             add(line[2:].strip(), "sections.txt")

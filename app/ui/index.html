@@ -103,6 +103,20 @@
     <div class="scroll" id="form-body"></div>
   </section>
 
+  <section id="policy" hidden>
+    <aside>
+      <ul id="policy-sections" role="listbox" aria-label="Облікова політика"></ul>
+    </aside>
+    <div class="content">
+      <div class="bar">
+        <strong id="policy-title"></strong>
+        <select id="policy-series" aria-label="Вид"></select>
+        <button type="button" id="policy-new" class="primary">+ Нова зміна</button>
+      </div>
+      <div class="scroll" id="policy-body"></div>
+    </div>
+  </section>
+
   <section id="data" hidden>
     <aside>
       <input id="table-filter" placeholder="Знайти в списку" aria-label="Знайти в списку">
@@ -173,5 +187,6 @@
 <script src="form.js"></script>
 <script src="salary.js"></script>
 <script src="payout.js"></script>
+<script src="policy.js"></script>
 </body>
 </html>

@@ -45,7 +45,8 @@ button.tab.active { font-weight: 600; color: var(--blue-dark); background: var(-
 .hint { color: var(--muted); font-size: .85rem; }
 section { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
 section[hidden] { display: none; }
-#data { flex-direction: row; }
+#data, #policy { flex-direction: row; }
+.row-actions { display: inline-flex; gap: 4px; white-space: nowrap; }
 aside { width: 280px; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
 aside ul { flex: 1; }
 /* список розділів — синя бічна панель */

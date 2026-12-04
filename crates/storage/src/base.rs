@@ -34,6 +34,10 @@ const MIGRATIONS: &[&str] = &[
     // друкована форма, виправлена вручну: що вийшло з даних і що з цього зробив користувач
     "CREATE TABLE print_edit (doc BLOB NOT NULL, form TEXT NOT NULL, html TEXT NOT NULL,
          source TEXT NOT NULL, saved TEXT NOT NULL, PRIMARY KEY (doc, form)) WITHOUT ROWID;",
+    // облікова політика, для якої в 1С немає ряду з датою: значення «діє з»
+    "CREATE TABLE param (section TEXT NOT NULL, series TEXT NOT NULL, since TEXT NOT NULL,
+         field TEXT NOT NULL, value TEXT NOT NULL,
+         PRIMARY KEY (section, series, since, field)) WITHOUT ROWID;",
 ];
 
 fn pragma(c: &Connection, name: &str) -> Result<i64> {

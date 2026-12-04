@@ -964,3 +964,126 @@ fn advance_sheet_takes_taxes_off_the_preliminary_accrual() {
     assert!(second.rows.is_empty());
     assert!(!second.warnings.is_empty());
 }
+
+fn change(section: &str, series: &str, was: &str, since: &str, values: &[&str]) -> PolicyChange {
+    PolicyChange {
+        section: section.into(),
+        series: series.into(),
+        was: was.into(),
+        since: since.into(),
+        values: values.iter().map(|v| v.to_string()).collect(),
+    }
+}
+
+#[test]
+fn a_new_rate_works_only_from_its_date() {
+    let (_dir, c) = base();
+    with_salary(&c);
+    let pit = |c: &Connection, date: &str| {
+        let mut input = blank(c, "НачислениеЗарплаты", "").unwrap();
+        input.date = date.into();
+        salary_count(c, &input, true).unwrap().pit[0].tax.clone()
+    };
+    assert_eq!(pit(&c, "2026-03-31"), "3\u{a0}960,00");
+
+    // ряди ставок ПДФО: вибирається той, що з основною ставкою
+    let first = policy(&c, "pit", "").unwrap();
+    let series = first
+        .series
+        .iter()
+        .map(|s| s.value.clone())
+        .find(|s| policy(&c, "pit", s).unwrap().rows[0].values[0] == "18")
+        .unwrap();
+    policy_save(&c, &change("pit", &series, "", "2026-04-01", &["19"])).unwrap();
+    assert_eq!(pit(&c, "2026-03-31"), "3\u{a0}960,00");
+    assert_eq!(pit(&c, "2026-04-30"), "4\u{a0}180,00");
+
+    let history = policy(&c, "pit", &series).unwrap();
+    let periods: Vec<(&str, &str, &str)> = history
+        .rows
+        .iter()
+        .map(|r| (r.since.as_str(), r.till.as_str(), r.shown[0].as_str()))
+        .collect();
+    assert_eq!(
+        periods,
+        [("2026-04-01", "", "19"), ("2016-01-01", "2026-03-31", "18")]
+    );
+    let rate = |date: &str| {
+        policy_applied(&c, date)
+            .unwrap()
+            .into_iter()
+            .find(|a| a.title == "ПДФО та військовий збір" && a.value != "5 %")
+            .map(|a| (a.value, a.since, a.till))
+            .unwrap()
+    };
+    assert_eq!(
+        rate("2026-03-31"),
+        ("18 %".into(), "2016-01-01".into(), "2026-03-31".into())
+    );
+    assert_eq!(rate("2026-04-01").0, "19 %");
+    assert!(policy_save(&c, &change("pit", &series, "", "2027-01-01", &["18,5"])).is_err());
+
+    // та сама дата вдруге не приймається; закритий період не змінюється
+    assert!(policy_save(&c, &change("pit", &series, "", "2026-04-01", &["20"])).is_err());
+    set_lock(&c, "2026-04-30").unwrap();
+    assert!(policy_save(&c, &change("pit", &series, "", "2026-04-15", &["20"])).is_err());
+    assert!(policy_delete(&c, "pit", &series, "2026-04-01").is_err());
+    set_lock(&c, "").unwrap();
+    policy_delete(&c, "pit", &series, "2026-04-01").unwrap();
+    assert_eq!(pit(&c, "2026-04-30"), "3\u{a0}960,00");
+    // з єдиним записом зник би весь ряд
+    assert!(policy_delete(&c, "pit", &series, "2016-01-01").is_err());
+}
+
+#[test]
+fn own_history_and_martial_law_keep_their_periods() {
+    let (_dir, c) = base();
+    let vat = policy(&c, "vat", "").unwrap();
+    assert_eq!(vat.rows.len(), 1);
+    assert_eq!(
+        (vat.rows[0].since.as_str(), &vat.rows[0].values[0]),
+        ("", &"20".to_string())
+    );
+    policy_save(&c, &change("vat", "", "", "2027-01-01", &["22", "7", "14"])).unwrap();
+    policy_save(&c, &change("vat", "", "", "2028-01-01", &["23,50", "", ""])).unwrap();
+    let vat = policy(&c, "vat", "").unwrap();
+    let periods: Vec<(&str, &str, &str)> = vat
+        .rows
+        .iter()
+        .map(|r| (r.since.as_str(), r.till.as_str(), r.values[0].as_str()))
+        .collect();
+    assert_eq!(
+        periods,
+        [
+            ("2028-01-01", "", "23,5"),
+            ("2027-01-01", "2027-12-31", "22"),
+            ("", "2026-12-31", "20")
+        ]
+    );
+    // виправлення запису з перенесенням дати
+    policy_save(
+        &c,
+        &change("vat", "", "2028-01-01", "2029-01-01", &["24", "", ""]),
+    )
+    .unwrap();
+    assert_eq!(policy(&c, "vat", "").unwrap().rows[0].since, "2029-01-01");
+    policy_delete(&c, "vat", "", "2029-01-01").unwrap();
+    assert_eq!(policy(&c, "vat", "").unwrap().rows.len(), 2);
+    assert!(policy_save(&c, &change("vat", "", "", "2030-01-01", &["x", "", ""])).is_err());
+
+    policy_save(
+        &c,
+        &change("martial", "", "2022-02-24", "2022-02-24", &["2026-06-01"]),
+    )
+    .unwrap();
+    let martial = policy(&c, "martial", "").unwrap();
+    assert_eq!(
+        (
+            martial.rows[0].since.as_str(),
+            martial.rows[0].till.as_str()
+        ),
+        ("2022-02-24", "2026-06-01")
+    );
+    policy_delete(&c, "martial", "", "2022-02-24").unwrap();
+    assert!(policy(&c, "martial", "").unwrap().rows.is_empty());
+}
