@@ -24,7 +24,7 @@ pub use input::{
     Dim, Form, FormData, Input, Line, Scheme, Side,
 };
 pub use links::{usage_entries, usage_rows, usages, Usage, Usages};
-pub use print::{print, print_forms, PrintForm, Printed};
+pub use print::{print, print_forms, reset_print, save_print, PrintForm, Printed};
 pub use sections::{sections, AppSection, Group};
 
 use oblik_storage::rusqlite::{types::Value, types::ValueRef, Connection, OptionalExtension};

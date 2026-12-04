@@ -83,6 +83,9 @@ summary { cursor: pointer; padding: 3px 0; }
 #print[hidden] { display: none; }
 #print { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; gap: 8px; padding: 10px; background: Canvas; }
 #paper { flex: 1; overflow: auto; background: #fff; color: #000; padding: 24px; border: 1px solid #8886; font: 13px/1.35 "Times New Roman", serif; }
+#print .warn { color: #c62828; font-size: .85rem; }
+#print .bar { flex-wrap: wrap; }
+#paper[contenteditable="true"] { outline: 2px dashed #2563eb; outline-offset: -4px; }
 #paper h1 { font-size: 17px; text-align: center; margin: 10px 0; }
 #paper h2 { font-size: 14px; text-align: center; margin: 8px 0; }
 #paper p { margin: 5px 0; }

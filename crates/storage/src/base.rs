@@ -31,6 +31,9 @@ const MIGRATIONS: &[&str] = &[
      ALTER TABLE entry ADD COLUMN tax_ct BLOB;",
     // у якій таблиці лежить об'єкт: за цим кожне посилання веде в картку
     "CREATE TABLE object (id BLOB PRIMARY KEY, table_id INTEGER NOT NULL) WITHOUT ROWID;",
+    // друкована форма, виправлена вручну: що вийшло з даних і що з цього зробив користувач
+    "CREATE TABLE print_edit (doc BLOB NOT NULL, form TEXT NOT NULL, html TEXT NOT NULL,
+         source TEXT NOT NULL, saved TEXT NOT NULL, PRIMARY KEY (doc, form)) WITHOUT ROWID;",
 ];
 
 fn pragma(c: &Connection, name: &str) -> Result<i64> {

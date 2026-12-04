@@ -22,6 +22,8 @@ Schaltflächen „Drucken: …“ in der Belegkarte öffnen das ausgefüllte For
 
 Eigene Vorlage: HTML-Datei in den Ordner `forms` neben der Datenbankdatei legen: `ko1.html` oder `ko1@2027-01-01.html` (gültig nach Belegdatum). Namen: `ko1`, `ko2`, `payment`, `bill`, `act`, `waybill`, `note`, `offset`, `reconciliation`, `payroll`, `income`. Feldnamen `{{…}}` siehe `crates/core/forms`.
 
+**Formular bearbeiten.** „Bearbeiten“ erlaubt, Text direkt im Formular zu korrigieren; gedruckt wird, was angezeigt wird. „Änderungen speichern“ (oder Verlassen) speichert die Änderung zum Beleg in der Datenbank; „Abbrechen“ verwirft Ungespeichertes; „Aus Daten wiederherstellen“ (zweimal klicken) entfernt die Änderung. Buchhaltungsdaten bleiben unverändert. Ändert sich der Beleg danach, erscheint eine Warnung.
+
 ## Belege erfassen
 Im Journal „+ Neu“ drücken. „Buchungen anzeigen“ speichert nichts; „Speichern und buchen“ speichert. Ändern und löschen lassen sich nur in diesem Programm erfasste Belege; kopieren kann man auch importierte Belege dieser Arten.
 

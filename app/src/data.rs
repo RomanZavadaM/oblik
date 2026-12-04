@@ -166,6 +166,27 @@ pub async fn print_form(s: State<'_, Bases>, name: String, id: String, form: Str
     .await
 }
 
+#[tauri::command]
+pub async fn print_save(
+    s: State<'_, Bases>,
+    name: String,
+    id: String,
+    form: String,
+    html: String,
+) -> R<()> {
+    let path = with(&s, |r| Ok(r.get(&name)?.path.clone()))?;
+    let dir = PathBuf::from(&path).parent().map(|p| p.join("forms"));
+    query(s, name, move |c| {
+        oblik_core::save_print(c, &id, &form, &html, dir.as_deref())
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn print_reset(s: State<'_, Bases>, name: String, id: String, form: String) -> R<()> {
+    query(s, name, move |c| oblik_core::reset_print(c, &id, &form)).await
+}
+
 /// Системний друк вікна; звідти ж можна зберегти у PDF.
 #[tauri::command]
 pub fn print_window(window: tauri::WebviewWindow) -> R<()> {

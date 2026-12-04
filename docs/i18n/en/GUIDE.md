@@ -22,6 +22,8 @@ Every value with a dotted underline opens the card of its object. “Where used�
 
 Own template: put an HTML file into a `forms` folder next to the database file: `ko1.html` or `ko1@2027-01-01.html` (effective by document date). Names: `ko1`, `ko2`, `payment`, `bill`, `act`, `waybill`, `note`, `offset`, `reconciliation`, `payroll`, `income`. Take the `{{field}}` names from the built-in templates in `crates/core/forms`.
 
+**Editing a form.** “Edit” lets you correct text directly on the form; what you see is printed. “Save changes” (or leaving the form) stores the edit in the database for this document; “Cancel” discards unsaved text; “Restore from data” (click twice) removes the edit. Accounting data is not changed. If the document changes afterwards, you are warned.
+
 ## Entering documents
 In a journal press “+ New”. “Show entries” saves nothing; “Save and post” saves. Only documents entered in this program can be edited or deleted; imported documents of the supported types can be copied too.
 

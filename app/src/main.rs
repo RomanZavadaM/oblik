@@ -189,6 +189,8 @@ fn main() {
             data::document,
             data::usages,
             data::print_form,
+            data::print_save,
+            data::print_reset,
             data::print_window,
             data::usage_rows,
             data::usage_entries,

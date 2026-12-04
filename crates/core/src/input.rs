@@ -1130,6 +1130,8 @@ pub fn delete(c: &Connection, id: &str) -> Result<()> {
         .ok_or_else(|| Error("Вилучати можна лише документи, введені в цій програмі.".into()))?;
     open_period(&tx, &input.date)?;
     remove(&tx, &form(&tx, &input.form)?.1, &unhex(id)?)?;
+    // правки друкованих форм переживають перезапис документа, але не його вилучення
+    tx.execute("DELETE FROM print_edit WHERE doc = ?1", [unhex(id)?])?;
     tx.commit()?;
     Ok(())
 }

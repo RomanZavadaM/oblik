@@ -335,23 +335,96 @@ async function openDocument(id, back = false) {
 }
 
 // бланк лягає поверх вікна; друкується лише він
+const sheet = { id: null, form: null, before: null, edited: false, changed: false };
+
+function printState() {
+  const editing = sheet.before !== null;
+  $("print-edit").hidden = editing;
+  $("print-save").hidden = $("print-cancel").hidden = !editing;
+  $("print-reset").hidden = editing || !sheet.edited;
+  $("print-reset").textContent = T("Повернути з даних");
+  delete $("print-reset").dataset.sure;
+  $("print-edited").hidden = !sheet.edited;
+  $("print-changed").hidden = !sheet.changed;
+  $("paper").contentEditable = editing;
+}
+
 async function openPrint(id, form) {
   const printed = await load("print_form", { id, form });
   if (!printed) return;
+  Object.assign(sheet, { id, form, before: null, edited: printed.edited, changed: printed.changed });
   $("paper").innerHTML = printed.html;
   $("print-own").hidden = !printed.own;
+  $("print-error").textContent = "";
+  printState();
   $("print").hidden = false;
   document.body.classList.add("printing");
 }
 
-function closePrint() {
+async function printCommand(command, extra) {
+  $("print-error").textContent = "";
+  try {
+    await invoke(command, { name: view.base, id: sheet.id, form: sheet.form, ...extra });
+    return true;
+  } catch (e) {
+    $("print-error").textContent = TR(String(e));
+    return false;
+  }
+}
+
+// false — зберегти не вдалось, правки лишаються на екрані
+async function saveSheet() {
+  if (sheet.before === null) return true;
+  const html = $("paper").innerHTML;
+  if (html !== sheet.before) {
+    if (!await printCommand("print_save", { html })) return false;
+    sheet.edited = true;
+    sheet.changed = false;
+  }
+  sheet.before = null;
+  printState();
+  return true;
+}
+
+// вихід під час редагування зберігає правки: набране не губиться
+async function closePrint() {
+  if (!await saveSheet()) return;
   $("print").hidden = true;
   $("paper").replaceChildren();
   document.body.classList.remove("printing");
 }
 $("print-close").onclick = closePrint;
 $("print-run").onclick = () => load("print_window");
-document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("print").hidden) closePrint(); });
+$("print-edit").onclick = () => {
+  sheet.before = $("paper").innerHTML;
+  printState();
+  $("paper").focus();
+};
+$("print-save").onclick = saveSheet;
+$("print-cancel").onclick = () => {
+  $("paper").innerHTML = sheet.before;
+  sheet.before = null;
+  printState();
+};
+// ручна робота зникає лише після повторного натискання
+$("print-reset").onclick = async () => {
+  const button = $("print-reset");
+  if (!button.dataset.sure) {
+    button.dataset.sure = "1";
+    button.textContent = T("Натисніть ще раз: правки буде вилучено");
+  } else if (await printCommand("print_reset")) {
+    openPrint(sheet.id, sheet.form);
+  }
+};
+// вставляється лише текст: чуже оформлення й розмітка у форму не потрапляють
+$("paper").addEventListener("paste", e => {
+  e.preventDefault();
+  document.execCommand("insertText", false, e.clipboardData.getData("text/plain"));
+});
+$("paper").addEventListener("drop", e => e.preventDefault());
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !$("print").hidden && sheet.before === null) closePrint();
+});
 
 async function accountCard(id, title) {
   const code = title.split(" ")[0];

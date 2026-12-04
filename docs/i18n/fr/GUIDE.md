@@ -22,6 +22,8 @@ Les boutons « Imprimer : … » de la fiche ouvrent le formulaire rempli ; « I
 
 Modèle personnel : placez un fichier HTML dans le dossier `forms` à côté de la base : `ko1.html` ou `ko1@2027-01-01.html` (selon la date du document). Noms : `ko1`, `ko2`, `payment`, `bill`, `act`, `waybill`, `note`, `offset`, `reconciliation`, `payroll`, `income`. Champs `{{…}}` : voir `crates/core/forms`.
 
+**Modifier un formulaire.** « Modifier » permet de corriger le texte directement sur le formulaire ; ce qui est affiché est imprimé. « Enregistrer les modifications » (ou quitter) conserve la modification dans la base pour ce document ; « Annuler » abandonne le non enregistré ; « Rétablir d’après les données » (deux clics) la supprime. Les données comptables ne changent pas. Si le document change ensuite, un avertissement s’affiche.
+
 ## Saisir des documents
 Dans un journal, appuyez sur « + Nouveau ». « Afficher les écritures » n’enregistre rien ; « Enregistrer et comptabiliser » enregistre. Seuls les documents saisis dans ce programme sont modifiables ou supprimables ; tout document de ces types peut être copié.
 

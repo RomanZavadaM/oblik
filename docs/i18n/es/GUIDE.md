@@ -22,6 +22,8 @@ Los botones «Imprimir: …» de la ficha del documento abren el formulario rell
 
 Plantilla propia: ponga un HTML en la carpeta `forms` junto al archivo de la base: `ko1.html` o `ko1@2027-01-01.html` (según la fecha del documento). Nombres: `ko1`, `ko2`, `payment`, `bill`, `act`, `waybill`, `note`, `offset`, `reconciliation`, `payroll`, `income`. Campos `{{…}}`: véase `crates/core/forms`.
 
+**Editar un formulario.** «Editar» permite corregir el texto sobre el propio formulario; se imprime lo que se ve. «Guardar cambios» (o salir) guarda la edición en la base para ese documento; «Cancelar» descarta lo no guardado; «Restaurar desde los datos» (dos clics) la elimina. Los datos contables no cambian. Si después cambia el documento, se avisa.
+
 ## Introducir documentos
 En un diario pulse «+ Nuevo». «Mostrar asientos» no guarda nada; «Guardar y contabilizar» guarda. Solo se editan o eliminan los documentos introducidos en este programa; cualquier documento de esos tipos se puede copiar.
 

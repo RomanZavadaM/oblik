@@ -416,6 +416,15 @@ fn payment_closes_oldest_debts_and_can_be_edited_and_deleted() {
     let own_form = print(&c, &id, "ko1", Some(dir.path())).unwrap();
     assert!(own_form.own && own_form.html == "свій КО-010");
 
+    // ручна правка: показується замість заповненої, дані не міняє
+    save_print(&c, &id, "ko1", "виправлено", None).unwrap();
+    let fixed = print(&c, &id, "ko1", None).unwrap();
+    assert!(fixed.edited && !fixed.changed && fixed.html == "виправлено");
+    assert!(save_print(&c, &id, "ko2", "чужа форма", None).is_err());
+    reset_print(&c, &id, "ko1").unwrap();
+    assert!(!print(&c, &id, "ko1", None).unwrap().edited);
+    save_print(&c, &id, "ko1", "виправлено", None).unwrap();
+
     // копіювання зливає розділену оплату в один рядок
     let copy = draft(&c, &id).unwrap();
     assert_eq!(copy.lines.len(), 1);
@@ -427,6 +436,9 @@ fn payment_closes_oldest_debts_and_can_be_edited_and_deleted() {
     let mut edit = own(&c, &id).unwrap().unwrap();
     edit.lines[0].amount = "3".into();
     assert_eq!(save(&c, &edit).unwrap(), id);
+    // перезапис документа правку лишає, але каже, що дані змінились
+    let fixed = print(&c, &id, "ko1", None).unwrap();
+    assert!(fixed.edited && fixed.changed && fixed.html == "виправлено");
     assert_eq!(document(&c, &id).unwrap().entries.len(), 1);
     assert_eq!(count(&c, "SELECT count(*) FROM t1"), 3);
     assert_eq!(count(&c, "SELECT rows FROM src_table WHERE id = 1"), 3);
@@ -456,6 +468,7 @@ fn payment_closes_oldest_debts_and_can_be_edited_and_deleted() {
     assert!(save(&c, &receipt("0")).is_err());
 
     delete(&c, &id).unwrap();
+    assert_eq!(count(&c, "SELECT count(*) FROM print_edit"), 0);
     assert_eq!(count(&c, "SELECT count(*) FROM entry"), 2);
     assert_eq!(count(&c, "SELECT count(*) FROM t4"), 0);
     assert_eq!(count(&c, "SELECT count(*) FROM t1"), 2);

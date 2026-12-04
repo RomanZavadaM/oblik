@@ -5,7 +5,7 @@ mod template;
 mod words;
 
 use crate::{links, unhex};
-use oblik_storage::rusqlite::Connection;
+use oblik_storage::rusqlite::{Connection, OptionalExtension};
 use oblik_storage::{Error, Result};
 use serde::Serialize;
 use std::path::Path;
@@ -72,6 +72,10 @@ pub struct Printed {
     pub html: String,
     /// Узято бланк користувача, а не вбудований.
     pub own: bool,
+    /// Показано форму, виправлену вручну.
+    pub edited: bool,
+    /// Після правки дані документа або бланк змінились.
+    pub changed: bool,
 }
 
 /// Форми, які можна надрукувати з документа.
@@ -115,26 +119,79 @@ fn own_template(dir: &Path, form: &str, date: &str) -> Result<Option<String>> {
     .transpose()
 }
 
-/// Заповнений бланк документа. `dir` — тека з бланками користувача.
-pub fn print(c: &Connection, id: &str, form: &str, dir: Option<&Path>) -> Result<Printed> {
-    links::ensure(c)?;
-    let bytes = unhex(id)?;
+/// Бланк, заповнений з даних, і чи це бланк користувача.
+fn fill(c: &Connection, id: &[u8], form: &str, dir: Option<&Path>) -> Result<(String, bool)> {
     let missing = || Error("Для цього документа немає такої форми.".into());
-    if !print_forms(c, &bytes)?.iter().any(|f| f.id == form) {
+    if !print_forms(c, id)?.iter().any(|f| f.id == form) {
         return Err(missing());
     }
     let layout = LAYOUTS.iter().find(|l| l.id == form).ok_or_else(missing)?;
-    let (_, name) = record::kind_of(c, &bytes)?.ok_or_else(missing)?;
-    let doc = record::object(c, Some(bytes.clone()))?;
-    let values = data::collect(c, layout.id, &name, &bytes, &doc)?;
+    let (_, name) = record::kind_of(c, id)?.ok_or_else(missing)?;
+    let doc = record::object(c, Some(id.to_vec()))?;
+    let values = data::collect(c, layout.id, &name, id, &doc)?;
     let own = match dir {
         Some(dir) => own_template(dir, form, &doc.text("Date_Time"))?,
         None => None,
     };
-    Ok(Printed {
-        html: template::render(own.as_deref().unwrap_or(layout.template), &values)?,
-        own: own.is_some(),
+    let html = template::render(own.as_deref().unwrap_or(layout.template), &values)?;
+    Ok((html, own.is_some()))
+}
+
+/// Друкована форма документа: виправлена вручну, якщо така збережена.
+/// `dir` — тека з бланками користувача.
+pub fn print(c: &Connection, id: &str, form: &str, dir: Option<&Path>) -> Result<Printed> {
+    links::ensure(c)?;
+    let id = unhex(id)?;
+    let (source, own) = fill(c, &id, form, dir)?;
+    let saved: Option<(String, String)> = c
+        .query_row(
+            "SELECT html, source FROM print_edit WHERE doc = ?1 AND form = ?2",
+            (&id, form),
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()?;
+    Ok(match saved {
+        Some((html, from)) => Printed {
+            html,
+            own,
+            edited: true,
+            changed: from != source,
+        },
+        None => Printed {
+            html: source,
+            own,
+            edited: false,
+            changed: false,
+        },
     })
+}
+
+/// Зберігає виправлену вручну форму. Дані обліку не міняються.
+pub fn save_print(
+    c: &Connection,
+    id: &str,
+    form: &str,
+    html: &str,
+    dir: Option<&Path>,
+) -> Result<()> {
+    links::ensure(c)?;
+    let id = unhex(id)?;
+    let (source, _) = fill(c, &id, form, dir)?;
+    c.execute(
+        "INSERT OR REPLACE INTO print_edit (doc, form, html, source, saved)
+         VALUES (?1, ?2, ?3, ?4, datetime('now'))",
+        (&id, form, html, source),
+    )?;
+    Ok(())
+}
+
+/// Прибирає ручні правки: форма знову заповнюється з даних.
+pub fn reset_print(c: &Connection, id: &str, form: &str) -> Result<()> {
+    c.execute(
+        "DELETE FROM print_edit WHERE doc = ?1 AND form = ?2",
+        (unhex(id)?, form),
+    )?;
+    Ok(())
 }
 
 #[cfg(test)]
