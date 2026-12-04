@@ -1,6 +1,6 @@
 // «Кадрові накази»: вікно лише збирає наказ; перевіряє, рахує вплив і складає текст ядро.
-const ORDER_KINDS = [["unpaid", "Відпустка без збереження зарплати"], ["annual", "Щорічна відпустка"], ["military", "Військова служба"], ["dismiss", "Звільнення"]];
-const orderView = { year: "", data: null, edit: null, people: [], month: "" };
+const ORDER_KINDS = [["hire", "Прийняття на роботу"], ["unpaid", "Відпустка без збереження зарплати"], ["annual", "Щорічна відпустка"], ["military", "Військова служба"], ["dismiss", "Звільнення"]];
+const orderView = { year: "", data: null, edit: null, people: [], month: "", choices: { positions: [], departments: [] } };
 const orderKind = kind => T(ORDER_KINDS.find(k => k[0] === kind)?.[1] ?? kind);
 
 async function openOrders() {
@@ -26,6 +26,7 @@ async function showOrders() {
 async function editOrder(order) {
   orderView.edit = order;
   orderView.people = await load("order_people", { date: order.date }) ?? [];
+  if (order.kind === "hire") orderView.choices = await load("order_choices", {}) ?? { positions: [], departments: [] };
   renderOrders();
 }
 
@@ -33,8 +34,10 @@ async function newOrder(kind) {
   const date = monthEnd(orderView.month) < isoToday() ? monthEnd(orderView.month) : isoToday();
   const number = await load("order_number", { date });
   if (number === null) return;
-  await editOrder({ id: 0, kind, number, date, ground: "", basis: "", items: [{ employee: "", since: date, till: "" }] });
+  await editOrder({ id: 0, kind, number, date, ground: "", basis: "", items: [blankItem(date, "")] });
 }
+
+const blankItem = (since, till) => ({ employee: "", name: "", since, till, person: "", new_person: false, tax_code: "", birth: "", position: "", department: "", salary: "" });
 
 const isoToday = () => new Date().toLocaleDateString("sv-SE");
 
@@ -50,7 +53,7 @@ async function changeOrder(id) {
 
 async function saveOrder() {
   const order = orderView.edit;
-  const id = await load("order_save", { order: { ...order, items: order.items.filter(i => i.employee) } });
+  const id = await load("order_save", { order: { ...order, items: order.items.filter(i => order.kind === "hire" ? i.name || i.person : i.employee) } });
   if (id === null) return;
   orderView.edit = null;
   orderView.year = order.date.slice(0, 4);
@@ -75,7 +78,10 @@ function orderForm() {
   if (o.kind === "dismiss") head.append(field(T("Стаття закону"), input(o.ground, v => o.ground = v)));
   box.append(head);
 
-  const leave = o.kind !== "dismiss";
+  const leave = o.kind !== "dismiss" && o.kind !== "hire";
+  if (o.kind === "hire") {
+    box.append(...o.items.map((item, n) => hireBlock(o, item, n)));
+  } else {
   const columns = [T("Співробітник"), leave ? T("З") : T("Останній день роботи"), ...(leave ? [T("По")] : []), ""];
   box.append(grid(columns, o.items.map((item, n) => {
     const options = [["", "—"], ...orderView.people.map(p => [p.employee, p.position ? `${p.name} — ${p.position}` : p.name])];
@@ -90,19 +96,58 @@ function orderForm() {
       remove,
     ];
   })));
+  }
   if (o.kind === "unpaid" || o.kind === "military") box.append(el("p", T("Порожнє «По» — без строку."), "hint"));
 
   const actions = el("div", undefined, "side");
   actions.append(
     timeButton(T("+ Працівник"), () => {
       const last = o.items.at(-1);
-      o.items.push({ employee: "", since: last?.since ?? o.date, till: last?.till ?? "" });
+      o.items.push(blankItem(last?.since ?? o.date, last?.till ?? ""));
       renderOrders();
     }),
     timeButton(T("Записати наказ"), saveOrder, "primary"),
     timeButton(T("Скасувати"), () => { orderView.edit = null; $("error").textContent = ""; renderOrders(); }));
   box.append(actions);
   return box;
+}
+
+// прийняття: особа з довідника або нова, посада, підрозділ, оклад
+function hireBlock(o, item, n) {
+  const block = el("fieldset");
+  block.append(el("legend", `${T("Працівник")} ${n + 1}`));
+  const line = el("div", undefined, "form-head");
+  const known = item.person && !item.new_person;
+  const name = input(item.name, v => item.name = v);
+  name.disabled = !!known;
+  const pick = timeButton(T("Вибрати з довідника"), async () => {
+    const picked = await pickValue(T("Фізична особа"), "ФизическиеЛица", "");
+    if (!picked) return;
+    Object.assign(item, { person: picked.value, name: picked.title, new_person: false, tax_code: "", birth: "" });
+    renderOrders();
+  });
+  // у записаному наказі особу не замінюють
+  pick.hidden = !!item.employee;
+  line.append(field(T("Прізвище Ім’я По батькові"), name), pick);
+  if (!known) {
+    line.append(
+      field(T("Податковий номер"), input(item.tax_code, v => item.tax_code = v)),
+      field(T("Дата народження"), input(item.birth, v => item.birth = v, "date")));
+  }
+  const position = input(item.position, v => item.position = v);
+  const positions = el("datalist");
+  positions.id = `positions-${n}`;
+  positions.append(...orderView.choices.positions.map(p => new Option(p)));
+  position.setAttribute("list", positions.id);
+  const job = el("div", undefined, "form-head");
+  job.append(
+    field(T("Посада"), position), positions,
+    field(T("Підрозділ"), select([["", "—"], ...orderView.choices.departments], item.department, v => item.department = v)),
+    field(T("Оклад"), input(item.salary, v => item.salary = v)),
+    field(T("З"), input(item.since, v => item.since = v, "date")),
+    timeButton(T("Вилучити"), () => { o.items.splice(n, 1); renderOrders(); }));
+  block.append(line, job);
+  return block;
 }
 
 function renderOrders() {

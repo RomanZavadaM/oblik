@@ -1,6 +1,7 @@
 //! Друковані форми: які є в документа, які дані вони отримують і за яким бланком друкуються.
 mod data;
 mod generic;
+mod hours;
 mod record;
 mod template;
 mod words;
@@ -234,11 +235,21 @@ fn fill_order(c: &Connection, id: i64, dir: Option<&Path>) -> Result<(String, bo
                 .iter()
                 .find(|p| p.employee == i.employee)
                 .map_or("", |p| p.position.as_str());
+            let position = if i.position.is_empty() {
+                position
+            } else {
+                i.position.as_str()
+            };
             row.set("name", i.name.clone())
                 .set("position", position)
                 .set(
                     "period",
                     match (order.kind.as_str(), i.till.is_empty()) {
+                        (crate::orders::HIRE, _) => format!(
+                            "з {}, посадовий оклад {} грн",
+                            day(&i.since),
+                            i.salary.trim()
+                        ),
                         (crate::orders::DISMISS, _) => {
                             format!("останній день роботи {}", day(&i.since))
                         }
@@ -262,6 +273,7 @@ fn fill_order(c: &Connection, id: i64, dir: Option<&Path>) -> Result<(String, bo
         crate::orders::ANNUAL,
         crate::orders::MILITARY,
         crate::orders::DISMISS,
+        crate::orders::HIRE,
     ] {
         values.flag(kind, order.kind == kind);
     }
@@ -292,6 +304,19 @@ fn source(
             id.as_bytes().to_vec(),
             crate::logo::add(c, "order", html)?,
             own,
+        ));
+    }
+    if let Some(month) = id.strip_prefix("ts:") {
+        let (template, values) = hours::values(c, month, form)?;
+        let own = match dir {
+            Some(dir) => own_template(dir, &format!("timesheet_{form}"), &format!("{month}-31"))?,
+            None => None,
+        };
+        let html = template::render(own.as_deref().unwrap_or(template), &values)?;
+        return Ok((
+            id.as_bytes().to_vec(),
+            crate::logo::add(c, form, html)?,
+            own.is_some(),
         ));
     }
     let key = unhex(id)?;
@@ -345,7 +370,7 @@ pub fn save_print(
 
 /// Прибирає ручні правки: форма знову заповнюється з даних.
 pub fn reset_print(c: &Connection, id: &str, form: &str) -> Result<()> {
-    let key = if id.starts_with("hr:") {
+    let key = if id.starts_with("hr:") || id.starts_with("ts:") {
         id.as_bytes().to_vec()
     } else {
         unhex(id)?

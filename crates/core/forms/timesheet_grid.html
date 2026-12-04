@@ -1,0 +1,14 @@
+<style>@page { size: A4 landscape; margin: 8mm; }
+#paper table.ts th, #paper table.ts td { font-size: 9px; padding: 1px 2px; text-align: center; }
+#paper table.ts td.who { text-align: left; white-space: nowrap; }
+#paper table.ts td.rest, #paper table.ts th.rest { background: #e4e4e4; }</style>
+{{#missing_all}}<p class="mark">Є робочі дні без відмітки: {{missing_all}}</p>{{/missing_all}}
+<p><b>{{org_name}}</b></p>
+<h1>Табель за {{month}}</h1>
+<table class="grid ts">
+<thead><tr><th>№</th><th>Працівник</th>{{#days}}<th{{#rest}} class="rest"{{/rest}}>{{v}}</th>{{/days}}<th>Днів</th><th>Годин</th><th>Неявки, днів</th></tr></thead>
+{{#rows}}<tr><td>{{n}}</td><td class="who">{{name}}</td>{{#cells}}<td{{#rest}} class="rest"{{/rest}}>{{v}}</td>{{/cells}}<td>{{days_worked}}</td><td>{{hours}}</td><td>{{absent}}</td></tr>{{/rows}}
+</table>
+<p>Число — відпрацьовані години, літери — позначення неявки, × — не в штаті.</p>
+<p class="sign">Відповідальна особа <span class="line"></span></p>
+<p class="sign">Керівник <span class="line"></span> <span>{{director}}</span></p>

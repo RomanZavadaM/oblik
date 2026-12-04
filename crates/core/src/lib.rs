@@ -6,6 +6,7 @@ mod calendar;
 mod card;
 mod document;
 mod goods;
+mod hire;
 mod input;
 mod links;
 mod logo;
@@ -34,8 +35,8 @@ pub use input::{
 pub use links::{usage_entries, usage_rows, usages, Usage, Usages};
 pub use logo::{logo, logo_set};
 pub use orders::{
-    order, order_delete, order_number, order_people, order_renew, order_save, orders, Order,
-    OrderItem, OrderList, OrderRow, Person,
+    order, order_choices, order_delete, order_number, order_people, order_renew, order_save,
+    orders, Order, OrderChoices, OrderItem, OrderList, OrderRow, Person,
 };
 pub use policy::{
     policy, policy_applied, policy_delete, policy_save, policy_sections, Applied, Policy,

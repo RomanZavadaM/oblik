@@ -56,6 +56,15 @@ const MIGRATIONS: &[&str] = &[
          employee BLOB NOT NULL, since TEXT NOT NULL, till TEXT NOT NULL,
          PRIMARY KEY (order_id, line)) WITHOUT ROWID;
      CREATE INDEX hr_item_employee ON hr_item (employee);",
+    // прийняття на роботу: усе, з чого створено працівника
+    "ALTER TABLE hr_item ADD COLUMN person BLOB;
+     ALTER TABLE hr_item ADD COLUMN new_person INTEGER NOT NULL DEFAULT 0;
+     ALTER TABLE hr_item ADD COLUMN full_name TEXT NOT NULL DEFAULT '';
+     ALTER TABLE hr_item ADD COLUMN tax_code TEXT NOT NULL DEFAULT '';
+     ALTER TABLE hr_item ADD COLUMN birth TEXT NOT NULL DEFAULT '';
+     ALTER TABLE hr_item ADD COLUMN position TEXT NOT NULL DEFAULT '';
+     ALTER TABLE hr_item ADD COLUMN department BLOB;
+     ALTER TABLE hr_item ADD COLUMN salary TEXT NOT NULL DEFAULT '';",
 ];
 
 fn pragma(c: &Connection, name: &str) -> Result<i64> {

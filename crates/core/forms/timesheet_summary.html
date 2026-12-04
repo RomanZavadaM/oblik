@@ -1,0 +1,13 @@
+<style>@page { size: A4 landscape; margin: 10mm; }
+#paper table.sum th, #paper table.sum td { font-size: 10px; padding: 1px 3px; text-align: center; }
+#paper table.sum td.who { text-align: left; white-space: nowrap; }</style>
+{{#missing_all}}<p class="mark">Є робочі дні без відмітки: {{missing_all}}</p>{{/missing_all}}
+<p><b>{{org_name}}</b></p>
+<h1>Зведення за табелем: {{month}}</h1>
+<table class="grid sum">
+<thead><tr><th>№</th><th>Працівник</th><th>Посада</th><th>Норма днів</th><th>Норма годин</th><th>Відпрацьовано днів</th><th>Відпрацьовано годин</th><th>Нічні</th><th>Надурочні</th><th>Щорічна відпустка</th><th>Без збереження</th><th>Лікарняні</th><th>Інші неявки</th><th>Без відмітки</th></tr></thead>
+{{#rows}}<tr><td>{{n}}</td><td class="who">{{name}}</td><td class="who">{{position}}</td><td>{{plan_days}}</td><td>{{plan_hours}}</td><td>{{days_worked}}</td><td>{{hours}}</td><td>{{night}}</td><td>{{overtime}}</td><td>{{leave}}</td><td>{{unpaid}}</td><td>{{sick}}</td><td>{{other}}</td><td>{{missing}}</td></tr>{{/rows}}
+<tr class="total"><td></td><td class="who">Разом осіб: {{count}}</td><td></td><td>{{t_plan_days}}</td><td>{{t_plan_hours}}</td><td>{{t_days}}</td><td>{{t_hours}}</td><td>{{t_night}}</td><td>{{t_overtime}}</td><td>{{t_leave}}</td><td>{{t_unpaid}}</td><td>{{t_sick}}</td><td>{{t_other}}</td><td>{{t_missing}}</td></tr>
+</table>
+<p>Неявки — у календарних днях.</p>
+<p class="sign">Відповідальна особа <span class="line"></span></p>

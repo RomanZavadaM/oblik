@@ -225,6 +225,7 @@ fn main() {
             data::orders,
             data::order,
             data::order_people,
+            data::order_choices,
             data::order_number,
             data::order_save,
             data::order_delete,

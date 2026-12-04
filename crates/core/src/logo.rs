@@ -5,6 +5,8 @@ use oblik_storage::{Error, Result};
 /// Форми, на яких друкується логотип; затверджені бланки лишаються без нього.
 const FORMS: &[&str] = &[
     "order",
+    "grid",
+    "summary",
     "bill",
     "act",
     "waybill",

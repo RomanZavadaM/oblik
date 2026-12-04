@@ -4,7 +4,7 @@
 //! читають проміжки відсутності та дати звільнення прямо з наказів.
 
 use crate::salary::{self, title, to_key, value, Src};
-use crate::{calendar, check_date, date_ua, input, timesheet};
+use crate::{calendar, check_date, date_ua, hire, input, meta, timesheet};
 use oblik_storage::rusqlite::{types::Value, Connection, OptionalExtension};
 use oblik_storage::{Error, Result};
 use serde::{Deserialize, Serialize};
@@ -14,6 +14,7 @@ pub(crate) const UNPAID: &str = "unpaid";
 pub(crate) const ANNUAL: &str = "annual";
 pub(crate) const MILITARY: &str = "military";
 pub(crate) const DISMISS: &str = "dismiss";
+pub(crate) const HIRE: &str = "hire";
 
 #[derive(Debug, Default, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
@@ -25,6 +26,16 @@ pub struct OrderItem {
     pub since: String,
     /// Порожньо — без строку.
     pub till: String,
+    // далі — лише для прийняття на роботу
+    /// Фізична особа з довідника; порожньо — нова, за `name`.
+    pub person: String,
+    /// Особу створено цим наказом.
+    pub new_person: bool,
+    pub tax_code: String,
+    pub birth: String,
+    pub position: String,
+    pub department: String,
+    pub salary: String,
 }
 
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
@@ -57,6 +68,13 @@ pub struct OrderRow {
 pub struct OrderList {
     pub years: Vec<String>,
     pub rows: Vec<OrderRow>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct OrderChoices {
+    pub positions: Vec<String>,
+    /// (ключ, назва)
+    pub departments: Vec<(String, String)>,
 }
 
 #[derive(Debug, Serialize)]
@@ -107,19 +125,31 @@ fn read(c: &Connection, id: i64) -> Result<Option<Order>> {
     let Some(mut order) = head else {
         return Ok(None);
     };
-    let rows: Vec<(Vec<u8>, String, String)> = c
-        .prepare_cached(
-            "SELECT employee, since, till FROM hr_item WHERE order_id = ?1 ORDER BY line",
-        )?
-        .query_map([id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
-        .collect::<std::result::Result<_, _>>()?;
-    for (employee, since, till) in rows {
-        let employee = Value::Blob(employee);
+    let mut q = c.prepare_cached(
+        "SELECT employee, since, till, person, new_person, full_name, tax_code, birth,
+                position, department, salary
+         FROM hr_item WHERE order_id = ?1 ORDER BY line",
+    )?;
+    let mut rows = q.query([id])?;
+    while let Some(r) = rows.next()? {
+        let employee = Value::Blob(r.get(0)?);
+        let full: String = r.get(5)?;
         order.items.push(OrderItem {
-            name: title(c, &employee)?,
+            name: if full.is_empty() {
+                title(c, &employee)?
+            } else {
+                full
+            },
             employee: to_key(&employee),
-            since,
-            till,
+            since: r.get(1)?,
+            till: r.get(2)?,
+            person: to_key(&r.get(3)?),
+            new_person: r.get(4)?,
+            tax_code: r.get(6)?,
+            birth: r.get(7)?,
+            position: r.get(8)?,
+            department: to_key(&r.get(9)?),
+            salary: r.get(10)?,
         });
     }
     Ok(Some(order))
@@ -183,6 +213,32 @@ pub fn order_people(c: &Connection, date: &str) -> Result<Vec<Person>> {
         .collect())
 }
 
+/// Посади та підрозділи для прийняття на роботу.
+pub fn order_choices(c: &Connection) -> Result<OrderChoices> {
+    let list = |name: &str| -> Result<Vec<(String, String)>> {
+        let Some(t) = meta::table(c, name, None)? else {
+            return Ok(Vec::new());
+        };
+        let rows: Vec<(Value, String)> = c
+            .prepare(&format!(
+                "SELECT {}, coalesce({}, '') FROM t{} ORDER BY 2",
+                t.sql("ID"),
+                t.sql("Description"),
+                t.id
+            ))?
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<std::result::Result<_, _>>()?;
+        Ok(rows
+            .into_iter()
+            .map(|(id, name)| (to_key(&id), name))
+            .collect())
+    };
+    Ok(OrderChoices {
+        positions: list("Должности")?.into_iter().map(|p| p.1).collect(),
+        departments: list("ПодразделенияОрганизаций")?,
+    })
+}
+
 /// Наступний номер у році дати.
 pub fn order_number(c: &Connection, date: &str) -> Result<String> {
     check_date(date)?;
@@ -229,7 +285,7 @@ fn check_closed(c: &Connection, before: Option<&Order>, after: Option<&Order>) -
 }
 
 fn check(c: &Connection, o: &Order) -> Result<()> {
-    if o.kind != DISMISS && code(&o.kind).is_none() {
+    if o.kind != DISMISS && o.kind != HIRE && code(&o.kind).is_none() {
         return Err(Error("Виберіть вид наказу.".into()));
     }
     check_date(&o.date)?;
@@ -238,6 +294,19 @@ fn check(c: &Connection, o: &Order) -> Result<()> {
     }
     if o.items.is_empty() {
         return Err(Error("Додайте хоча б одного працівника.".into()));
+    }
+    if o.kind == HIRE {
+        for (n, item) in o.items.iter().enumerate() {
+            hire::check(c, item)?;
+            let same = o.items[..n].iter().any(|x| {
+                (!item.tax_code.is_empty() && x.tax_code == item.tax_code)
+                    || (!item.person.is_empty() && x.person == item.person)
+            });
+            if same {
+                return Err(Error("Ця особа вже є в наказі.".into()));
+            }
+        }
+        return Ok(());
     }
     let dismissals = dismissed(c)?;
     for (n, item) in o.items.iter().enumerate() {
@@ -294,7 +363,7 @@ pub fn order_save(c: &Connection, o: &Order) -> Result<i64> {
     if o.number.trim().is_empty() {
         o.number = order_number(c, &o.date)?;
     }
-    if o.kind == DISMISS {
+    if o.kind == DISMISS || o.kind == HIRE {
         o.items.iter_mut().for_each(|i| i.till.clear());
     }
     let old = if o.id == 0 {
@@ -302,9 +371,39 @@ pub fn order_save(c: &Connection, o: &Order) -> Result<i64> {
     } else {
         Some(order(c, o.id)?)
     };
-    check(c, &o)?;
-    check_closed(c, old.as_ref(), Some(&o))?;
     let tx = c.unchecked_transaction()?;
+    if let Some(old) = old.as_ref().filter(|old| old.kind == HIRE) {
+        if o.kind != HIRE {
+            return Err(Error("Вид записаного наказу не міняється.".into()));
+        }
+        // записи прийнятих створюються наново з тими самими ідентифікаторами
+        for item in &old.items {
+            match o.items.iter_mut().find(|i| i.employee == item.employee) {
+                Some(kept) => {
+                    // створену наказом особу можна виправити, а наявну з довідника — ні
+                    kept.new_person = item.new_person;
+                    kept.person.clone_from(&item.person);
+                }
+                None if hire::used(c, item)? => {
+                    return Err(Error(format!(
+                        "{}: про цього працівника вже є дані, прийняття не можна вилучити.",
+                        item.name
+                    )));
+                }
+                None => {}
+            }
+        }
+        for item in &old.items {
+            hire::revoke(c, item)?;
+        }
+    }
+    check(c, &o)?;
+    if o.kind == HIRE {
+        for item in &mut o.items {
+            hire::apply(c, item)?;
+        }
+    }
+    check_closed(c, old.as_ref(), Some(&o))?;
     let head = (
         &o.kind,
         o.number.trim(),
@@ -330,10 +429,32 @@ pub fn order_save(c: &Connection, o: &Order) -> Result<i64> {
     for (line, item) in o.items.iter().enumerate() {
         let employee = value(&item.employee)?;
         tx.execute(
-            "INSERT INTO hr_item (order_id, line, employee, since, till)
-             VALUES (?1, ?2, ?3, ?4, ?5)",
-            (id, line as i64, &employee, &item.since, &item.till),
+            "INSERT INTO hr_item (order_id, line, employee, since, till, person, new_person,
+                 full_name, tax_code, birth, position, department, salary)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+            oblik_storage::rusqlite::params![
+                id,
+                line as i64,
+                &employee,
+                &item.since,
+                &item.till,
+                value(&item.person)?,
+                item.new_person,
+                if o.kind == HIRE {
+                    item.name.as_str()
+                } else {
+                    ""
+                },
+                item.tax_code.trim(),
+                &item.birth,
+                &item.position,
+                value(&item.department)?,
+                item.salary.trim(),
+            ],
         )?;
+        if o.kind == HIRE {
+            continue;
+        }
         // відмітки з графіка в ці дні наказ скасовує; введені людиною лишаються
         let (from, to) = if o.kind == DISMISS {
             // після останнього дня роботи
@@ -355,6 +476,23 @@ pub fn order_delete(c: &Connection, id: i64) -> Result<()> {
     let old = order(c, id)?;
     check_closed(c, Some(&old), None)?;
     let tx = c.unchecked_transaction()?;
+    if old.kind == HIRE {
+        for item in &old.items {
+            if hire::used(c, item)? {
+                return Err(Error(format!(
+                    "{}: про цього працівника вже є дані, прийняття не можна вилучити.",
+                    item.name
+                )));
+            }
+        }
+        for item in &old.items {
+            hire::revoke(c, item)?;
+            c.execute(
+                "DELETE FROM timesheet WHERE employee = ?1",
+                [value(&item.employee)?],
+            )?;
+        }
+    }
     tx.execute("DELETE FROM hr_item WHERE order_id = ?1", [id])?;
     tx.execute("DELETE FROM hr_order WHERE id = ?1", [id])?;
     tx.execute(
@@ -398,6 +536,7 @@ pub fn order_renew(c: &Connection, month: &str) -> Result<Order> {
             employee: to_key(&employee),
             since: since.clone(),
             till: till.clone(),
+            ..OrderItem::default()
         });
     }
     if items.is_empty() {

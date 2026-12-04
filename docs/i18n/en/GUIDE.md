@@ -33,7 +33,7 @@ In a journal press “+ New”. “Show entries” saves nothing; “Save and po
 All entries of a period in date order. Filter by debit and credit account (code, sub-accounts included) and by text in the note, document or analytics, or by an exact amount. A row opens the document.
 
 ## HR orders
-The “Orders” tab: unpaid leave, annual leave, military service, dismissal. Choose the type, press “+ Order”, add employees and periods, save. The timesheet and payroll accrual take absences and dismissals directly from orders. “Extend to next month” prepares a new order for unpaid leave ending in the chosen month. “Print” shows a standard Ukrainian text (names in the nominative case) that you can edit and save before printing. Hiring and transfer orders are not available yet. Check the order texts before first use.
+The “Orders” tab: unpaid leave, annual leave, military service, dismissal. Choose the type, press “+ Order”, add employees and periods, save. The timesheet and payroll accrual take absences and dismissals directly from orders. “Extend to next month” prepares a new order for unpaid leave ending in the chosen month. “Print” shows a standard Ukrainian text (names in the nominative case) that you can edit and save before printing. Hiring order: pick a person from the catalog or enter a new one (full name, tax number, date of birth), position, department, salary and first working day. Once saved, the employee appears in the timesheet and payroll accrual. The hiring cannot be removed while there are marks, orders or accruals for the employee. The program does not produce the hiring notice for the tax office. Transfer orders are not available yet. Check the order texts before first use.
 
 The logo for printed forms is set in “Accounting policy”, company details section.
 
@@ -46,7 +46,7 @@ Click a name to set the work regime with an “Effective from” date: by weekda
 
 A long absence (for example unpaid leave under martial law) is entered once in the same place: “From”, “To”, type and basis. An empty “To” means open-ended; enter the end date when the person returns. The timesheet marks these days itself, and a mark entered by hand on a particular day takes precedence. Anyone who did not work the whole month and has no paid absence is left out of payroll accrual; for a partial month the days outside the absence are paid.
 
-When every scheduled working day is marked, payroll accrual takes worked days and hours from the timesheet. Accrue leave, sick pay, business trips, days-off work and night hours manually — the program warns you. Printing form P-5 from the timesheet is not available yet.
+When every scheduled working day is marked, payroll accrual takes worked days and hours from the timesheet. Accrue leave, sick pay, business trips, days-off work and night hours manually — the program warns you. Printing: “Print: form P-5” is the standard Ukrainian form with codes and totals; “Print: compact timesheet” has one line per person; “Print: summary” shows norm, worked time and absences for the month. Use A4 landscape. Worked time and absences come from the marks, so fill the timesheet first.
 
 ## Payroll accrual
 “Fill in” takes employees and rates from the database and calculates accruals, personal income tax, military levy and social contribution. Check the warnings, correct lines, press “Recalculate” and save. An “Advance payment” posts nothing. Not calculated automatically yet: vacation pay, sick pay, indexation, top-up to the minimum wage (warning only); you choose the tax benefit.

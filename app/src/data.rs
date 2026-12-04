@@ -533,3 +533,8 @@ pub async fn logo(s: State<'_, Bases>, name: String) -> R<String> {
 pub async fn logo_set(s: State<'_, Bases>, name: String, data: String) -> R<()> {
     query(s, name, move |c| oblik_core::logo_set(c, &data)).await
 }
+
+#[tauri::command]
+pub async fn order_choices(s: State<'_, Bases>, name: String) -> R<oblik_core::OrderChoices> {
+    query(s, name, oblik_core::order_choices).await
+}

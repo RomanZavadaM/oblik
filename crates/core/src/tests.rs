@@ -1321,3 +1321,119 @@ fn hr_orders_drive_timesheet_salary_and_print() {
     order_delete(&c, id).unwrap();
     assert_eq!(orders(&c, "").unwrap().rows.len(), 2);
 }
+
+#[test]
+fn hiring_creates_an_employee_seen_by_timesheet_and_salary() {
+    let (_dir, c) = base();
+    with_salary(&c);
+    table(
+        &c,
+        400,
+        "ФизическиеЛица",
+        "Довідник",
+        "ID Marked:bool Folder:bool Description:str ФИО:str ДатаРождения:date КодПоДРФО:str",
+    );
+    table(
+        &c,
+        401,
+        "Должности",
+        "Довідник",
+        "ID Marked:bool Description:str",
+    );
+    let rows = |c: &Connection| {
+        let mut input = blank(c, "НачислениеЗарплаты", "").unwrap();
+        input.date = "2026-03-31".into();
+        salary_count(c, &input, true).unwrap()
+    };
+    let mut hire = Order {
+        kind: "hire".into(),
+        date: "2026-02-27".into(),
+        basis: "заява".into(),
+        items: vec![OrderItem {
+            name: "Нова  Людина Тестівна".into(),
+            since: "2026-03-02".into(),
+            tax_code: "1234567890".into(),
+            position: "комірник".into(),
+            salary: "9000".into(),
+            ..OrderItem::default()
+        }],
+        ..Order::default()
+    };
+    hire.items[0].tax_code = "12".into();
+    assert!(order_save(&c, &hire).is_err());
+    hire.items[0].tax_code = "1234567890".into();
+    let id = order_save(&c, &hire).unwrap();
+    let saved = order(&c, id).unwrap();
+    assert_eq!(saved.items[0].name, "Нова Людина Тестівна");
+    assert_eq!(timesheet(&c, "2026-03").unwrap().rows.len(), 2);
+    let filled = rows(&c);
+    let new = filled
+        .accruals
+        .iter()
+        .find(|a| a.employee == saved.items[0].employee)
+        .unwrap();
+    assert_eq!(
+        (new.from.as_str(), new.size.as_str()),
+        ("2026-03-02", "9\u{a0}000,00")
+    );
+    // той самий податковий номер удруге — лише через вибір особи
+    assert!(order_save(
+        &c,
+        &Order {
+            id: 0,
+            number: String::new(),
+            ..hire.clone()
+        }
+    )
+    .is_err());
+
+    // виправлення зберігає того самого працівника
+    let mut changed = saved.clone();
+    changed.items[0].salary = "9500".into();
+    order_save(&c, &changed).unwrap();
+    assert_eq!(
+        order(&c, id).unwrap().items[0].employee,
+        saved.items[0].employee
+    );
+    assert_eq!(timesheet(&c, "2026-03").unwrap().rows.len(), 2);
+    let printed = print(&c, &format!("hr:{id}"), "order", None).unwrap().html;
+    assert!(printed.contains("Про прийняття на роботу"));
+    assert!(printed.contains("Нова Людина Тестівна, комірник"));
+    assert!(printed.contains("посадовий оклад 9500 грн"));
+
+    // поки про працівника є інші дані, прийняття не вилучити
+    leave_save(
+        &c,
+        &saved.items[0].employee,
+        "",
+        &Leave {
+            since: "2026-03-10".into(),
+            till: "2026-03-11".into(),
+            code: "НА".into(),
+            basis: String::new(),
+            order: 0,
+        },
+    )
+    .unwrap();
+    assert!(order_delete(&c, id).is_err());
+    leave_delete(&c, &saved.items[0].employee, "2026-03-10").unwrap();
+    order_delete(&c, id).unwrap();
+    assert_eq!(timesheet(&c, "2026-03").unwrap().rows.len(), 1);
+}
+
+#[test]
+fn timesheet_prints_in_three_views() {
+    let (_dir, c) = base();
+    with_salary(&c);
+    timesheet_fill(&c, "2026-03", "").unwrap();
+    let html = |form: &str| print(&c, "ts:2026-03", form, None).unwrap().html;
+    let p5 = html("p5");
+    assert!(p5.contains("Типова форма № П-5") && p5.contains("Тестовий Працівник"));
+    // чотири рядки на людину: години й позначення двох половин місяця
+    assert_eq!(p5.matches("<td rowspan=\"4\" class=\"who\">").count(), 1);
+    assert!(!p5.contains("без відмітки"));
+    assert!(html("grid").contains("Табель за Березень 2026 р."));
+    let summary = html("summary");
+    assert!(summary.contains("Разом осіб: 1") && summary.contains("<td>176</td>"));
+    assert!(print(&c, "ts:2026-03", "інша", None).is_err());
+}

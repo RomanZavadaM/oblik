@@ -254,3 +254,4 @@ $("time-month").onchange = () => {
   showTimesheet();
 };
 $("time-fill").onclick = () => fillTimesheet("");
+for (const form of ["p5", "grid", "summary"]) $(`time-${form}`).onclick = () => openPrint(`ts:${timeView.month}`, form);

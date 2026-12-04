@@ -119,7 +119,7 @@ summary { cursor: pointer; padding: 3px 0; }
 #print .warn { color: var(--danger); font-size: .85rem; }
 #print .bar { flex-wrap: wrap; }
 #paper[contenteditable="true"] { outline: 2px dashed var(--selected); outline-offset: -4px; }
-#paper h1, #paper h2, #paper th { color: #000; }
+#paper h1, #paper h2, #paper th, #paper td { color: #000; }
 #paper tr.total { background: none; }
 #paper h1 { font-size: 17px; text-align: center; margin: 10px 0; }
 #paper .logo img { max-height: 70px; max-width: 220px; }

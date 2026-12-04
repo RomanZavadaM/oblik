@@ -1,0 +1,26 @@
+<style>@page { size: A4 landscape; margin: 8mm; }
+#paper table.p5 th, #paper table.p5 td { font-size: 8px; padding: 1px 2px; text-align: center; }
+#paper table.p5 td.who { text-align: left; }
+#paper table.p5 td.rest { background: #e4e4e4; }
+#paper p.small { font-size: 8px; }</style>
+{{#missing_all}}<p class="mark">Є робочі дні без відмітки: {{missing_all}}</p>{{/missing_all}}
+<p style="text-align:right" class="small">Типова форма № П-5<br>ЗАТВЕРДЖЕНО наказом Держкомстату України від 5 грудня 2008 р. № 489</p>
+<p><b>{{org_name}}</b><br>Ідентифікаційний код ЄДРПОУ {{org_code}}</p>
+<h1>Табель обліку використання робочого часу<br><small>звітний період з {{from}} по {{to}}</small></h1>
+<table class="grid p5">
+<thead>
+<tr><th rowspan="3">№</th><th rowspan="3">Табельний номер</th><th rowspan="3">Прізвище, ім’я, по батькові, посада</th><th colspan="16">Відмітки про явки та неявки за числами місяця (години, під ними позначення)</th><th colspan="6">Відпрацьовано за місяць</th><th rowspan="3">Неявки, усього днів</th><th colspan="12">у тому числі з причин (коди)</th><th rowspan="3">Оклад, тарифна ставка</th></tr>
+<tr>{{#first_half}}<th>{{v}}</th>{{/first_half}}<th rowspan="2">днів</th><th colspan="5">годин</th><th rowspan="2">8–10</th><th rowspan="2">11–15, 17, 22</th><th rowspan="2">18</th><th rowspan="2">19</th><th rowspan="2">16</th><th rowspan="2">20</th><th rowspan="2">21</th><th rowspan="2">23</th><th rowspan="2">24</th><th rowspan="2">25</th><th rowspan="2">26–27</th><th rowspan="2">28–30</th></tr>
+<tr>{{#second_half}}<th>{{v}}</th>{{/second_half}}<th>усього</th><th>надурочно</th><th>нічних</th><th>вечірніх</th><th>у вихідні (днів)</th></tr>
+</thead>
+{{#rows}}<tbody>
+<tr><td rowspan="4">{{n}}</td><td rowspan="4">{{code}}</td><td rowspan="4" class="who">{{name}}<br>{{position}}</td>{{#hours1}}<td{{#rest}} class="rest"{{/rest}}>{{v}}</td>{{/hours1}}<td rowspan="4">{{days_worked}}</td><td rowspan="4">{{hours}}</td><td rowspan="4">{{overtime}}</td><td rowspan="4">{{night}}</td><td rowspan="4">{{evening}}</td><td rowspan="4">{{rest_days}}</td><td rowspan="4">{{absent}}</td>{{#groups}}<td rowspan="4">{{v}}</td>{{/groups}}<td rowspan="4">{{rate}}</td></tr>
+<tr>{{#codes1}}<td{{#rest}} class="rest"{{/rest}}>{{v}}</td>{{/codes1}}</tr>
+<tr>{{#hours2}}<td{{#rest}} class="rest"{{/rest}}>{{v}}</td>{{/hours2}}</tr>
+<tr>{{#codes2}}<td{{#rest}} class="rest"{{/rest}}>{{v}}</td>{{/codes2}}</tr>
+</tbody>{{/rows}}
+</table>
+<p class="small">Умовні позначення: {{#legend}}{{code}} ({{number}}) — {{title}}; {{/legend}}</p>
+<p class="sign">Відповідальна особа <span class="line"></span></p>
+<p class="sign">Керівник структурного підрозділу <span class="line"></span></p>
+<p class="sign">Працівник кадрової служби <span class="line"></span></p>
