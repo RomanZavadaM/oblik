@@ -35,6 +35,9 @@ Alle Buchungen eines Zeitraums nach Datum. Filter nach Soll- und Habenkonto (Num
 ## Lohnabrechnung
 „Ausfüllen“ übernimmt Mitarbeiter und Tarife aus der Datenbank und berechnet Bezüge, Einkommensteuer, Militärabgabe und Sozialbeitrag. Hinweise prüfen, Zeilen korrigieren, „Neu berechnen“ und speichern. Eine „Abschlagszahlung“ bucht nichts. Noch nicht automatisch: Urlaubs- und Krankengeld, Indexierung, Aufstockung auf den Mindestlohn (nur Hinweis); die Steuervergünstigung wählen Sie selbst.
 
+## Lohnauszahlung
+In der Auszahlungsliste (Kasse oder Bank) Monat und Art wählen (reguläre Auszahlung, Abschlag, Überweisung der Beiträge) und „Ausfüllen“ drücken. Das Programm übernimmt die Schulden zum Listendatum, rundet, trägt die restlichen Kopeken in den Folgemonat vor und zeigt die Steuern. Überflüssige Zeilen entfernen, „Neu berechnen“ drücken und speichern. Die Liste selbst erzeugt keine Buchungen. Zur Zahlung einen Kassenausgabebeleg (Kassenliste) oder eine Bankbelastung (Bankliste) mit der Lohnzahlung als Vorgang anlegen und die Liste hinzufügen: Daraus entstehen die Buchungen. Beitragsbeträge vor der Überweisung prüfen; sie sind änderbar.
+
 ## Gesperrter Zeitraum
 Die Schaltfläche oben rechts legt das Datum fest, bis zu dem (einschließlich) Änderungen gesperrt sind. Ein leeres Feld hebt die Sperre auf.
 

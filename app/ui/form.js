@@ -88,6 +88,8 @@ function sideFields(side, title, auto) {
 function renderForm() {
   const { data, input: doc } = entering;
   if (doc.salary) return renderSalary();
+  if (doc.sheet) return renderSheet();
+  if (doc.payout) return renderPayout();
   if (doc.goods) return renderGoods();
   const money = data.form.money;
   const scroll = $("form-body").scrollTop;
@@ -272,6 +274,7 @@ function collected() {
   return doc;
 }
 
+const emptyLine = () => ({ dt: emptySide(), ct: emptySide(), amount: "", note: "", income: "" });
 const today = () => new Date().toLocaleDateString("sv");
 
 async function openForm(name, doc, title) {
@@ -279,7 +282,7 @@ async function openForm(name, doc, title) {
   if (!data) return;
   if (!doc.date) doc.date = today();
   doc.titles ??= {};
-  if (!doc.goods && !doc.salary && !doc.lines.length) doc.lines.push({ dt: { account: "", dims: [], quantity: "" }, ct: { account: "", dims: [], quantity: "" }, amount: "", note: "", income: "" });
+  if (!doc.goods && !doc.salary && !doc.sheet && !doc.payout && !doc.lines.length) doc.lines.push(emptyLine());
   Object.assign(entering, { data, input: doc });
   $("form-title").textContent = `${data.form.title}: ${title}`;
   renderForm();
@@ -293,9 +296,21 @@ async function changeOperation(operation) {
   if (data.form.money === "no" || doc.id) return;
   // звичні рахунки для вибраної операції; дата, номер і суми лишаються
   const sample = await load("blank", { form: doc.form, operation });
-  if (!sample || entering.input !== doc || !sample.lines.length) return;
-  sample.lines[0].amount = doc.lines[0].amount;
-  doc.lines = sample.lines;
+  if (!sample || entering.input !== doc) return;
+  // виплата за відомостями має інший вигляд, ніж звичайні рядки
+  if (sample.payout) {
+    doc.payout = sample.payout;
+    doc.lines = [];
+  } else if (sample.lines.length) {
+    sample.lines[0].amount = doc.lines[0]?.amount ?? "";
+    doc.lines = sample.lines;
+    doc.payout = null;
+  } else if (doc.payout) {
+    doc.payout = null;
+    doc.lines = [emptyLine()];
+  } else {
+    return;
+  }
   renderForm();
 }
 

@@ -2,7 +2,8 @@
 use crate::{err, safe_file_name, with, Bases, R};
 use oblik_core::{
     Analytics, AppSection, Balance, Card, CardRow, Choice, Document, Filter, Form, FormData,
-    Groups, Input, Journal, JournalFilter, Kind, Only, Page, Printed, Salary, TableInfo, Usages,
+    Groups, Input, Journal, JournalFilter, Kind, Only, Page, Printed, Salary, Sheet, TableInfo,
+    Unpaid, Usages,
 };
 use oblik_storage::rusqlite::Connection;
 use serde::Serialize;
@@ -319,6 +320,17 @@ pub async fn salary_count(
     fill: bool,
 ) -> R<Salary> {
     query(s, name, move |c| oblik_core::salary_count(c, &input, fill)).await
+}
+
+/// Заповнює (`fill`) або перераховує відомість на виплату; у базу нічого не пише.
+#[tauri::command]
+pub async fn sheet_count(s: State<'_, Bases>, name: String, input: Input, fill: bool) -> R<Sheet> {
+    query(s, name, move |c| oblik_core::sheet_count(c, &input, fill)).await
+}
+
+#[tauri::command]
+pub async fn unpaid_sheets(s: State<'_, Bases>, name: String, input: Input) -> R<Vec<Unpaid>> {
+    query(s, name, move |c| oblik_core::unpaid_sheets(c, &input)).await
 }
 
 #[tauri::command]

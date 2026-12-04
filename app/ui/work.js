@@ -335,7 +335,7 @@ async function openDocument(id, back = false) {
     return b;
   }));
   // нарахування зарплати не копіюється: його заповнюють з даних
-  $("doc-copy").hidden = !doc.form || doc.form === "НачислениеЗарплаты";
+  $("doc-copy").hidden = !doc.form || doc.form === "НачислениеЗарплаты" || doc.form.startsWith("ВедомостьНаВыплату");
   $("doc-edit").hidden = $("doc-delete").hidden = !doc.own;
   $("document-title").textContent = doc.kind === "Документ" ? doc.title
     : doc.account ? `${TR("Рахунок")} ${doc.title}`

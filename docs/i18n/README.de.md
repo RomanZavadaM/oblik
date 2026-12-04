@@ -14,6 +14,7 @@ Desktop-Buchhaltung in Rust für Windows und macOS. Ohne Server; jedes Unternehm
 - Bank, Kasse, manuelle Vorgänge, Umlagerung, Abschreibung, Wareneingang, Leistungsverkauf (FIFO);
 - wichtigste Druckformulare (Kassenbelege, Zahlungsauftrag, Rechnung, Leistungsnachweis, Lieferscheine, Lohnliste u. a.);
 - Lohnabrechnung (erste Version) und Buchungsjournal;
+- Auszahlungslisten und Lohnzahlung danach über Kasse und Bank;
 - Sperre abgeschlossener Zeiträume; Oberfläche in 8 Sprachen.
 
 ## Noch nicht enthalten

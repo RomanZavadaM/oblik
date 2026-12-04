@@ -205,6 +205,8 @@ fn main() {
             data::own,
             data::preview,
             data::salary_count,
+            data::sheet_count,
+            data::unpaid_sheets,
             data::save_document,
             data::delete_document,
             data::lock,

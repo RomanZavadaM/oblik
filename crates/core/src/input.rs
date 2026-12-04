@@ -7,6 +7,7 @@ use crate::card::{entry_row, CardRow, ENTRY_COLUMNS};
 use crate::goods::{self, Goods};
 use crate::meta::{self, Table};
 use crate::salary::{self, Salary};
+use crate::sheet::{self, Payout, Sheet, Unpaid};
 use crate::{check_date, hex, key, money, presentation, scaled, shown, unhex, unkey};
 use oblik_storage::rusqlite::{params_from_iter, types::Value, Connection, OptionalExtension};
 use oblik_storage::{Error, Result};
@@ -33,6 +34,7 @@ pub enum Scheme {
     Purchase,
     Sale,
     Salary,
+    Sheet,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -48,7 +50,7 @@ pub struct Form {
 }
 
 /// Документи, які можна вводити.
-const FORMS: [(&str, Scheme, Money, &str); 10] = [
+const FORMS: [(&str, Scheme, Money, &str); 12] = [
     (
         "ПоступлениеНаРасчетныйСчет",
         Scheme::Money,
@@ -79,6 +81,8 @@ const FORMS: [(&str, Scheme, Money, &str); 10] = [
     ("ПоступлениеТоваровУслуг", Scheme::Purchase, Money::No, ""),
     ("РеализацияТоваровУслуг", Scheme::Sale, Money::No, ""),
     (salary::DOC, Scheme::Salary, Money::No, ""),
+    (sheet::CASH, Scheme::Sheet, Money::No, ""),
+    (sheet::BANK, Scheme::Sheet, Money::No, ""),
 ];
 
 const PART: &str = "РасшифровкаПлатежа";
@@ -129,6 +133,10 @@ pub struct Input {
     pub goods: Option<Goods>,
     /// Заповнюється замість `lines` для нарахування зарплати.
     pub salary: Option<Salary>,
+    /// Заповнюється замість `lines` для відомості на виплату зарплати.
+    pub sheet: Option<Sheet>,
+    /// Заповнюється замість `lines` для виплати за відомостями.
+    pub payout: Option<Payout>,
     /// Назви вибраних значень за їхніми ключами; лише для показу.
     pub titles: BTreeMap<String, String>,
 }
@@ -850,6 +858,42 @@ fn write(c: &Connection, input: &Input, id: &[u8]) -> Result<()> {
         let header = salary::post(c, filled, &period, &number, id)?;
         return finish(c, &form, &table, input, id, &period, &number, header);
     }
+    if form.scheme == Scheme::Sheet {
+        let number = match input.number.trim() {
+            "" => next_number(c, &table)?,
+            n => n.to_string(),
+        };
+        let filled = input
+            .sheet
+            .as_ref()
+            .ok_or_else(|| Error("Додайте хоча б один рядок.".into()))?;
+        let header = sheet::post(c, form.name, filled, &period, id)?;
+        return finish(c, &form, &table, input, id, &period, &number, header);
+    }
+    if let Some(payout) = &input.payout {
+        if form.money != Money::Ct {
+            return Err(Error(
+                "Виплата за відомостями — лише видатковий документ.".into(),
+            ));
+        }
+        let number = match input.number.trim() {
+            "" => next_number(c, &table)?,
+            n => n.to_string(),
+        };
+        let operation = match input.operation.as_str() {
+            "" => Value::Null,
+            o => Value::Blob(unhex(o)?),
+        };
+        let organization = usual(c, &table, "Организация")?;
+        let mut header = sheet::pay(c, form.name, payout, &period, id, &organization)?;
+        header.extend([
+            ("ВидОперации", operation),
+            ("Организация", organization),
+            ("ВалютаДокумента", usual(c, &table, "ВалютаДокумента")?),
+            (form.account_field, Value::Blob(unhex(&payout.account)?)),
+        ]);
+        return finish(c, &form, &table, input, id, &period, &number, header);
+    }
     if input.lines.is_empty() {
         return Err(Error("Додайте хоча б один рядок.".into()));
     }
@@ -1222,7 +1266,11 @@ pub fn draft(c: &Connection, id: &str) -> Result<Input> {
     }
     let (form, (operation, comment)) =
         source.ok_or_else(|| Error("Такий документ копіювати не можна.".into()))?;
-    if form.scheme == Scheme::Salary {
+    let paying = match &operation {
+        Value::Blob(o) => sheet::is_payout(&presentation(c, o)?),
+        _ => false,
+    };
+    if matches!(form.scheme, Scheme::Salary | Scheme::Sheet) || paying {
         return Err(Error("Такий документ копіювати не можна.".into()));
     }
     if !matches!(form.scheme, Scheme::Money | Scheme::Manual) {
@@ -1373,6 +1421,11 @@ pub fn blank(c: &Connection, name: &str, operation: &str) -> Result<Input> {
         input.salary = Some(Salary::default());
         return Ok(input);
     }
+    if form.scheme == Scheme::Sheet {
+        input.lines.clear();
+        input.sheet = Some(Sheet::default());
+        return Ok(input);
+    }
     let operation = match operation {
         // без вибору — найчастіша операція серед останніх документів
         "" => c
@@ -1391,6 +1444,14 @@ pub fn blank(c: &Connection, name: &str, operation: &str) -> Result<Input> {
             .unwrap_or(Value::Null),
         o => Value::Blob(unhex(o)?),
     };
+    if let Value::Blob(o) = &operation {
+        if form.money == Money::Ct && sheet::is_payout(&presentation(c, o)?) {
+            input.operation = hex(o);
+            input.lines.clear();
+            input.payout = Some(sheet::usual_payout(c, form.name)?);
+            return Ok(input);
+        }
+    }
     if form.scheme != Scheme::Money {
         let (goods, titles) = goods::blank(c, &form, &table)?;
         input.operation = match operation {
@@ -1439,22 +1500,27 @@ pub fn blank(c: &Connection, name: &str, operation: &str) -> Result<Input> {
     Ok(input)
 }
 
-/// Заповнення чи перерахунок нарахування зарплати за введеним у вікні.
-/// `fill` — зібрати працівників наново, інакше лише перерахувати показані рядки.
-pub fn salary_count(c: &Connection, input: &Input, fill: bool) -> Result<Salary> {
-    index(c)?;
+/// Час документа та його ідентифікатор, якщо вже записаний.
+fn moment(input: &Input) -> Result<(String, Vec<u8>)> {
     check_date(&input.date).map_err(|_| Error("Вкажіть дату документа.".into()))?;
     let time = if input.time.is_empty() {
         "12:00:00"
     } else {
         &input.time
     };
-    let period = format!("{} {time}", input.date);
     let own = if input.id.is_empty() {
         Vec::new()
     } else {
         unhex(&input.id)?
     };
+    Ok((format!("{} {time}", input.date), own))
+}
+
+/// Заповнення чи перерахунок нарахування зарплати за введеним у вікні.
+/// `fill` — зібрати працівників наново, інакше лише перерахувати показані рядки.
+pub fn salary_count(c: &Connection, input: &Input, fill: bool) -> Result<Salary> {
+    index(c)?;
+    let (period, own) = moment(input)?;
     let mut data = input.salary.clone().unwrap_or_default();
     if data.month.is_empty() {
         data.month = salary::month_of(&input.date);
@@ -1465,4 +1531,30 @@ pub fn salary_count(c: &Connection, input: &Input, fill: bool) -> Result<Salary>
     data.warnings.clear();
     salary::recalculate(c, &mut data, &period, &input.number, &own)?;
     Ok(data)
+}
+
+/// Заповнює (`fill`) або перераховує відомість на виплату; у базу нічого не пише.
+pub fn sheet_count(c: &Connection, input: &Input, fill: bool) -> Result<Sheet> {
+    index(c)?;
+    let (period, own) = moment(input)?;
+    let mut data = input.sheet.clone().unwrap_or_default();
+    if data.month.is_empty() {
+        data.month = salary::month_of(&input.date);
+    }
+    if fill {
+        return sheet::fill(c, &data, &period, &own);
+    }
+    data.warnings.clear();
+    sheet::recalculate(c, &mut data, &period, &own)?;
+    Ok(data)
+}
+
+/// Відомості, за якими ще можна платити цим видом документа.
+pub fn unpaid_sheets(c: &Connection, input: &Input) -> Result<Vec<Unpaid>> {
+    index(c)?;
+    let own = match input.id.as_str() {
+        "" => Vec::new(),
+        id => unhex(id)?,
+    };
+    sheet::unpaid(c, &input.form, &own)
 }

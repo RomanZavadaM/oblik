@@ -35,6 +35,9 @@ Todos los asientos del periodo por fecha. Filtre por cuenta del debe y del haber
 ## Nómina
 «Rellenar» toma empleados y tarifas de la base y calcula devengos, IRPF, tasa militar y contribución social. Revise los avisos, corrija líneas, pulse «Recalcular» y guarde. Un «Anticipo» no genera asientos. Aún no se calculan solos: vacaciones, bajas, indexación, complemento hasta el salario mínimo (solo aviso); el beneficio fiscal lo elige usted.
 
+## Pago de salarios
+En la lista de pago (caja o banco) elija el mes y el tipo (pago ordinario, anticipo, transferencia de cotizaciones) y pulse «Rellenar». El programa toma las deudas a la fecha de la lista, redondea, pasa los céntimos restantes al mes siguiente y muestra los impuestos. Quite las líneas sobrantes, pulse «Recalcular» y guarde. La lista no genera asientos. Para pagar, cree una orden de pago de caja (lista de caja) o un cargo bancario (lista de banco) con la operación de pago de salarios y añada la lista: de ella salen los asientos. Revise las cotizaciones antes de transferirlas; se pueden modificar.
+
 ## Periodo cerrado
 El botón de arriba a la derecha fija la fecha hasta la que (inclusive) no se permiten cambios. Un campo vacío quita el bloqueo.
 

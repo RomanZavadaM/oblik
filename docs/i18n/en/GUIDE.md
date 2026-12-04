@@ -35,6 +35,9 @@ All entries of a period in date order. Filter by debit and credit account (code,
 ## Payroll accrual
 “Fill in” takes employees and rates from the database and calculates accruals, personal income tax, military levy and social contribution. Check the warnings, correct lines, press “Recalculate” and save. An “Advance payment” posts nothing. Not calculated automatically yet: vacation pay, sick pay, indexation, top-up to the minimum wage (warning only); you choose the tax benefit.
 
+## Salary payment
+In a payment sheet (cash or bank) choose the month and type (regular payment, advance, contribution transfer) and press “Fill”. The program takes the debts as of the sheet date, rounds the amounts, carries the remaining kopecks to the next month and shows the taxes. Remove extra lines, press “Recalculate” and save. The sheet itself makes no entries. To pay, create a cash payment order (cash sheet) or a bank debit (bank sheet) with the salary payment operation and add the sheet: entries are made from it. Check contribution amounts before transferring; they can be edited.
+
 ## Closed period
 The button at the top right sets the date through which (inclusive) changes are forbidden. An empty field removes the lock.
 

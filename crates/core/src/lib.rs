@@ -13,6 +13,7 @@ mod print;
 mod salary;
 mod salary_calc;
 mod sections;
+mod sheet;
 #[cfg(test)]
 mod tests;
 
@@ -24,12 +25,13 @@ pub use document::{document, Document, Section};
 pub use goods::{Goods, Row};
 pub use input::{
     blank, delete, draft, form_data, forms, lock, own, preview, salary_count, save, set_lock,
-    values, Choice, Dim, Form, FormData, Input, Line, Scheme, Side,
+    sheet_count, unpaid_sheets, values, Choice, Dim, Form, FormData, Input, Line, Scheme, Side,
 };
 pub use links::{usage_entries, usage_rows, usages, Usage, Usages};
 pub use print::{print, print_forms, reset_print, save_print, PrintForm, Printed};
 pub use salary::{Accrual, Deduction, EsvRow, Pit, Salary};
 pub use sections::{sections, AppSection, Group};
+pub use sheet::{PayFund, PayRow, PayTax, Payout, Sheet, Unpaid};
 
 use oblik_storage::rusqlite::{types::Value, types::ValueRef, Connection, OptionalExtension};
 use oblik_storage::{Error, Result};

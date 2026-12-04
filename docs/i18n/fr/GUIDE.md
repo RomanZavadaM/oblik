@@ -35,6 +35,9 @@ Toutes les écritures de la période par date. Filtrez par compte débit et cré
 ## Paie
 « Remplir » reprend les salariés et les taux de la base et calcule les éléments de paie, l’impôt sur le revenu, la contribution militaire et la cotisation sociale. Vérifiez les avertissements, corrigez, cliquez sur « Recalculer » et enregistrez. Un « Acompte » ne passe aucune écriture. Pas encore automatiques : congés, maladie, indexation, complément au salaire minimum (avertissement seulement) ; l’avantage fiscal est choisi par vous.
 
+## Versement des salaires
+Dans le bordereau de paiement (caisse ou banque), choisissez le mois et le type (paiement régulier, acompte, virement des cotisations) puis « Remplir ». Le programme reprend les dettes à la date du bordereau, arrondit, reporte les kopecks restants au mois suivant et affiche les impôts. Retirez les lignes en trop, cliquez sur « Recalculer » et enregistrez. Le bordereau ne génère pas d’écritures. Pour payer, créez un ordre de décaissement (bordereau de caisse) ou un débit bancaire (bordereau bancaire) avec l’opération de paiement des salaires et ajoutez le bordereau : les écritures en découlent. Vérifiez les cotisations avant le virement ; elles sont modifiables.
+
 ## Période clôturée
 Le bouton en haut à droite fixe la date jusqu’à laquelle (incluse) les modifications sont interdites. Un champ vide lève le verrou.
 

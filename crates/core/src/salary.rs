@@ -104,15 +104,15 @@ fn warn(salary: &mut Salary, text: String) {
 }
 
 /// Таблиця бази з точністю її числових реквізитів.
-struct Src {
-    t: Table,
-    scales: HashMap<String, u32>,
+pub(crate) struct Src {
+    pub(crate) t: Table,
+    pub(crate) scales: HashMap<String, u32>,
 }
 
-type Record = HashMap<String, Value>;
+pub(crate) type Record = HashMap<String, Value>;
 
 impl Src {
-    fn open(c: &Connection, name: &str, kind: Option<&str>) -> Result<Self> {
+    pub(crate) fn open(c: &Connection, name: &str, kind: Option<&str>) -> Result<Self> {
         let t = meta::table(c, name, kind)?
             .ok_or_else(|| Error(format!("У базі немає таблиці {name}.")))?;
         let scales = c
@@ -123,7 +123,7 @@ impl Src {
     }
 
     /// Число реквізиту з `scale` знаками.
-    fn number(&self, row: &Record, name: &str, scale: u32) -> i64 {
+    pub(crate) fn number(&self, row: &Record, name: &str, scale: u32) -> i64 {
         let own = self.scales.get(name).copied().unwrap_or(0);
         let raw = match row.get(name) {
             Some(Value::Integer(i)) => *i,
@@ -134,17 +134,17 @@ impl Src {
     }
 
     /// Значення для запису числа, заданого з `scale` знаками.
-    fn store(&self, name: &str, value: i64, scale: u32) -> Value {
+    pub(crate) fn store(&self, name: &str, value: i64, scale: u32) -> Value {
         let own = self.scales.get(name).copied().unwrap_or(0);
         Value::Integer(rescale(value, scale, own))
     }
 
-    fn rows(&self, c: &Connection, name: &str, value: &Value) -> Result<Vec<Record>> {
+    pub(crate) fn rows(&self, c: &Connection, name: &str, value: &Value) -> Result<Vec<Record>> {
         self.t.index(c, name)?;
         self.t.rows(c, name, value)
     }
 
-    fn one(&self, c: &Connection, name: &str, value: &Value) -> Result<Record> {
+    pub(crate) fn one(&self, c: &Connection, name: &str, value: &Value) -> Result<Record> {
         Ok(self
             .rows(c, name, value)?
             .into_iter()
@@ -153,7 +153,7 @@ impl Src {
     }
 
     /// Останній за датою дії не пізніше `date` рядок, де реквізит дорівнює значенню.
-    fn latest(
+    pub(crate) fn latest(
         &self,
         c: &Connection,
         name: &str,
@@ -177,22 +177,22 @@ fn rescale(value: i64, from: u32, to: u32) -> i64 {
     }
 }
 
-fn get(row: &Record, name: &str) -> Value {
+pub(crate) fn get(row: &Record, name: &str) -> Value {
     row.get(name).cloned().unwrap_or(Value::Null)
 }
 
-fn text<'a>(row: &'a Record, name: &str) -> &'a str {
+pub(crate) fn text<'a>(row: &'a Record, name: &str) -> &'a str {
     match row.get(name) {
         Some(Value::Text(t)) => t,
         _ => "",
     }
 }
 
-fn flag(row: &Record, name: &str) -> bool {
+pub(crate) fn flag(row: &Record, name: &str) -> bool {
     matches!(row.get(name), Some(Value::Integer(1)))
 }
 
-fn empty(v: &Value) -> bool {
+pub(crate) fn empty(v: &Value) -> bool {
     match v {
         Value::Null => true,
         Value::Blob(b) => b.iter().all(|x| *x == 0),
@@ -200,14 +200,14 @@ fn empty(v: &Value) -> bool {
     }
 }
 
-fn title(c: &Connection, v: &Value) -> Result<String> {
+pub(crate) fn title(c: &Connection, v: &Value) -> Result<String> {
     match v {
         Value::Blob(b) if !empty(v) => presentation(c, b),
         _ => Ok(String::new()),
     }
 }
 
-fn to_key(v: &Value) -> String {
+pub(crate) fn to_key(v: &Value) -> String {
     if empty(v) {
         String::new()
     } else {
@@ -215,7 +215,7 @@ fn to_key(v: &Value) -> String {
     }
 }
 
-fn value(k: &str) -> Result<Value> {
+pub(crate) fn value(k: &str) -> Result<Value> {
     if k.is_empty() {
         Ok(Value::Null)
     } else {
@@ -223,11 +223,11 @@ fn value(k: &str) -> Result<Value> {
     }
 }
 
-fn sum(text: &str) -> Result<i64> {
+pub(crate) fn sum(text: &str) -> Result<i64> {
     parse_scaled(text, 2)
 }
 
-fn shown(v: i64) -> String {
+pub(crate) fn shown(v: i64) -> String {
     scaled(v, 2)
 }
 
@@ -284,15 +284,15 @@ fn method(name: &str) -> Option<Method> {
     })
 }
 
-struct Month {
-    year: i32,
-    month: u32,
-    first: String,
-    last: String,
-    days: u32,
+pub(crate) struct Month {
+    pub(crate) year: i32,
+    pub(crate) month: u32,
+    pub(crate) first: String,
+    pub(crate) last: String,
+    pub(crate) days: u32,
 }
 
-fn parse_month(text: &str) -> Result<Month> {
+pub(crate) fn parse_month(text: &str) -> Result<Month> {
     let bad = || Error("Вкажіть місяць нарахування.".into());
     let (y, m) = text.split_once('-').ok_or_else(bad)?;
     let year: i32 = y.parse().map_err(|_| bad())?;
@@ -1313,7 +1313,7 @@ fn accrual_reflection(
 }
 
 /// Сторона проводки: субконто заповнюються значеннями за їхніми довідниками.
-fn side(c: &Connection, account: &[u8], values: &[Value]) -> Result<Posting> {
+pub(crate) fn side(c: &Connection, account: &[u8], values: &[Value]) -> Result<Posting> {
     let mut p = Posting::new(
         c,
         &Side {
@@ -1339,7 +1339,7 @@ fn side(c: &Connection, account: &[u8], values: &[Value]) -> Result<Posting> {
     Ok(p)
 }
 
-fn account(c: &Connection, code: &str) -> Result<Account> {
+pub(crate) fn account(c: &Connection, code: &str) -> Result<Account> {
     Ok(
         c.query_row("SELECT id FROM account WHERE code = ?1", [code], |r| {
             r.get(0)
@@ -1349,7 +1349,7 @@ fn account(c: &Connection, code: &str) -> Result<Account> {
 }
 
 /// Значення перелічення з такою назвою серед уже записаних у реквізиті.
-fn enumeration(c: &Connection, table: &Src, name: &str, wanted: &str) -> Result<Value> {
+pub(crate) fn enumeration(c: &Connection, table: &Src, name: &str, wanted: &str) -> Result<Value> {
     let found: Vec<Value> = c
         .prepare(&format!(
             "SELECT DISTINCT {} FROM t{}",
@@ -1367,20 +1367,20 @@ fn enumeration(c: &Connection, table: &Src, name: &str, wanted: &str) -> Result<
 }
 
 /// Рядки одного регістру документа.
-struct Register {
-    src: Src,
+pub(crate) struct Register {
+    pub(crate) src: Src,
     lines: i64,
 }
 
 impl Register {
-    fn open(c: &Connection, name: &str, kind: &str) -> Result<Self> {
+    pub(crate) fn open(c: &Connection, name: &str, kind: &str) -> Result<Self> {
         Ok(Register {
             src: Src::open(c, name, Some(kind))?,
             lines: 0,
         })
     }
 
-    fn add(
+    pub(crate) fn add(
         &mut self,
         c: &Connection,
         month_start: &str,

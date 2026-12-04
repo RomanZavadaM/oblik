@@ -14,6 +14,7 @@ Desktop accounting written in Rust for Windows and macOS. No server; each compan
 - bank, cash, manual operations, transfers, write-offs, receipts, sales of services (FIFO);
 - main printed forms (cash vouchers, payment instruction, invoice, service statement, delivery notes, payroll sheet and others);
 - payroll accrual (first version) and entry journal;
+- salary payment sheets and payment from them by cash and bank;
 - closed-period lock; interface in 8 languages.
 
 ## Not yet available

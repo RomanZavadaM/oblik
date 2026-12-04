@@ -593,7 +593,7 @@ pub(crate) fn post<'a>(
                     add_part(c, table, &item, &inherited(&tax), values)?;
                 }
             }
-            Scheme::Money | Scheme::Manual | Scheme::Salary => {
+            Scheme::Money | Scheme::Manual | Scheme::Salary | Scheme::Sheet => {
                 return Err(at("це не товарний документ."))
             }
         }

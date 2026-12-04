@@ -630,7 +630,7 @@ fn with_salary(c: &Connection) {
         (
             "НачислениеЗарплаты",
             "Документ",
-            "ID Date_Time:date Number:str Posted:bool Marked:bool Организация МесяцНачисления:date Комментарий:str",
+            "ID Date_Time:date Number:str Posted:bool Marked:bool Организация МесяцНачисления:date Комментарий:str ПредварительныйРасчет:bool",
         ),
         (
             "НачислениеЗарплаты.Начисления",
@@ -656,12 +656,12 @@ fn with_salary(c: &Connection) {
     }
     let accumulation = [
         ("НачисленияУдержанияПоСотрудникам", "Сотрудник ФизическоеЛицо НачислениеУдержание ПериодДействия:date Сумма:num:2".to_string()),
-        ("ВзаиморасчетыССотрудниками", "ФизическоеЛицо СуммаВзаиморасчетов:num:2".into()),
+        ("ВзаиморасчетыССотрудниками", "RecordKind:num ФизическоеЛицо СчетУчета ПериодВзаиморасчетов:date СуммаВзаиморасчетов:num:2 Ведомость КодОперации СпособВыплаты".into()),
         ("ВзаиморасчетыПоУдержаниям", "ФизическоеЛицо КодОперации СуммаВзаиморасчетов:num:2".into()),
         ("НДФЛПоСотрудникам", pit.into()),
-        ("ВзаиморасчетыПоНДФЛ", pit.into()),
+        ("ВзаиморасчетыПоНДФЛ", "RecordKind:num Контрагент ПериодВзаиморасчетов:date НалоговыйПериод:date ДоходНДФЛ Налог:num:2 Доход:num:2".into()),
         ("ЕСВПоСотрудникам", "ФизическоеЛицо НалоговыйПериод:date СпособРасчета База:num:2 БазаДоначисление:num:2 Сумма:num:2".into()),
-        ("ВзаиморасчетыПоВзносамВФонды", "ФизическоеЛицо Сумма:num:2".into()),
+        ("ВзаиморасчетыПоВзносамВФонды", "RecordKind:num ФизическоеЛицо Налог СтатьяНалоговойДекларации ПериодВзаиморасчетов:date Сумма:num:6".into()),
     ];
     for (i, (name, columns)) in accumulation.iter().enumerate() {
         let columns = format!("{register} {columns}");
@@ -679,7 +679,7 @@ fn with_salary(c: &Connection) {
              (x'd4','Ставка збору'), (x'e1','Основна зарплата'),
              (x'e2','Найманий працівник на загальних підставах'), (x'e3','ЄСВ на зарплату'),
              (x'f9','Основне місце роботи');
-         INSERT INTO t100 VALUES (x'0d','2026-02-28 12:00:00','000001',1,0,x'a1','2026-02-01 00:00:00','');
+         INSERT INTO t100 VALUES (x'0d','2026-02-28 12:00:00','000001',1,0,x'a1','2026-02-01 00:00:00','',0);
          INSERT INTO t101 VALUES (x'0d',1,x'b1',x'c1',2200000,2200000,20);
          INSERT INTO t104 VALUES (x'c1',x'c2',x'd1',x'e1',x'66',x'f1',x'c3');
          INSERT INTO t105 VALUES (x'd1',x'd2',x'd3',x'f2',0), (x'd3',x'd4',NULL,x'f3',0);
@@ -786,4 +786,181 @@ fn journal_filters_by_accounts_text_and_amount() {
         0
     )
     .is_err());
+}
+
+/// Відомості, види виплат, округлення та видатковий касовий ордер (усе вигадане).
+fn with_sheets(c: &Connection) {
+    let head = "ID Date_Time:date NumberPrefix:date Number:str Posted:bool Marked:bool Организация ПериодРегистрации:date Подразделение СпособВыплаты Округление СуммаПоДокументу:num:2 Ответственный КраткийСоставДокумента:str ВводНачальныхДанных:bool Комментарий:str";
+    let sheet = "ВедомостьНаВыплатуЗарплатыВКассу";
+    table(c, 400, sheet, "Документ", head);
+    let parts = [
+        ("Зарплата", "_Owner LineNo:num ФизическоеЛицо КВыплате:num:2 Авторасчет:bool"),
+        ("ЗарплатаПодробно", "_Owner LineNo:num ФизическоеЛицо Сотрудник ПериодВзаиморасчетов:date СчетУчета КВыплате:num:2 СуммаГрязными:num:2 СуммаОкругления:num:2"),
+        ("НДФЛ", "_Owner LineNo:num Контрагент ПериодВзаиморасчетов:date НалоговыйПериод:date ДоходНДФЛ Доход:num:2 Налог:num:2"),
+        ("ВзносыФОТ", "_Owner LineNo:num Налог СтатьяНалоговойДекларации ПериодВзаиморасчетов:date Сумма:num:6"),
+        ("ФизическиеЛица", "_Owner LineNo:num ФизическоеЛицо"),
+    ];
+    for (i, (name, columns)) in parts.iter().enumerate() {
+        let name = format!("{sheet}.{name}");
+        table(c, 401 + i as i64, &name, "Таблична частина", columns);
+    }
+    table(c, 410, "ВидыВыплат", "Довідник", "ID Description:str");
+    table(
+        c,
+        411,
+        "СпособыОкругленияПриВыплатеЗарплаты",
+        "Довідник",
+        "ID Точность:num:2 ВБольшуюСторону:bool",
+    );
+    table(c, 412, "РасходныйКассовыйОрдер", "Документ", "ID Date_Time:date NumberPrefix:date Number:str Posted:bool Marked:bool ВидОперации Организация СуммаДокумента:num:2 ВалютаДокумента СчетКасса СчетОрганизации СтатьяДвиженияДенежныхСредств ДокументОснование Комментарий:str");
+    table(
+        c,
+        413,
+        "РасходныйКассовыйОрдер.ВыплатаЗаработнойПлаты",
+        "Таблична частина",
+        "_Owner LineNo:num Ведомость СуммаКВыплате:num:2 СчетУчета",
+    );
+    c.execute_batch(
+        "INSERT INTO account VALUES (x'31','301c','Каса',NULL,'301c',0);
+         UPDATE account SET code = '301' WHERE id = x'02';
+         INSERT INTO ref VALUES (x'91','Чергова виплата'), (x'92','Аванс (за попереднім розрахунком)'),
+             (x'93','Виплата'), (x'94','Перенесення копійок на наступний місяць'),
+             (x'95','До 10 копійок'), (x'96','Виплата заробітної плати по відомостях');
+         INSERT INTO t410 VALUES (x'91','Чергова виплата'), (x'92','Аванс (за попереднім розрахунком)');
+         INSERT INTO t411 VALUES (x'95',10,0);
+         INSERT INTO t201 (c0,c1,c2,c3,c4,c9,c11) VALUES
+             ('2020-01-01 00:00:00',x'00ff',1,1,x'a1','2020-01-01 00:00:00',x'93'),
+             ('2020-01-01 00:00:00',x'00ff',2,1,x'a1','2020-01-01 00:00:00',x'94');",
+    )
+    .unwrap();
+}
+
+#[test]
+fn sheet_takes_the_debt_and_the_cash_order_pays_it() {
+    let (_dir, c) = base();
+    with_salary(&c);
+    with_sheets(&c);
+    let mut accrual = blank(&c, "НачислениеЗарплаты", "").unwrap();
+    accrual.date = "2026-03-31".into();
+    let mut filled = salary_count(&c, &accrual, true).unwrap();
+    filled.accruals[0].auto = false;
+    filled.accruals[0].result = "10000,55".into();
+    accrual.salary = Some(filled);
+    accrual.salary = Some(salary_count(&c, &accrual, false).unwrap());
+    save(&c, &accrual).unwrap();
+
+    let mut input = blank(&c, "ВедомостьНаВыплатуЗарплатыВКассу", "").unwrap();
+    input.date = "2026-04-03".into();
+    input.sheet = Some(Sheet {
+        month: "2026-03".into(),
+        rounding: "b95".into(),
+        ..Sheet::default()
+    });
+    let sheet = sheet_count(&c, &input, true).unwrap();
+    assert_eq!(sheet.rows.len(), 1);
+    // 10 000,55 − 1 800,10 − 500,03 = 7 700,42; виплачується з точністю до 10 копійок
+    let row = &sheet.rows[0];
+    assert_eq!(row.due, "7\u{a0}700,42");
+    assert_eq!(row.amount, "7\u{a0}700,40");
+    assert_eq!(row.rounding, "0,02");
+    let taxes: Vec<&str> = sheet.taxes.iter().map(|t| t.tax.as_str()).collect();
+    assert_eq!(taxes, ["1\u{a0}800,10", "500,03"]);
+
+    // виплата частини: податки пропорційно
+    let mut half = sheet.clone();
+    half.rows[0].auto = false;
+    half.rows[0].amount = "3850,21".into();
+    input.sheet = Some(half);
+    let half = sheet_count(&c, &input, false).unwrap();
+    assert_eq!(half.taxes[0].tax, "900,05");
+
+    input.sheet = Some(sheet);
+    let id = save(&c, &input).unwrap();
+    // залишок боргу за березень закрито, дві копійки перейшли на квітень
+    let left = |month: &str| {
+        count(
+            &c,
+            &format!(
+                "SELECT sum(CASE c5 WHEN 1 THEN -c9 ELSE c9 END) FROM t201 WHERE c8 = '{month} 00:00:00'"
+            ),
+        )
+    };
+    assert_eq!((left("2026-03-01"), left("2026-04-01")), (0, 2));
+    // повторно виплачувати нема чого
+    let mut again = blank(&c, "ВедомостьНаВыплатуЗарплатыВКассу", "").unwrap();
+    again.date = "2026-04-04".into();
+    again.sheet = Some(Sheet {
+        month: "2026-03".into(),
+        ..Sheet::default()
+    });
+    assert!(sheet_count(&c, &again, true).unwrap().rows.is_empty());
+
+    let mut order = blank(&c, "РасходныйКассовыйОрдер", "96").unwrap();
+    order.date = "2026-04-05".into();
+    let list = unpaid_sheets(&c, &order).unwrap();
+    assert_eq!(list.len(), 1);
+    assert_eq!(list[0].amount, "7\u{a0}700,40");
+    let mut payout = order.payout.clone().expect("виплата за відомостями");
+    assert!(save(&c, &order).is_err());
+    payout.sheets = vec![list[0].value.clone()];
+    order.payout = Some(payout);
+    let paid = save(&c, &order).unwrap();
+    assert_eq!(
+        count(&c, "SELECT sum(amount) FROM entry WHERE note = 'Виплата зарплати' AND dt = x'66' AND ct = x'02'"),
+        770_040
+    );
+    assert!(unpaid_sheets(&c, &order_without_id(&order))
+        .unwrap()
+        .is_empty());
+    // двічі одну відомість не виплатити
+    assert!(save(&c, &order).is_err());
+    assert!(draft(&c, &paid).is_err());
+
+    delete(&c, &paid).unwrap();
+    assert_eq!(count(&c, "SELECT count(*) FROM t413"), 0);
+    delete(&c, &id).unwrap();
+    assert_eq!(left("2026-03-01"), 770_042);
+    assert_eq!(count(&c, "SELECT count(*) FROM t402"), 0);
+}
+
+fn order_without_id(input: &Input) -> Input {
+    Input {
+        id: String::new(),
+        ..input.clone()
+    }
+}
+
+#[test]
+fn advance_sheet_takes_taxes_off_the_preliminary_accrual() {
+    let (_dir, c) = base();
+    with_salary(&c);
+    with_sheets(&c);
+    c.execute_batch(
+        "INSERT INTO t100 VALUES (x'1a','2026-03-13 12:00:00','000002',1,0,x'a1','2026-03-01 00:00:00','',1);
+         INSERT INTO t101 VALUES (x'1a',1,x'b1',x'c1',1000000,1000000,10);",
+    )
+    .unwrap();
+    let mut input = blank(&c, "ВедомостьНаВыплатуЗарплатыВКассу", "").unwrap();
+    input.date = "2026-03-14".into();
+    input.sheet = Some(Sheet {
+        month: "2026-03".into(),
+        kind: "advance".into(),
+        rounding: "b95".into(),
+        ..Sheet::default()
+    });
+    let sheet = sheet_count(&c, &input, true).unwrap();
+    assert_eq!(sheet.rows.len(), 1);
+    assert_eq!(sheet.rows[0].gross, "10\u{a0}000,00");
+    assert_eq!(sheet.rows[0].amount, "7\u{a0}700,00");
+    assert_eq!(sheet.funds[0].amount, "2\u{a0}200,00");
+    input.sheet = Some(sheet);
+    save(&c, &input).unwrap();
+    // той самий аванс удруге не виплачується
+    let mut again = input.clone();
+    again.id = String::new();
+    again.number = String::new();
+    again.date = "2026-03-15".into();
+    let second = sheet_count(&c, &again, true).unwrap();
+    assert!(second.rows.is_empty());
+    assert!(!second.warnings.is_empty());
 }
