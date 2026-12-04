@@ -15,6 +15,10 @@ Desktop accounting written in Rust for Windows and macOS. No server; each compan
 - main printed forms (cash vouchers, payment instruction, invoice, service statement, delivery notes, payroll sheet and others);
 - payroll accrual (first version) and entry journal;
 - salary payment sheets and payment from them by cash and bank;
+- accounting policy: rates, company details and other variables with an “effective from” date;
+- timesheet with work schedules; print of form P-5, compact view and summary;
+- HR orders (hiring, transfer, leave, military service, dismissal) with texts and printing; logo;
+- transfer of your own data into a freshly imported 1C database;
 - closed-period lock; interface in 8 languages.
 
 ## Not yet available

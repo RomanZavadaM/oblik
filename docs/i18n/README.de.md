@@ -15,6 +15,10 @@ Desktop-Buchhaltung in Rust für Windows und macOS. Ohne Server; jedes Unternehm
 - wichtigste Druckformulare (Kassenbelege, Zahlungsauftrag, Rechnung, Leistungsnachweis, Lieferscheine, Lohnliste u. a.);
 - Lohnabrechnung (erste Version) und Buchungsjournal;
 - Auszahlungslisten und Lohnzahlung danach über Kasse und Bank;
+- Rechnungslegungsrichtlinie: Sätze, Firmendaten und andere Größen mit Datum „gültig ab“;
+- Zeiterfassung mit Arbeitsplänen; Druck des Formulars P-5, Kompaktansicht und Übersicht;
+- Personalanordnungen (Einstellung, Versetzung, Urlaub, Militärdienst, Entlassung) mit Texten und Druck; Logo;
+- Übernahme eigener Daten in eine neu aus 1C importierte Datenbank;
 - Sperre abgeschlossener Zeiträume; Oberfläche in 8 Sprachen.
 
 ## Noch nicht enthalten
