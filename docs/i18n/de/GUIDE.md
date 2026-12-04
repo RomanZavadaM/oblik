@@ -37,6 +37,8 @@ Der Reiter „Zeiterfassung“ zeigt den Monat nach Mitarbeitern und Tagen. Eint
 
 Klick auf den Namen legt das Arbeitszeitmodell mit „Gültig ab“ fest: nach Wochentagen oder als Schichtzyklus (z. B. 2/2). Ohne Eintrag gilt die Fünftagewoche mit 8 Stunden.
 
+Eine längere Abwesenheit (z. B. unbezahlter Urlaub im Kriegsrecht) wird dort einmal erfasst: „Von“, „Bis“, Art und Grundlage. Leeres „Bis“ bedeutet unbefristet; bei Rückkehr das Enddatum eintragen. Die Zeiterfassung markiert diese Tage selbst; ein von Hand gesetzter Eintrag eines Tages hat Vorrang. Wer den ganzen Monat nicht gearbeitet hat und keine bezahlte Abwesenheit hat, erscheint nicht in der Lohnabrechnung; bei Teilmonaten werden die Tage außerhalb der Abwesenheit bezahlt.
+
 Sind alle Plantage erfasst, übernimmt die Lohnabrechnung Tage und Stunden aus der Zeiterfassung. Urlaub, Krankheit, Dienstreisen, Arbeit an freien Tagen und Nachtstunden manuell abrechnen — das Programm weist darauf hin. Der Druck des Formulars P-5 aus der Zeiterfassung fehlt noch.
 
 ## Lohnabrechnung

@@ -222,6 +222,9 @@ fn main() {
             data::regimes,
             data::regime_save,
             data::regime_delete,
+            data::leaves,
+            data::leave_save,
+            data::leave_delete,
             data::rows,
             data::groups
         ])

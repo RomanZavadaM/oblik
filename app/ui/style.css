@@ -159,6 +159,7 @@ summary { cursor: pointer; padding: 3px 0; }
 .grid-box.timesheet button.day { min-width: 2.6em; padding: 3px 2px; font-size: .8rem; }
 .grid-box.timesheet button.day.off { background: var(--soft-2); }
 .grid-box.timesheet button.day.planned { font-style: italic; color: var(--muted); }
+.grid-box.timesheet button.day.period { background: var(--gold-soft); }
 .grid-box.timesheet button.day.missing { border-color: var(--gold); }
 .grid-box.timesheet th span.rest { color: var(--danger); }
 .grid-box.timesheet th span.short { color: var(--warning); }

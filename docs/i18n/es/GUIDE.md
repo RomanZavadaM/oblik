@@ -37,6 +37,8 @@ La pestaña «Control horario» muestra el mes por empleados y días. Elija una 
 
 Haga clic en el nombre para fijar el régimen con fecha «Vigente desde»: por días de la semana o ciclo de turnos (p. ej., 2/2). Sin registro rige la semana de cinco días de 8 horas.
 
+Una ausencia prolongada (p. ej., permiso sin sueldo bajo la ley marcial) se introduce una sola vez allí mismo: «Desde», «Hasta», tipo y fundamento. «Hasta» vacío significa sin plazo; ponga la fecha final cuando la persona regrese. El control horario marca esos días solo, y una marca introducida a mano en un día concreto tiene prioridad. Quien no trabajó en todo el mes y no tiene ausencia pagada no entra en la nómina; en un mes parcial se pagan los días fuera de la ausencia.
+
 Cuando todos los días laborables están marcados, la nómina toma del control horario los días y horas trabajados. Vacaciones, bajas, viajes, trabajo en días libres y horas nocturnas se calculan a mano; el programa avisa. Aún no se imprime el formulario P-5 desde aquí.
 
 ## Nómina

@@ -609,6 +609,18 @@ pub(crate) fn fill(
         } else {
             fired.min(end.as_str()).to_string()
         };
+        let sheet = timesheet::worked(c, &employee, m.year, m.month, day_of(&from), day_of(&to))?;
+        if let timesheet::Sheet::Full(away) = &sheet {
+            // оплачувану відсутність нараховують вручну, тому її рядок лишається
+            if away.days == 0 && !away.extra {
+                let name = title(c, &employee)?;
+                warn(
+                    &mut out,
+                    format!("{name}: за табелем не працював, рядок не додано."),
+                );
+                continue;
+            }
+        }
         let previous = previous_kind(c, &data, &part, &employee, period)?;
         let kind = previous
             .as_ref()
@@ -680,7 +692,7 @@ pub(crate) fn fill(
                 i64::from(worked_hours).min(out.norm_hours),
             )
         };
-        match timesheet::worked(c, &employee, m.year, m.month, first, last)? {
+        match sheet {
             timesheet::Sheet::Empty => {}
             timesheet::Sheet::Partial => warn(
                 &mut out,
@@ -699,6 +711,14 @@ pub(crate) fn fill(
                             format!("{name}: графік відрізняється від норми документа, перевірте дні та суму."),
                         );
                     }
+                }
+                if sheet.assumed {
+                    warn(
+                        &mut out,
+                        format!(
+                            "{name}: табель заповнено не повністю, решту днів взято з графіка."
+                        ),
+                    );
                 }
                 if sheet.extra {
                     warn(

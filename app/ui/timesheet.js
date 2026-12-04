@@ -1,5 +1,5 @@
 // «Табель»: план за режимом і факт по днях. Вікно лише показує; рахує й перевіряє ядро.
-const timeView = { month: "", data: null, brush: { code: "Р", hours: "", night: "", evening: "", overtime: "" }, who: null, regimes: [], edit: null };
+const timeView = { month: "", data: null, brush: { code: "Р", hours: "", night: "", evening: "", overtime: "" }, who: null, regimes: [], edit: null, leaves: [], leave: null };
 const WEEKDAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"];
 
 async function openTimesheet() {
@@ -43,8 +43,11 @@ function regimeTitle(r) {
 
 async function chooseEmployee(row) {
   timeView.who = row ? { employee: row.employee, name: row.name } : null;
-  timeView.edit = null;
-  if (row) timeView.regimes = await load("regimes", { employee: row.employee }) ?? [];
+  timeView.edit = timeView.leave = null;
+  if (row) {
+    timeView.regimes = await load("regimes", { employee: row.employee }) ?? [];
+    timeView.leaves = await load("leaves", { employee: row.employee }) ?? [];
+  }
   renderTimesheet();
 }
 
@@ -89,6 +92,60 @@ function timeButton(title, onclick, className) {
   return b;
 }
 
+function editLeave(old) {
+  timeView.leave = { was: old?.since ?? "", since: old?.since ?? dateOf(1), till: old?.till ?? "", code: old?.code ?? "НА", basis: old?.basis ?? "" };
+  renderTimesheet();
+}
+
+async function reloadLeaves() {
+  timeView.leaves = await load("leaves", { employee: timeView.who.employee }) ?? [];
+  timeView.leave = null;
+  await showTimesheet();
+}
+
+async function saveLeave() {
+  const { was, ...leave } = timeView.leave;
+  await load("leave_save", { employee: timeView.who.employee, was, leave });
+  if (!$("error").textContent) await reloadLeaves();
+}
+
+async function deleteLeave(l) {
+  if (!await ask(T("Вилучити відсутність, що почалась {}?", isoDay(l.since)))) return;
+  await load("leave_delete", { employee: timeView.who.employee, since: l.since });
+  if (!$("error").textContent) await reloadLeaves();
+}
+
+function leaveBlock() {
+  const box = el("fieldset");
+  box.append(el("legend", T("Тривала відсутність: {}", timeView.who.name)));
+  const title = code => `${code} ${TR(timeView.data.codes.find(c => c.code === code)?.title ?? "")}`;
+  if (timeView.leaves.length) {
+    box.append(grid(["", T("З"), T("По"), T("Вид"), T("Підстава")], timeView.leaves.map(l => {
+      const buttons = el("span", undefined, "row-actions");
+      buttons.append(timeButton(T("Змінити"), () => editLeave(l)), timeButton(T("Вилучити"), () => deleteLeave(l)));
+      return [buttons, isoDay(l.since), l.till ? isoDay(l.till) : T("без строку"), title(l.code), l.basis];
+    })));
+  }
+  const e = timeView.leave;
+  const actions = el("div", undefined, "side");
+  if (e) {
+    // відсутністю може бути відрядження чи неявка, але не робота
+    const kinds = timeView.data.codes.filter(c => c.code === "ВД" || !c.timed);
+    const line = el("div", undefined, "form-head");
+    line.append(
+      field(T("З"), input(e.since, v => e.since = v, "date")),
+      field(T("По (порожньо — без строку)"), input(e.till, v => e.till = v, "date")),
+      field(T("Вид"), select(kinds.map(c => [c.code, `${c.code} (${c.number}) ${TR(c.title)}`]), e.code, v => e.code = v)),
+      field(T("Підстава"), input(e.basis, v => e.basis = v)));
+    box.append(line);
+    actions.append(timeButton(T("Записати"), saveLeave, "primary"), timeButton(T("Скасувати"), () => { timeView.leave = null; $("error").textContent = ""; renderTimesheet(); }));
+  } else {
+    actions.append(timeButton(T("+ Відсутність"), () => editLeave(null), "primary"));
+  }
+  box.append(actions);
+  return box;
+}
+
 function regimeBlock() {
   const box = el("fieldset");
   box.append(el("legend", T("Режим роботи: {}", timeView.who.name)));
@@ -126,10 +183,11 @@ function regimeBlock() {
 
 function dayButton(row, cellData, day) {
   const c = cellData;
-  const extra = [c.night && T("нічні {}", c.night), c.evening && T("вечірні {}", c.evening), c.overtime && T("надурочні {}", c.overtime), c.planned && T("з графіка")].filter(Boolean);
+  const extra = [c.night && T("нічні {}", c.night), c.evening && T("вечірні {}", c.evening), c.overtime && T("надурочні {}", c.overtime), c.planned && T("з графіка"), c.period && T("тривала відсутність")].filter(Boolean);
   const b = timeButton(c.code ? [c.code, c.hours].filter(Boolean).join(" ") : c.out ? "" : "·", () => markDay(row, day), "day");
   b.disabled = c.out;
   b.classList.toggle("planned", c.planned);
+  b.classList.toggle("period", c.period);
   b.classList.toggle("off", !c.plan);
   b.classList.toggle("missing", !c.code && !!c.plan);
   b.title = [`${row.name}, ${isoDay(dateOf(day))}`, c.plan ? T("за графіком {} год", c.plan) : T("вихідний за графіком"), ...extra].join("; ");
@@ -156,8 +214,8 @@ function renderTimesheet() {
       tools.append(field(title, box));
     }
   }
-  const content = [tools, el("p", T("Виберіть відмітку й клацайте по днях. Клацніть прізвище, щоб задати режим роботи. Крапка — день без відмітки."), "hint")];
-  if (timeView.who) content.push(regimeBlock());
+  const content = [tools, el("p", T("Виберіть відмітку й клацайте по днях. Клацніть прізвище, щоб задати відсутність або режим роботи. Крапка — день без відмітки."), "hint")];
+  if (timeView.who) content.push(leaveBlock(), regimeBlock());
 
   if (!data.rows.length) content.push(el("p", T("У цьому місяці працівників у базі немає."), "hint"));
   else {
@@ -191,7 +249,7 @@ function renderTimesheet() {
 $("time-month").onchange = () => {
   if (!$("time-month").value) return;
   timeView.month = $("time-month").value;
-  timeView.who = timeView.edit = null;
+  timeView.who = timeView.edit = timeView.leave = null;
   showTimesheet();
 };
 $("time-fill").onclick = () => fillTimesheet("");

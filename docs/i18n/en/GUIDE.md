@@ -37,6 +37,8 @@ The “Timesheet” tab shows the month by employee and day. Pick a mark (codes 
 
 Click a name to set the work regime with an “Effective from” date: by weekdays or a shift cycle (for example 2/2). Without an entry a five-day week of 8 hours applies.
 
+A long absence (for example unpaid leave under martial law) is entered once in the same place: “From”, “To”, type and basis. An empty “To” means open-ended; enter the end date when the person returns. The timesheet marks these days itself, and a mark entered by hand on a particular day takes precedence. Anyone who did not work the whole month and has no paid absence is left out of payroll accrual; for a partial month the days outside the absence are paid.
+
 When every scheduled working day is marked, payroll accrual takes worked days and hours from the timesheet. Accrue leave, sick pay, business trips, days-off work and night hours manually — the program warns you. Printing form P-5 from the timesheet is not available yet.
 
 ## Payroll accrual

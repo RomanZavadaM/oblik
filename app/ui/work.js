@@ -144,7 +144,7 @@ async function openWork(name) {
   $("lock").textContent = "";
   showLock();
   for (const id of ["balance-table", "journal-table", "journal-pager", "journal-sum", "card-table", "analytics-table", "document-body", "rows-table", "tables", "rows-pager", "group", "tabs", "policy-sections", "policy-body", "time-body"]) $(id).replaceChildren();
-  Object.assign(timeView, { month: "", data: null, who: null, regimes: [], edit: null });
+  Object.assign(timeView, { month: "", data: null, who: null, regimes: [], edit: null, leaves: [], leave: null });
   Object.assign(policyView, { section: null, series: "", data: null, edit: null });
   $("table-title").textContent = T("Виберіть зліва");
   $("search").value = $("table-filter").value = $("data-from").value = $("data-to").value = "";

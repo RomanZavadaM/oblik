@@ -416,6 +416,131 @@ impl Plan {
     }
 }
 
+// ---------- тривалі відсутності ----------
+
+/// Відсутність з `since` по `till` включно; `till` порожнє — без строку.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Leave {
+    pub since: String,
+    pub till: String,
+    pub code: String,
+    /// Наказ чи заява.
+    pub basis: String,
+}
+
+impl Leave {
+    fn covers(&self, date: &str) -> bool {
+        date >= self.since.as_str() && (self.till.is_empty() || date <= self.till.as_str())
+    }
+}
+
+fn read_leaves(c: &Connection, employee: &[u8]) -> Result<Vec<Leave>> {
+    Ok(c.prepare_cached(
+        "SELECT since, till, code, basis FROM absence WHERE employee = ?1 ORDER BY since",
+    )?
+    .query_map([employee], |r| {
+        Ok(Leave {
+            since: r.get(0)?,
+            till: r.get(1)?,
+            code: r.get(2)?,
+            basis: r.get(3)?,
+        })
+    })?
+    .collect::<std::result::Result<_, _>>()?)
+}
+
+/// Тривалі відсутності працівника, найновіші перші.
+pub fn leaves(c: &Connection, employee: &str) -> Result<Vec<Leave>> {
+    let mut out = read_leaves(c, &blob(employee)?)?;
+    out.reverse();
+    Ok(out)
+}
+
+/// Дні по дату заборони не мають змінюватися.
+fn check_closed(c: &Connection, before: Option<&Leave>, after: Option<&Leave>) -> Result<()> {
+    let lock = input::lock(c)?;
+    if lock.is_empty() {
+        return Ok(());
+    }
+    // та частина проміжку, що лежить у закритому періоді
+    let closed = |leave: Option<&Leave>| {
+        leave.filter(|l| l.since <= lock).map(|l| {
+            let till = if l.till.is_empty() || l.till > lock {
+                lock.clone()
+            } else {
+                l.till.clone()
+            };
+            (l.since.clone(), till, l.code.clone())
+        })
+    };
+    if closed(before) != closed(after) {
+        return Err(Error(format!(
+            "Період по {} закритий для змін.",
+            date_ua(&lock)
+        )));
+    }
+    Ok(())
+}
+
+/// Додає відсутність або виправляє наявну (`was` — дата її початку).
+pub fn leave_save(c: &Connection, employee: &str, was: &str, leave: &Leave) -> Result<()> {
+    let id = blob(employee)?;
+    check_date(&leave.since)?;
+    if !leave.till.is_empty() {
+        check_date(&leave.till)?;
+        if leave.till < leave.since {
+            return Err(Error("Кінець строку має бути пізніше за початок.".into()));
+        }
+    }
+    if !matches!(kind_of(&leave.code), Some(Kind::Absence | Kind::Trip)) {
+        return Err(Error("Виберіть вид відсутності.".into()));
+    }
+    let known = read_leaves(c, &id)?;
+    let old = known.iter().find(|l| l.since == was);
+    let overlaps = known.iter().filter(|l| l.since != was).any(|l| {
+        (l.till.is_empty() || leave.since <= l.till)
+            && (leave.till.is_empty() || l.since <= leave.till)
+    });
+    if overlaps {
+        return Err(Error("Цей строк перетинається з іншою відсутністю.".into()));
+    }
+    check_closed(c, old, Some(leave))?;
+    let tx = c.unchecked_transaction()?;
+    tx.execute(
+        "DELETE FROM absence WHERE employee = ?1 AND since = ?2",
+        (&id, was),
+    )?;
+    tx.execute(
+        "INSERT INTO absence (employee, since, till, code, basis) VALUES (?1, ?2, ?3, ?4, ?5)",
+        (
+            &id,
+            &leave.since,
+            &leave.till,
+            &leave.code,
+            leave.basis.trim(),
+        ),
+    )?;
+    // відмітки, перенесені з графіка, відсутність замінює; введені людиною лишаються
+    tx.execute(
+        "DELETE FROM timesheet WHERE employee = ?1 AND planned = 1 AND date >= ?2
+             AND (?3 = '' OR date <= ?3)",
+        (&id, &leave.since, &leave.till),
+    )?;
+    tx.commit()?;
+    Ok(())
+}
+
+pub fn leave_delete(c: &Connection, employee: &str, since: &str) -> Result<()> {
+    let id = blob(employee)?;
+    let known = read_leaves(c, &id)?;
+    check_closed(c, known.iter().find(|l| l.since == since), None)?;
+    c.execute(
+        "DELETE FROM absence WHERE employee = ?1 AND since = ?2",
+        (&id, since),
+    )?;
+    Ok(())
+}
+
 // ---------- табель місяця ----------
 
 #[derive(Debug, Clone, Default)]
@@ -540,6 +665,8 @@ pub struct TimeCell {
     pub overtime: String,
     /// Перенесено з графіка, а не введено.
     pub planned: bool,
+    /// Позначка тривалої відсутності.
+    pub period: bool,
     /// Години за режимом; порожньо — вихідний.
     pub plan: String,
     /// Працівник у цей день не в штаті.
@@ -585,6 +712,7 @@ pub struct Timesheet {
 fn row(c: &Connection, plan: &Plan, month: &str, member: &Member) -> Result<TimeRow> {
     let regimes = read_regimes(c, &member.id)?;
     let facts = facts(c, &member.id, month)?;
+    let leaves = read_leaves(c, &member.id)?;
     let mut out = TimeRow {
         employee: to_key(&Value::Blob(member.id.clone())),
         name: member.name.clone(),
@@ -616,15 +744,26 @@ fn row(c: &Connection, plan: &Plan, month: &str, member: &Member) -> Result<Time
         } else {
             0
         };
-        let fact = facts.get(&day);
+        let date = calendar::date(plan.year, plan.month, day);
+        let leave = leaves.iter().find(|l| employed && l.covers(&date));
+        let mark = facts.get(&day);
         if norm > 0 {
             out.plan_days += 1;
             planned += norm;
-            if fact.is_none() {
+            if mark.is_none() && leave.is_none() {
                 out.missing += 1;
             }
         }
-        let fact = fact.cloned().unwrap_or_default();
+        // введена відмітка має перевагу над проміжком
+        let period = mark.is_none() && leave.is_some();
+        let fact = match (mark, leave) {
+            (Some(mark), _) => mark.clone(),
+            (None, Some(leave)) => Fact {
+                code: leave.code.clone(),
+                ..Fact::default()
+            },
+            (None, None) => Fact::default(),
+        };
         match kind_of(&fact.code) {
             Some(Kind::Work) => {
                 out.worked_days += 1;
@@ -657,6 +796,7 @@ fn row(c: &Connection, plan: &Plan, month: &str, member: &Member) -> Result<Time
             evening: hours(fact.evening),
             overtime: hours(fact.overtime),
             planned: fact.planned,
+            period,
             plan: hours(norm),
             out: !employed,
         });
@@ -770,10 +910,14 @@ pub fn timesheet_fill(c: &Connection, month: &str, employee: &str) -> Result<usi
             continue;
         }
         let regimes = read_regimes(&tx, &member.id)?;
+        let leaves = read_leaves(&tx, &member.id)?;
         for day in member.from..=member.to {
             let date = calendar::date(m.year, m.month, day);
             let norm = plan.minutes(&regimes, day);
-            if norm == 0 || (!lock.is_empty() && date <= lock) {
+            if norm == 0
+                || (!lock.is_empty() && date <= lock)
+                || leaves.iter().any(|l| l.covers(&date))
+            {
                 continue;
             }
             added += tx.execute(
@@ -800,16 +944,20 @@ pub(crate) struct Worked {
     pub extra: bool,
     /// Графік — звичайний п’ятиденний тиждень.
     pub standard: bool,
+    /// Частину робочих днів без відмітки взято з графіка.
+    pub assumed: bool,
 }
 
 pub(crate) enum Sheet {
-    /// У табелі за ці дні нічого немає.
+    /// За ці дні немає ні відміток, ні відсутностей.
     Empty,
     /// Є відмітки, але не на всі робочі дні графіка.
     Partial,
     Full(Worked),
 }
 
+/// Коли є тривала відсутність, дні поза нею без відмітки вважаються відпрацьованими
+/// за графіком: інакше оплату довелося б брати з календаря разом із відсутністю.
 pub(crate) fn worked(
     c: &Connection,
     employee: &Value,
@@ -825,29 +973,44 @@ pub(crate) fn worked(
         return Ok(Sheet::Empty);
     }
     let facts = facts(c, id, &format!("{year:04}-{month:02}"))?;
-    if facts.range(from..=to).next().is_none() {
+    let leaves = read_leaves(c, id)?;
+    let leave = |day: u32| {
+        let date = calendar::date(year, month, day);
+        leaves.iter().find(|l| l.covers(&date))
+    };
+    let away = (from..=to).any(|day| leave(day).is_some());
+    let marked = facts.range(from..=to).next().is_some();
+    if !marked && !away {
         return Ok(Sheet::Empty);
     }
     let plan = Plan::new(c, year, month)?;
     let regimes = read_regimes(c, id)?;
-    let (mut days, mut total, mut missed, mut extra) = (0, 0, false, false);
+    let (mut days, mut total, mut missed, mut extra, mut assumed) = (0, 0, false, false, false);
     for day in from..=to {
         let norm = plan.minutes(&regimes, day);
-        let Some(fact) = facts.get(&day) else {
-            if norm > 0 {
-                return Ok(Sheet::Partial);
+        let (code, worked, supplement) = match (facts.get(&day), leave(day)) {
+            (Some(f), _) => (
+                f.code.as_str(),
+                f.minutes,
+                f.night > 0 || f.evening > 0 || f.overtime > 0,
+            ),
+            (None, Some(l)) => (l.code.as_str(), 0, false),
+            (None, None) if norm == 0 => continue,
+            (None, None) if away => {
+                assumed = marked;
+                ("Р", norm, false)
             }
-            continue;
+            (None, None) => return Ok(Sheet::Partial),
         };
-        extra |= fact.night > 0 || fact.evening > 0 || fact.overtime > 0;
-        match kind_of(&fact.code) {
+        extra |= supplement;
+        match kind_of(code) {
             Some(Kind::Work) => {
                 days += 1;
-                total += fact.minutes;
-                missed |= fact.minutes < norm;
+                total += worked;
+                missed |= worked < norm;
             }
             kind => {
-                extra |= kind != Some(Kind::Absence) || matches!(fact.code.as_str(), "В" | "ТН");
+                extra |= kind != Some(Kind::Absence) || matches!(code, "В" | "ТН");
                 missed |= norm > 0;
             }
         }
@@ -860,5 +1023,6 @@ pub(crate) fn worked(
         standard: regimes
             .iter()
             .all(|r| r.kind == Regime::default().kind && r.hours == Regime::default().hours),
+        assumed,
     }))
 }

@@ -1180,3 +1180,52 @@ fn timesheet_follows_the_regime_and_feeds_the_salary() {
     assert!(timesheet_mark(&c, &mark("2026-03-07", "РВ", "")).is_err());
     assert!(timesheet_mark(&c, &mark("2026-03-04", "Р", "25")).is_err());
 }
+
+#[test]
+fn long_unpaid_leave_is_marked_and_not_paid() {
+    let (_dir, c) = base();
+    with_salary(&c);
+    let leave = |since: &str, till: &str| Leave {
+        since: since.into(),
+        till: till.into(),
+        code: "НА".into(),
+        basis: "заява".into(),
+    };
+    let filled = |c: &Connection, month_end: &str| {
+        let mut input = blank(c, "НачислениеЗарплаты", "").unwrap();
+        input.date = month_end.into();
+        salary_count(c, &input, true).unwrap()
+    };
+    // відмітки з графіка, зроблені раніше, відсутність замінює
+    timesheet_fill(&c, "2026-03", "").unwrap();
+    leave_save(&c, "bb1", "", &leave("2026-03-16", "")).unwrap();
+    let row = timesheet(&c, "2026-03").unwrap().rows.remove(0);
+    assert_eq!((row.worked_days, row.plan_days, row.missing), (10, 22, 0));
+    assert_eq!(
+        (row.absences[0].group.as_str(), row.absences[0].days),
+        ("18", 16)
+    );
+    assert!(row.days[15].period && row.days[15].code == "НА");
+    let salary = filled(&c, "2026-03-31");
+    assert_eq!(salary.accruals[0].days, 10);
+    assert_eq!(salary.accruals[0].result, "10\u{a0}000,00");
+
+    // без кінцевої дати триває й далі: наступного місяця рядка немає
+    let april = filled(&c, "2026-04-30");
+    assert!(april.accruals.is_empty());
+    assert!(april.warnings.iter().any(|w| w.contains("не працював")));
+    assert_eq!(timesheet_fill(&c, "2026-04", "").unwrap(), 0);
+
+    assert!(leave_save(&c, "bb1", "", &leave("2026-05-01", "2026-05-10")).is_err());
+    // у закритому періоді проміжок не змінюється, а закінчити його пізніше можна
+    set_lock(&c, "2026-04-30").unwrap();
+    assert!(leave_delete(&c, "bb1", "2026-03-16").is_err());
+    assert!(leave_save(&c, "bb1", "2026-03-16", &leave("2026-03-16", "2026-04-15")).is_err());
+    leave_save(&c, "bb1", "2026-03-16", &leave("2026-03-16", "2026-05-31")).unwrap();
+    set_lock(&c, "").unwrap();
+    // без жодної відмітки дні після відсутності беруться з графіка
+    leave_save(&c, "bb1", "2026-03-16", &leave("2026-04-01", "2026-04-10")).unwrap();
+    assert_eq!(filled(&c, "2026-04-30").accruals[0].days, 14);
+    leave_delete(&c, "bb1", "2026-04-01").unwrap();
+    assert!(leaves(&c, "bb1").unwrap().is_empty());
+}

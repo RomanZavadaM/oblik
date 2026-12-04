@@ -39,8 +39,9 @@ pub use salary::{Accrual, Deduction, EsvRow, Pit, Salary};
 pub use sections::{sections, AppSection, Group};
 pub use sheet::{PayFund, PayRow, PayTax, Payout, Sheet, Unpaid};
 pub use timesheet::{
-    regime_delete, regime_save, regimes, timesheet, timesheet_fill, timesheet_mark, Absence, Mark,
-    Regime, TimeCell, TimeCode, TimeRow, Timesheet,
+    leave_delete, leave_save, leaves, regime_delete, regime_save, regimes, timesheet,
+    timesheet_fill, timesheet_mark, Absence, Leave, Mark, Regime, TimeCell, TimeCode, TimeRow,
+    Timesheet,
 };
 
 use oblik_storage::rusqlite::{types::Value, types::ValueRef, Connection, OptionalExtension};

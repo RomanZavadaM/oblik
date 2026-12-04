@@ -5,7 +5,7 @@ use oblik_core::{
     FormData, Groups, Input, Journal, JournalFilter, Kind, Only, Page, Policy, PolicyChange,
     PolicySection, Printed, Salary, Sheet, TableInfo, Unpaid, Usages,
 };
-use oblik_core::{Mark, Regime, Timesheet};
+use oblik_core::{Leave, Mark, Regime, Timesheet};
 use oblik_storage::rusqlite::Connection;
 use serde::Serialize;
 use std::path::PathBuf;
@@ -453,6 +453,38 @@ pub async fn regime_delete(
 ) -> R<()> {
     query(s, name, move |c| {
         oblik_core::regime_delete(c, &employee, &since)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn leaves(s: State<'_, Bases>, name: String, employee: String) -> R<Vec<Leave>> {
+    query(s, name, move |c| oblik_core::leaves(c, &employee)).await
+}
+
+#[tauri::command]
+pub async fn leave_save(
+    s: State<'_, Bases>,
+    name: String,
+    employee: String,
+    was: String,
+    leave: Leave,
+) -> R<()> {
+    query(s, name, move |c| {
+        oblik_core::leave_save(c, &employee, &was, &leave)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn leave_delete(
+    s: State<'_, Bases>,
+    name: String,
+    employee: String,
+    since: String,
+) -> R<()> {
+    query(s, name, move |c| {
+        oblik_core::leave_delete(c, &employee, &since)
     })
     .await
 }

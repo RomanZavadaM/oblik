@@ -531,7 +531,7 @@ const STRINGS = [
   ["Вечірні", "Evening", "Abend", "Vespertinas", "Soirée", "저녁", "夕方", "晚间"],
   ["Надурочні", "Overtime", "Überstunden", "Extras", "Heures sup.", "초과", "時間外", "加班"],
   ["графік", "schedule", "Plan", "horario", "planning", "일정", "予定", "排班"],
-  ["Виберіть відмітку й клацайте по днях. Клацніть прізвище, щоб задати режим роботи. Крапка — день без відмітки.", "Pick a mark and click days. Click a name to set the work regime. A dot is a day without a mark.", "Eintrag wählen und Tage anklicken. Auf den Namen klicken, um das Arbeitszeitmodell festzulegen. Ein Punkt ist ein Tag ohne Eintrag.", "Elija una marca y haga clic en los días. Clic en el nombre para fijar el régimen. Un punto es un día sin marca.", "Choisissez une marque et cliquez sur les jours. Cliquez sur un nom pour définir le régime. Un point est un jour sans marque.", "표시를 선택하고 날짜를 클릭하십시오. 이름을 클릭하면 근무 형태를 설정합니다. 점은 표시 없는 날입니다.", "マークを選んで日をクリックします。名前をクリックすると勤務形態を設定できます。点はマークのない日です。", "选择标记后点击日期。点击姓名设置工作制。圆点表示未标记的日期。"],
+  ["Виберіть відмітку й клацайте по днях. Клацніть прізвище, щоб задати відсутність або режим роботи. Крапка — день без відмітки.", "Pick a mark and click days. Click a name to set an absence or the work regime. A dot is a day without a mark.", "Eintrag wählen und Tage anklicken. Auf den Namen klicken, um Abwesenheit oder Arbeitszeitmodell festzulegen. Ein Punkt ist ein Tag ohne Eintrag.", "Elija una marca y haga clic en los días. Clic en el nombre para fijar una ausencia o el régimen. Un punto es un día sin marca.", "Choisissez une marque et cliquez sur les jours. Cliquez sur un nom pour définir une absence ou le régime. Un point est un jour sans marque.", "표시를 선택하고 날짜를 클릭하십시오. 이름을 클릭하면 부재 또는 근무 형태를 설정합니다. 점은 표시 없는 날입니다.", "マークを選んで日をクリックします。名前をクリックすると不在や勤務形態を設定できます。点はマークのない日です。", "选择标记后点击日期。点击姓名设置缺勤或工作制。圆点表示未标记的日期。"],
   ["У цьому місяці працівників у базі немає.", "No employees in the database for this month.", "In diesem Monat gibt es keine Mitarbeiter in der Datenbank.", "No hay empleados en la base este mes.", "Aucun salarié dans la base ce mois-ci.", "이 달에는 데이터베이스에 직원이 없습니다.", "この月の従業員はデータベースにいません。", "本月数据库中没有员工。"],
   ["За графіком", "Scheduled", "Laut Plan", "Según horario", "Prévu", "일정", "予定", "排班"],
   ["Без відмітки", "Unmarked", "Ohne Eintrag", "Sin marca", "Sans marque", "표시 없음", "未入力", "未标记"],
@@ -581,5 +581,18 @@ const STRINGS = [
   ["Чт", "Thu", "Do", "Ju", "Jeu", "목", "木", "周四"],
   ["Пт", "Fri", "Fr", "Vi", "Ven", "금", "金", "周五"],
   ["Сб", "Sat", "Sa", "Sá", "Sam", "토", "土", "周六"],
-  ["Нд", "Sun", "So", "Do", "Dim", "일", "日", "周日"]
+  ["Нд", "Sun", "So", "Do", "Dim", "일", "日", "周日"],
+  ["Вилучити відсутність, що почалась {}?", "Delete the absence that started on {}?", "Abwesenheit ab {} löschen?", "¿Eliminar la ausencia iniciada el {}?", "Supprimer l’absence commencée le {} ?", "{}에 시작한 부재를 삭제할까요?", "{} 開始の不在を削除しますか？", "删除自 {} 开始的缺勤？"],
+  ["Тривала відсутність: {}", "Long absence: {}", "Längere Abwesenheit: {}", "Ausencia prolongada: {}", "Absence de longue durée : {}", "장기 부재: {}", "長期の不在：{}", "长期缺勤：{}"],
+  ["З", "From", "Von", "Desde", "Du", "시작", "開始", "起"],
+  ["По", "To", "Bis", "Hasta", "Au", "종료", "終了", "止"],
+  ["Підстава", "Basis", "Grundlage", "Fundamento", "Justificatif", "근거", "根拠", "依据"],
+  ["без строку", "open-ended", "unbefristet", "sin plazo", "sans terme", "기한 없음", "期限なし", "无期限"],
+  ["По (порожньо — без строку)", "To (empty — open-ended)", "Bis (leer — unbefristet)", "Hasta (vacío — sin plazo)", "Au (vide — sans terme)", "종료(비우면 기한 없음)", "終了（空欄は期限なし）", "止（空白表示无期限）"],
+  ["+ Відсутність", "+ Absence", "+ Abwesenheit", "+ Ausencia", "+ Absence", "+ 부재", "+ 不在", "+ 缺勤"],
+  ["тривала відсутність", "long absence", "längere Abwesenheit", "ausencia prolongada", "absence de longue durée", "장기 부재", "長期不在", "长期缺勤"],
+  ["Виберіть вид відсутності.", "Select the type of absence.", "Wählen Sie die Art der Abwesenheit.", "Seleccione el tipo de ausencia.", "Choisissez le type d’absence.", "부재 유형을 선택하십시오.", "不在の種類を選択してください。", "请选择缺勤类型。"],
+  ["Цей строк перетинається з іншою відсутністю.", "This period overlaps another absence.", "Der Zeitraum überschneidet sich mit einer anderen Abwesenheit.", "El plazo se solapa con otra ausencia.", "Cette période chevauche une autre absence.", "이 기간은 다른 부재와 겹칩니다.", "この期間は別の不在と重複しています。", "该期间与其他缺勤重叠。"],
+  ["{}: за табелем не працював, рядок не додано.", "{}: did not work per the timesheet, no line added.", "{}: laut Zeiterfassung nicht gearbeitet, keine Zeile.", "{}: no trabajó según el control, sin línea.", "{} : n’a pas travaillé selon la feuille, ligne non ajoutée.", "{}: 근무표상 근무하지 않아 행을 추가하지 않았습니다.", "{}：勤務表上は勤務がないため、行を追加していません。", "{}：按考勤未出勤，未添加行。"],
+  ["{}: табель заповнено не повністю, решту днів взято з графіка.", "{}: the timesheet is incomplete, remaining days taken from the schedule.", "{}: Zeiterfassung unvollständig, übrige Tage aus dem Plan.", "{}: control incompleto, el resto de días según horario.", "{} : feuille incomplète, le reste pris dans le planning.", "{}: 근무표가 완성되지 않아 나머지는 일정에서 가져왔습니다.", "{}：勤務表が未完成のため、残りは予定から取りました。", "{}：考勤表不完整，其余天数取自排班。"]
 ];

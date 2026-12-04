@@ -37,6 +37,8 @@ L’onglet « Feuille de temps » présente le mois par salarié et par jour. Ch
 
 Cliquez sur un nom pour définir le régime avec une date « En vigueur à partir du » : par jours de la semaine ou cycle de postes (ex. 2/2). Sans entrée : semaine de cinq jours de 8 heures.
 
+Une absence de longue durée (par ex. un congé sans solde sous la loi martiale) se saisit une seule fois au même endroit : « Du », « Au », type et justificatif. « Au » vide signifie sans terme ; saisissez la date de fin au retour de la personne. La feuille de temps marque elle-même ces jours, et une marque saisie à la main pour un jour donné prime. Qui n’a pas travaillé de tout le mois et n’a pas d’absence payée n’apparaît pas dans la paie ; pour un mois partiel, les jours hors absence sont payés.
+
 Quand tous les jours prévus sont renseignés, la paie reprend les jours et heures travaillés. Congés, maladie, missions, travail les jours de repos et heures de nuit se saisissent à la main — le programme le signale. L’impression du formulaire P-5 depuis la feuille n’existe pas encore.
 
 ## Paie

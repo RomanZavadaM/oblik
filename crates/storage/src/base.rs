@@ -46,6 +46,9 @@ const MIGRATIONS: &[&str] = &[
          minutes INTEGER NOT NULL, night INTEGER NOT NULL, evening INTEGER NOT NULL,
          overtime INTEGER NOT NULL, planned INTEGER NOT NULL,
          PRIMARY KEY (employee, date)) WITHOUT ROWID;",
+    // тривала відсутність: проміжок без кінцевої дати триває донині
+    "CREATE TABLE absence (employee BLOB NOT NULL, since TEXT NOT NULL, till TEXT NOT NULL,
+         code TEXT NOT NULL, basis TEXT NOT NULL, PRIMARY KEY (employee, since)) WITHOUT ROWID;",
 ];
 
 fn pragma(c: &Connection, name: &str) -> Result<i64> {
