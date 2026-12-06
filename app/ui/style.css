@@ -39,6 +39,9 @@ body.busy, body.loading { cursor: progress; }
 #work header, .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 0; }
 #work header h1 { flex: 1; }
 button.tab.active { font-weight: 600; color: var(--blue-dark); background: var(--panel); border-bottom: 3px solid var(--gold); }
+#groups { display: flex; gap: 4px; margin-bottom: 4px; }
+#groups .group { padding: 6px 14px; font-weight: 600; }
+#groups .group.active { border-bottom-width: 3px; }
 #tabs { display: flex; flex-wrap: wrap; gap: 4px; }
 #tabs .tab { padding: 5px 9px; }
 .error { color: var(--danger); margin: 0; }
