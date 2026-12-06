@@ -475,7 +475,11 @@ fn encode_text(field: &Field, text: &str) -> io::Result<Vec<u8>> {
         _ => return Err(broken("поле не підтримує такий запис")),
     }
     body.extend(units.iter().flat_map(|u| u.to_le_bytes()));
-    body.resize(field.size() - usize::from(field.nullable), 0);
+    // 1С добиває рядок змінної довжини пробілами, а не нулями: нулі chdbfl вважає пошкодженням
+    let end = field.size() - usize::from(field.nullable);
+    while body.len() < end {
+        body.extend(0x20u16.to_le_bytes());
+    }
     if field.nullable {
         body.insert(0, 1);
     }

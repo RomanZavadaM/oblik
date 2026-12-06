@@ -291,7 +291,7 @@ fn patches_one_field_and_nothing_else() {
         .patch(&table, ("_DESCRIPTION", &nvc("x", 10)), ("_IDRREF", "x"))
         .is_err());
     assert!(db
-        .patch(&table, ("_IDRREF", &id(2)), ("_DESCRIPTION", "Нова назва"))
+        .patch(&table, ("_IDRREF", &id(2)), ("_DESCRIPTION", "Нова"))
         .unwrap());
     assert!(!db
         .patch(&table, ("_IDRREF", &id(9)), ("_DESCRIPTION", "Нова"))
@@ -328,5 +328,13 @@ fn patches_one_field_and_nothing_else() {
         Ok(())
     })
     .unwrap();
-    assert_eq!(names, ["Назва 1", "Нова назва", "Назва 3"]);
+    assert_eq!(names, ["Назва 1", "Нова", "Назва 3"]);
+    // хвіст поля — пробіли, як у файлах 1С
+    let after = std::fs::read(&path).unwrap();
+    let at = after
+        .windows(utf16le("Нова").len())
+        .position(|w| w == utf16le("Нова"))
+        .unwrap();
+    let tail = &after[at + utf16le("Нова").len()..][..4];
+    assert_eq!(tail, [0x20, 0, 0x20, 0]);
 }
