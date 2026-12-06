@@ -338,3 +338,53 @@ fn patches_one_field_and_nothing_else() {
     let tail = &after[at + utf16le("Нова").len()..][..4];
     assert_eq!(tail, [0x20, 0, 0x20, 0]);
 }
+
+#[test]
+fn packed_numbers_round_trip_through_the_patch() {
+    let rows: Vec<Vec<u8>> = (1..=2)
+        .map(|n| [id(n), packed(1000 * i64::from(n), 15), vec![0]].concat())
+        .collect();
+    let bytes = build(
+        vec![(
+            "_ACCRG9",
+            vec![
+                r#"{"_IDRREF","B",0,16,0,"CS"}"#,
+                r#"{"_FLD1","N",0,15,2,"CS"}"#,
+                r#"{"_MARKED","L",0,0,0,"CS"}"#,
+                "#індекс:_IDRREF",
+            ],
+            rows,
+        )],
+        &[0; 256],
+    );
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("copy.1CD");
+    std::fs::write(&path, &bytes).unwrap();
+    let mut db = Database::open_rw(&path).unwrap();
+    let table = db.tables().unwrap().remove(0);
+    assert!(db
+        .patch_number(&table, ("_IDRREF", &id(2)), ("_FLD1", -12345))
+        .unwrap());
+    assert!(db
+        .patch_number(&table, ("_IDRREF", &id(2)), ("_FLD1", 10_i64.pow(15)))
+        .is_err());
+    assert!(db
+        .patch_number(&table, ("_IDRREF", &id(1)), ("_IDRREF", 1))
+        .is_err());
+    let mut db = Database::open(&path).unwrap();
+    let mut values = Vec::new();
+    db.records(&table, &mut |_, r, _| {
+        values.push(number(raw(&table.fields[1], r).unwrap(), 15).unwrap());
+        Ok(())
+    })
+    .unwrap();
+    assert_eq!(values, [1000, -12345]);
+    // байти нового числа збігаються з тим, як їх складає 1С
+    let expected = packed(-12345, 15);
+    let at = std::fs::read(&path)
+        .unwrap()
+        .windows(expected.len())
+        .position(|w| w == expected)
+        .unwrap();
+    assert!(at > 0);
+}

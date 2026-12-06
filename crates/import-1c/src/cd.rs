@@ -232,14 +232,35 @@ impl Database {
         Ok(())
     }
 
-    /// Змінює одне поле записа, знайденого за ключем: `key_field` дорівнює `key`
-    /// (байти, як лежать у файлі). Допускаються лише прості поля, яких немає в індексах.
+    /// Змінює текстове поле записа, знайденого за ключем: `key_field` дорівнює `key`
+    /// (байти, як лежать у файлі). Допускаються лише поля, яких немає в індексах.
     /// Повертає, чи запис знайдено. Інші байти файла не міняються.
     pub fn patch(
         &mut self,
         table: &Table,
-        (key_field, key): (&str, &[u8]),
+        key: (&str, &[u8]),
         (field, text): (&str, &str),
+    ) -> io::Result<bool> {
+        self.patch_with(table, key, field, |f| encode_text(f, text))
+    }
+
+    /// Те саме для числового поля; `value` — число з урахуванням розрядності поля
+    /// (сума 25,50 при двох знаках — 2550).
+    pub fn patch_number(
+        &mut self,
+        table: &Table,
+        key: (&str, &[u8]),
+        (field, value): (&str, i64),
+    ) -> io::Result<bool> {
+        self.patch_with(table, key, field, |f| encode_number(f, value))
+    }
+
+    fn patch_with(
+        &mut self,
+        table: &Table,
+        (key_field, key): (&str, &[u8]),
+        field: &str,
+        encode: impl FnOnce(&Field) -> io::Result<Vec<u8>>,
     ) -> io::Result<bool> {
         let find = |name: &str| table.fields.iter().find(|f| f.name == name);
         let (Some(by), Some(target)) = (find(key_field), find(field)) else {
@@ -251,7 +272,7 @@ impl Database {
                 "поле входить до індексу: перебудова індексів ще не підтримується",
             ));
         }
-        let new = encode_text(target, text)?;
+        let new = encode(target)?;
         if table.data == 0 {
             return Ok(false);
         }
@@ -460,6 +481,26 @@ fn describe(text: &str) -> Option<Table> {
         fields,
         indexed,
     })
+}
+
+/// Число у двійково-десятковому вигляді поля (разом з ознакою NULL): перша тетрада — знак.
+fn encode_number(field: &Field, value: i64) -> io::Result<Vec<u8>> {
+    if field.kind != FieldType::Number {
+        return Err(broken("поле не числове"));
+    }
+    let digits = format!("{:0width$}", value.unsigned_abs(), width = field.length);
+    if digits.len() > field.length {
+        return Err(broken("число більше за поле"));
+    }
+    let text = format!("{}{digits}", u8::from(value >= 0));
+    let mut body = vec![0u8; (field.length + 2) / 2];
+    for (i, c) in text.bytes().enumerate() {
+        body[i / 2] |= (c - b'0') << if i % 2 == 0 { 4 } else { 0 };
+    }
+    if field.nullable {
+        body.insert(0, 1);
+    }
+    Ok(body)
 }
 
 /// Текст у вигляді, в якому поле лежить у записі (разом з ознакою NULL).
