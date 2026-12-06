@@ -288,6 +288,17 @@ async function showJournal(page) {
   $("journal-table").scrollTop = 0;
 }
 
+// пари Дт/Кт відбору замість списку проводок; «Сформувати» повертає список
+$("journal-pairs").onclick = async () => {
+  const asked = view.journal;
+  if (!asked) return;
+  const pairs = await load("journal_correspondence", asked);
+  if (!pairs || asked !== view.journal) return;
+  $("journal-pager").replaceChildren();
+  const rows = pairs.map(p => [p.debit || "—", p.credit || "—", String(p.count), p.sum]);
+  $("journal-table").replaceChildren(grid([T("Дт"), T("Кт"), T("Проводок"), T("Сума")], rows));
+};
+
 $("journal-export").onclick = async () => {
   const asked = view.journal;
   if (!asked) return;

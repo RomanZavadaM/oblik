@@ -1763,3 +1763,23 @@ fn journal_csv_has_header_plain_amounts_and_follows_the_filter() {
     assert!(all.contains(";25,50;"), "{all}");
     assert_eq!(csv("30").lines().count(), 2);
 }
+
+#[test]
+fn correspondence_groups_pairs_and_matches_the_journal_sum() {
+    let (_dir, c) = base();
+    let filter = JournalFilter::default();
+    let pairs = crate::journal_correspondence(&c, "2026-01-01", "2026-01-31", &filter).unwrap();
+    assert_eq!(pairs.iter().map(|p| p.count).sum::<usize>(), 3);
+    // за спаданням суми
+    assert!(pairs.windows(2).all(|w| w[0].sum.len() >= w[1].sum.len()));
+    let cash = JournalFilter {
+        debit: "30".into(),
+        ..JournalFilter::default()
+    };
+    let only = crate::journal_correspondence(&c, "2026-01-01", "2026-01-31", &cash).unwrap();
+    assert_eq!(only.len(), 1);
+    assert_eq!(
+        (only[0].debit.as_str(), only[0].sum.as_str()),
+        ("301", "25,50")
+    );
+}

@@ -214,6 +214,7 @@ fn main() {
             data::card,
             data::journal,
             data::journal_export,
+            data::journal_correspondence,
             data::analytics_kinds,
             data::analytics,
             data::document,

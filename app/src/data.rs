@@ -131,6 +131,21 @@ pub async fn journal(
     .await
 }
 
+/// Кореспонденція рахунків за відбором журналу.
+#[tauri::command]
+pub async fn journal_correspondence(
+    s: State<'_, Bases>,
+    name: String,
+    from: String,
+    to: String,
+    filter: JournalFilter,
+) -> R<Vec<oblik_core::Correspondence>> {
+    query(s, name, move |c| {
+        oblik_core::journal_correspondence(c, &from, &to, &filter)
+    })
+    .await
+}
+
 /// Зберігає проводки відбору в таблицю CSV; `false` — вибір файла скасовано.
 #[tauri::command]
 #[allow(clippy::too_many_arguments)] // аргументи команди Tauri — це поля запиту вікна

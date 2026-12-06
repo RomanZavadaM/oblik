@@ -161,14 +161,13 @@ pub struct JournalFilter {
     pub search: String,
 }
 
-/// Усі проводки періоду в порядку дат, як у журналі проводок 1С.
-pub fn journal(
+/// Умова SQL та її параметри для відбору журналу.
+fn journal_condition(
     c: &Connection,
     from: &str,
     to: &str,
     filter: &JournalFilter,
-    page: usize,
-) -> Result<Journal> {
+) -> Result<(String, Vec<Value>)> {
     crate::links::ensure(c)?;
     check_date(from)?;
     check_date(to)?;
@@ -213,6 +212,18 @@ pub fn journal(
         }
         condition.push_str(&format!(" AND ({any})"));
     }
+    Ok((condition, params))
+}
+
+/// Усі проводки періоду в порядку дат, як у журналі проводок 1С.
+pub fn journal(
+    c: &Connection,
+    from: &str,
+    to: &str,
+    filter: &JournalFilter,
+    page: usize,
+) -> Result<Journal> {
+    let (condition, params) = journal_condition(c, from, to, filter)?;
     let (total, sum): (i64, i64) = c.query_row(
         &format!("SELECT count(*), ifnull(sum(amount), 0) FROM entry WHERE {condition}"),
         params_from_iter(&params),
@@ -233,6 +244,41 @@ pub fn journal(
         total: total as usize,
         sum: money(sum),
     })
+}
+
+/// Кореспонденція рахунків за відбором: сума й кількість проводок для кожної пари Дт/Кт.
+#[derive(Debug, Serialize)]
+pub struct Correspondence {
+    pub debit: String,
+    pub credit: String,
+    pub count: usize,
+    pub sum: String,
+}
+
+/// Пари рахунків із найбільшою сумою — першими. Рахунки як у проводках, без згортання.
+pub fn journal_correspondence(
+    c: &Connection,
+    from: &str,
+    to: &str,
+    filter: &JournalFilter,
+) -> Result<Vec<Correspondence>> {
+    let (condition, params) = journal_condition(c, from, to, filter)?;
+    let mut q = c.prepare(&format!(
+        "SELECT (SELECT code FROM account WHERE id = dt), (SELECT code FROM account WHERE id = ct),
+                count(*), sum(amount)
+         FROM entry WHERE {condition} GROUP BY dt, ct ORDER BY sum(amount) DESC"
+    ))?;
+    let mut found = q.query(params_from_iter(&params))?;
+    let mut out = Vec::new();
+    while let Some(r) = found.next()? {
+        out.push(Correspondence {
+            debit: r.get::<_, Option<String>>(0)?.unwrap_or_default(),
+            credit: r.get::<_, Option<String>>(1)?.unwrap_or_default(),
+            count: r.get::<_, i64>(2)? as usize,
+            sum: money(r.get(3)?),
+        });
+    }
+    Ok(out)
 }
 
 /// Усі проводки відбору як таблиця CSV для Excel: роздільник «;», кодування UTF-8 із міткою.
