@@ -37,6 +37,9 @@ jobs:
       - name: Переклади
         if: runner.os == 'macOS'
         run: python3 tools/i18n_check.py
+      - name: Документація 8 мовами
+        if: runner.os == 'macOS'
+        run: python3 tools/docs_check.py
       - name: Тести
         run: cargo test --workspace --locked
       - uses: taiki-e/install-action@v2

@@ -6,3 +6,5 @@
 - Стабільний (не тестовий) випуск — лише за окремим рішенням власника: Actions → build → Run workflow на `main` з позначкою «stable», опис у `docs/releases/`.
 - Методологія: dev-strategy 2.0, коміт c672410 (пробна).
 - Ліцензія: LICENSE.md (пропрієтарна, за зразком Taxo).
+- Уся публічна документація — 8 мовами (uk, en, de, es, fr, ko, ja, zh-CN): `README.md` і `docs/i18n/README.*.md`, `docs/GUIDE.md` і `docs/i18n/*/GUIDE.md`, опис кожного випуску `docs/releases/v<версія>.md` (усі мови в одному файлі). Змінили українську — змініть решту в тому ж коміті. Перевіряє `python3 tools/docs_check.py` (запускається в CI).
+- Стабільний випуск: підвищити версію в `Cargo.toml`, `app/tauri.conf.json`, `Cargo.lock`; написати опис випуску 8 мовами; оновити README і настанови; лише тоді Run workflow на `main` («stable»).
