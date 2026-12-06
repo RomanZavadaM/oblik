@@ -1,5 +1,6 @@
 //! Змінює одне поле одного запису в КОПІЇ файла `.1CD`:
-//! `patch копія.1CD ТАБЛИЦЯ КЛЮЧОВЕ_ПОЛЕ ЗНАЧЕННЯ_КЛЮЧА_hex ПОЛЕ НОВИЙ_ТЕКСТ`.
+//! `patch копія.1CD ТАБЛИЦЯ КЛЮЧОВЕ_ПОЛЕ ЗНАЧЕННЯ_КЛЮЧА_hex ПОЛЕ НОВИЙ_ТЕКСТ`
+//! (або `число:12345` для числового поля, у найменших одиницях: 25,50 → 2550).
 //! Ключ — байти поля, як лежать у файлі (hex). Поле з індексу змінити не дозволяє.
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
@@ -17,7 +18,15 @@ fn main() {
         .into_iter()
         .find(|t| t.name == a[1])
         .expect("такої таблиці немає");
-    match db.patch(&table, (&a[2], &key), (&a[4], &a[5])) {
+    let done = match a[5].strip_prefix("число:") {
+        Some(n) => db.patch_number(
+            &table,
+            (&a[2], &key),
+            (&a[4], n.parse().expect("ціле число")),
+        ),
+        None => db.patch(&table, (&a[2], &key), (&a[4], &a[5])),
+    };
+    match done {
         Ok(true) => println!("змінено"),
         Ok(false) => println!("запис не знайдено"),
         Err(e) => println!("ПОМИЛКА: {e}"),
