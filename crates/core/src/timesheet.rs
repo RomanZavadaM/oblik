@@ -8,6 +8,7 @@ use crate::calendar::{self, Day};
 use crate::meta;
 use crate::orders;
 use crate::salary::{empty, martial, parse_month, text, title, to_key, value, Src};
+use crate::surcharge;
 use crate::{check_date, date_ua, input, scaled};
 use oblik_storage::rusqlite::{types::Value, Connection};
 use oblik_storage::{Error, Result};
@@ -186,6 +187,9 @@ pub struct Regime {
     pub hours: Vec<String>,
     pub work: u32,
     pub rest: u32,
+    /// Підсумований облік: обліковий період у місяцях від початку року; 0 — звичайний облік.
+    #[serde(default)]
+    pub period: u32,
 }
 
 impl Default for Regime {
@@ -200,6 +204,7 @@ impl Default for Regime {
                 .collect(),
             work: 0,
             rest: 0,
+            period: 0,
         }
     }
 }
@@ -228,7 +233,7 @@ fn hours(minutes: i64) -> String {
 
 fn read_regimes(c: &Connection, employee: &[u8]) -> Result<Vec<Regime>> {
     Ok(c.prepare_cached(
-        "SELECT since, kind, hours, work, rest FROM regime WHERE employee = ?1 ORDER BY since",
+        "SELECT since, kind, hours, work, rest, period FROM regime WHERE employee = ?1 ORDER BY since",
     )?
     .query_map([employee], |r| {
         Ok(Regime {
@@ -241,6 +246,7 @@ fn read_regimes(c: &Connection, employee: &[u8]) -> Result<Vec<Regime>> {
                 .collect(),
             work: r.get(3)?,
             rest: r.get(4)?,
+            period: r.get(5)?,
         })
     })?
     .collect::<std::result::Result<_, _>>()?)
@@ -291,6 +297,11 @@ pub fn regime_save(c: &Connection, employee: &str, was: &str, regime: &Regime) -
     if total == 0 || (cycle && (regime.work == 0 || regime.work + regime.rest > 366)) {
         return Err(Error("Вкажіть тривалість роботи.".into()));
     }
+    if ![0, 1, 2, 3, 4, 6, 12].contains(&regime.period) {
+        return Err(Error(
+            "Обліковий період: 0 (звичайний облік) або 1, 2, 3, 4, 6, 12 місяців.".into(),
+        ));
+    }
     let known = read_regimes(c, &id)?;
     if regime.since != was && known.iter().any(|r| r.since == regime.since) {
         return Err(Error(format!(
@@ -304,8 +315,8 @@ pub fn regime_save(c: &Connection, employee: &str, was: &str, regime: &Regime) -
         (&id, was),
     )?;
     tx.execute(
-        "INSERT INTO regime (employee, since, kind, hours, work, rest)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        "INSERT INTO regime (employee, since, kind, hours, work, rest, period)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
         (
             &id,
             &regime.since,
@@ -313,6 +324,7 @@ pub fn regime_save(c: &Connection, employee: &str, was: &str, regime: &Regime) -
             regime.hours.join(";"),
             if cycle { regime.work } else { 0 },
             if cycle { regime.rest } else { 0 },
+            regime.period,
         ),
     )?;
     tx.commit()?;
@@ -752,6 +764,8 @@ pub struct TimeRow {
     /// Робочих днів за графіком без відмітки.
     pub missing: u32,
     pub absences: Vec<Absence>,
+    /// Підсумований облік: надурочні з початку облікового періоду; порожньо — облік звичайний.
+    pub period_overtime: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -789,6 +803,7 @@ fn row(c: &Connection, plan: &Plan, month: &str, member: &Member) -> Result<Time
         plan_hours: String::new(),
         missing: 0,
         absences: Vec::new(),
+        period_overtime: String::new(),
     };
     let (mut worked, mut night, mut evening, mut overtime, mut planned) = (0, 0, 0, 0, 0);
     for day in 1..=plan.days {
@@ -860,7 +875,56 @@ fn row(c: &Connection, plan: &Plan, month: &str, member: &Member) -> Result<Time
     out.evening = hours(evening);
     out.overtime = hours(overtime);
     out.plan_hours = hours(planned);
+    if out.regime.period > 0 {
+        let over = period_over(
+            c,
+            &member.id,
+            &regimes,
+            &leaves,
+            (plan.year, plan.month),
+            out.regime.period,
+        )?;
+        out.period_overtime = hours(over);
+    }
     Ok(out)
+}
+
+/// Підсумований облік: надурочні (хв) від початку облікового періоду до кінця `month`.
+/// Норма — за режимом, без днів відсутності; рахується від першого дня з відміткою
+/// чи відсутністю в періоді, тож ранішого прийняття на роботу не вигадує.
+fn period_over(
+    c: &Connection,
+    id: &[u8],
+    regimes: &[Regime],
+    leaves: &[Leave],
+    (year, month): (i32, u32),
+    period: u32,
+) -> Result<i64> {
+    let (mut norm, mut absent, mut worked, mut started) = (0, 0, 0, false);
+    for m in ((month - 1) / period * period + 1)..=month {
+        let plan = Plan::new(c, year, m)?;
+        let facts = facts(c, id, &format!("{year:04}-{m:02}"))?;
+        for day in 1..=plan.days {
+            let date = calendar::date(year, m, day);
+            let leave = leaves.iter().find(|l| l.covers(&date));
+            let fact = facts.get(&day);
+            started |= fact.is_some() || leave.is_some();
+            if !started {
+                continue;
+            }
+            let day_norm = plan.minutes(regimes, day);
+            norm += day_norm;
+            let code = fact
+                .map(|f| f.code.as_str())
+                .or(leave.map(|l| l.code.as_str()));
+            match code.and_then(kind_of) {
+                Some(Kind::Absence) => absent += day_norm,
+                Some(_) => worked += fact.map_or(0, |f| f.minutes),
+                None => {}
+            }
+        }
+    }
+    Ok(surcharge::period_overtime(norm, absent, worked))
 }
 
 /// Табель місяця `РРРР-ММ`.

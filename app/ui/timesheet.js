@@ -37,8 +37,8 @@ async function fillTimesheet(employee) {
 
 function regimeTitle(r) {
   if (r.kind === "cycle") return T("змінний {}/{}, {} год", r.work, r.rest, r.hours[0]);
-  const days = r.hours.map((h, i) => h ? `${T(WEEKDAYS[i])} ${h}` : "").filter(Boolean);
-  return days.join(", ");
+  const days = r.hours.map((h, i) => h ? `${T(WEEKDAYS[i])} ${h}` : "").filter(Boolean).join(", ");
+  return r.period ? `${days}; ${T("підсумований облік, {} міс.", r.period)}` : days;
 }
 
 async function chooseEmployee(row) {
@@ -61,6 +61,7 @@ function editRegime(old) {
     shift: from?.kind === "cycle" ? from.hours[0] : "12",
     work: from?.work || 2,
     rest: from?.kind === "cycle" ? from.rest : 2,
+    period: from?.period ?? 0,
   };
   renderTimesheet();
 }
@@ -74,7 +75,7 @@ async function reloadRegimes() {
 
 async function saveRegime() {
   const e = timeView.edit, cycle = e.kind === "cycle";
-  const regime = { since: e.since, kind: e.kind, hours: cycle ? [e.shift] : e.week, work: cycle ? e.work : 0, rest: cycle ? e.rest : 0 };
+  const regime = { since: e.since, kind: e.kind, hours: cycle ? [e.shift] : e.week, work: cycle ? e.work : 0, rest: cycle ? e.rest : 0, period: e.period };
   await load("regime_save", { employee: timeView.who.employee, was: e.was, regime });
   if (!$("error").textContent) await reloadRegimes();
 }
@@ -163,7 +164,8 @@ function regimeBlock() {
     const line = el("div", undefined, "form-head");
     line.append(
       field(T("Діє з"), input(e.since, v => e.since = v, "date")),
-      field(T("Вид режиму"), select([["week", T("за днями тижня")], ["cycle", T("змінний (цикл)")]], e.kind, v => { e.kind = v; renderTimesheet(); })));
+      field(T("Вид режиму"), select([["week", T("за днями тижня")], ["cycle", T("змінний (цикл)")]], e.kind, v => { e.kind = v; renderTimesheet(); })),
+      field(T("Обліковий період, міс. (0 — звичайний облік)"), cell(T("Обліковий період, міс. (0 — звичайний облік)"), e.period, v => e.period = whole(v), "text", "small")));
     if (e.kind === "week") {
       line.append(...WEEKDAYS.map((d, i) => field(T(d), cell(T(d), e.week[i], v => e.week[i] = v, "text", "small"))));
     } else {
@@ -225,7 +227,7 @@ function renderTimesheet() {
       [T("Співробітник"), ...days.map(() => ""), T("Дні"), T("Години"), T("За графіком"), T("Без відмітки"), T("Неявки")],
       data.rows.map(row => {
         const name = timeButton(row.name, () => chooseEmployee(row), "value");
-        name.title = [row.position, row.department, regimeTitle(row.regime)].filter(Boolean).join("; ");
+        name.title = [row.position, row.department, regimeTitle(row.regime), row.period_overtime ? T("надурочні за період: {} год", row.period_overtime) : ""].filter(Boolean).join("; ");
         return [
           name,
           ...row.days.map((c, i) => dayButton(row, c, i + 1)),

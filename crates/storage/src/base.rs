@@ -69,6 +69,8 @@ const MIGRATIONS: &[&str] = &[
     "ALTER TABLE hr_item ADD COLUMN linked INTEGER NOT NULL DEFAULT 0;",
     // зміни регістрів 1С з облікової політики — щоб повторити їх у новій базі
     "CREATE TABLE policy_log (id INTEGER PRIMARY KEY, entry TEXT NOT NULL);",
+    // підсумований облік: обліковий період у місяцях; 0 — звичайний облік
+    "ALTER TABLE regime ADD COLUMN period INTEGER NOT NULL DEFAULT 0;",
 ];
 
 fn pragma(c: &Connection, name: &str) -> Result<i64> {

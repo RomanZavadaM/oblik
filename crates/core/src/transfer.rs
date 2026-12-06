@@ -307,7 +307,7 @@ fn staff_data(people: &mut People, report: &mut Transfer) -> Result<()> {
     for (table, columns, label) in [
         (
             "regime",
-            "employee, since, kind, hours, work, rest",
+            "employee, since, kind, hours, work, rest, period",
             "Режими роботи",
         ),
         (

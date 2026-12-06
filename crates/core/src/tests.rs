@@ -1119,6 +1119,7 @@ fn timesheet_follows_the_regime_and_feeds_the_salary() {
         hours: vec!["12".into()],
         work: 2,
         rest: 2,
+        period: 0,
     };
     regime_save(&c, "bb1", "", &shifts).unwrap();
     assert!(regime_save(&c, "bb1", "", &shifts).is_err());
@@ -1717,5 +1718,31 @@ fn extra_pay_rates_follow_policy_dates() {
     assert_eq!(
         (later.night, later.evening, later.overtime),
         (2500, 500, 25000)
+    );
+}
+
+#[test]
+fn summed_accounting_is_optional_and_counts_overtime_over_the_period() {
+    let (_dir, c) = base();
+    with_salary(&c);
+    timesheet_fill(&c, "2026-03", "").unwrap();
+    timesheet_mark(&c, &mark("2026-03-03", "Р", "16")).unwrap();
+    // за замовчуванням облік звичайний, нічого не рахується
+    assert_eq!(
+        timesheet(&c, "2026-03").unwrap().rows[0].period_overtime,
+        ""
+    );
+    let mut regime = Regime {
+        since: "2026-01-01".into(),
+        period: 5,
+        ..Regime::default()
+    };
+    assert!(regime_save(&c, "bb1", "", &regime).is_err());
+    regime.period = 3;
+    regime_save(&c, "bb1", "", &regime).unwrap();
+    // норма 22 дні по 8 год, відпрацьовано на 8 год більше
+    assert_eq!(
+        timesheet(&c, "2026-03").unwrap().rows[0].period_overtime,
+        "8"
     );
 }
