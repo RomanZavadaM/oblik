@@ -131,6 +131,38 @@ pub async fn journal(
     .await
 }
 
+/// Зберігає проводки відбору в таблицю CSV; `false` — вибір файла скасовано.
+#[tauri::command]
+#[allow(clippy::too_many_arguments)] // аргументи команди Tauri — це поля запиту вікна
+pub async fn journal_export(
+    app: AppHandle,
+    s: State<'_, Bases>,
+    name: String,
+    from: String,
+    to: String,
+    filter: JournalFilter,
+    title: String,
+    file: String,
+) -> R<bool> {
+    let Some(target) = app
+        .dialog()
+        .file()
+        .set_title(title)
+        .set_file_name(format!("{}.csv", safe_file_name(&file)))
+        .add_filter("CSV", &["csv"])
+        .blocking_save_file()
+    else {
+        return Ok(false);
+    };
+    let target: PathBuf = target.into_path().map_err(err)?;
+    let text = query(s, name, move |c| {
+        oblik_core::journal_csv(c, &from, &to, &filter)
+    })
+    .await?;
+    std::fs::write(target, text).map_err(err)?;
+    Ok(true)
+}
+
 #[tauri::command]
 pub async fn card(
     s: State<'_, Bases>,

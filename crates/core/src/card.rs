@@ -235,6 +235,56 @@ pub fn journal(
     })
 }
 
+/// Усі проводки відбору як таблиця CSV для Excel: роздільник «;», кодування UTF-8 із міткою.
+/// Суми — без пробілів, щоб Excel читав їх числами.
+pub fn journal_csv(c: &Connection, from: &str, to: &str, filter: &JournalFilter) -> Result<String> {
+    fn cell(text: &str) -> String {
+        let text = text.replace('\n', " ");
+        // клітинка, що починається з «=», «+», «-», «@», не має виконуватись як формула
+        let text = if text.starts_with(['=', '+', '-', '@']) {
+            format!("'{text}")
+        } else {
+            text
+        };
+        if text.contains([';', '"']) {
+            format!("\"{}\"", text.replace('"', "\"\""))
+        } else {
+            text
+        }
+    }
+    let mut out = String::from("\u{feff}");
+    out.push_str(
+        "Дата;Документ;Дт;Аналітика Дт;Кількість Дт;Кт;Аналітика Кт;Кількість Кт;Сума;Зміст\n",
+    );
+    let mut page = 0;
+    loop {
+        let found = journal(c, from, to, filter, page)?;
+        for r in &found.rows {
+            let amount: String = r.amount.chars().filter(|c| !c.is_whitespace()).collect();
+            let line = [
+                r.period.as_str(),
+                &r.document,
+                &r.debit_account,
+                &r.debit_analytics,
+                &r.debit_quantity,
+                &r.credit_account,
+                &r.credit_analytics,
+                &r.credit_quantity,
+                &amount,
+                &r.note,
+            ]
+            .map(cell)
+            .join(";");
+            out.push_str(&line);
+            out.push('\n');
+        }
+        page += 1;
+        if page * PAGE >= found.total {
+            return Ok(out);
+        }
+    }
+}
+
 /// Субконто однієї сторони проводки (0 — дебет, 1 — кредит).
 fn analytics(c: &Connection, doc: Option<&[u8]>, line: i64, side: i64) -> Result<Vec<Link>> {
     let mut q = c.prepare_cached(

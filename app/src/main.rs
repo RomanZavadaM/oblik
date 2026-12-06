@@ -213,6 +213,7 @@ fn main() {
             data::balance,
             data::card,
             data::journal,
+            data::journal_export,
             data::analytics_kinds,
             data::analytics,
             data::document,

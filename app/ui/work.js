@@ -288,6 +288,13 @@ async function showJournal(page) {
   $("journal-table").scrollTop = 0;
 }
 
+$("journal-export").onclick = async () => {
+  const asked = view.journal;
+  if (!asked) return;
+  const done = await load("journal_export", { ...asked, title: T("Куди зберегти проводки"), file: T("Проводки {} — {}", asked.from, asked.to) });
+  if (done) $("journal-sum").textContent += ` ${T("Збережено в таблицю.")}`;
+};
+
 function pager(id, page, total, go) {
   const back = el("button", "‹"), next = el("button", "›");
   back.type = next.type = "button";

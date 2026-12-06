@@ -1746,3 +1746,20 @@ fn summed_accounting_is_optional_and_counts_overtime_over_the_period() {
         "8"
     );
 }
+
+#[test]
+fn journal_csv_has_header_plain_amounts_and_follows_the_filter() {
+    let (_dir, c) = base();
+    let csv = |debit: &str| {
+        let filter = JournalFilter {
+            debit: debit.into(),
+            ..JournalFilter::default()
+        };
+        crate::journal_csv(&c, "2026-01-01", "2026-01-31", &filter).unwrap()
+    };
+    let all = csv("");
+    assert!(all.starts_with("\u{feff}Дата;Документ;Дт;"));
+    assert_eq!(all.lines().count(), 4);
+    assert!(all.contains(";25,50;"), "{all}");
+    assert_eq!(csv("30").lines().count(), 2);
+}
