@@ -509,6 +509,8 @@ const STRINGS = [
   ["запис за межами об'єкта", "write beyond the object", "Schreiben außerhalb des Objekts", "escritura fuera del objeto", "écriture hors de l'objet", "개체 범위를 벗어난 쓰기", "オブジェクト範囲外への書き込み", "写入超出对象范围"],
   ["немає сторінки", "no such page", "keine solche Seite", "no existe la página", "page absente", "페이지가 없음", "ページがありません", "没有该页"],
   ["немає такого поля", "no such field", "kein solches Feld", "no existe el campo", "champ inexistant", "해당 필드 없음", "そのフィールドはありません", "没有该字段"],
+  ["поле не числове", "the field is not numeric", "das Feld ist nicht numerisch", "el campo no es numérico", "le champ n'est pas numérique", "숫자 필드가 아닙니다", "数値フィールドではありません", "该字段不是数字"],
+  ["число більше за поле", "the number is larger than the field", "die Zahl ist größer als das Feld", "el número es mayor que el campo", "le nombre dépasse le champ", "숫자가 필드보다 큽니다", "数値がフィールドより大きいです", "数字超出字段范围"],
   ["текст довший за поле", "text is longer than the field", "Text länger als das Feld", "el texto excede el campo", "texte plus long que le champ", "텍스트가 필드보다 김", "テキストがフィールドより長い", "文本超过字段长度"],
   ["поле не підтримує такий запис", "the field does not support this write", "das Feld unterstützt diese Eingabe nicht", "el campo no admite esta escritura", "le champ n'accepte pas cette écriture", "필드가 이 쓰기를 지원하지 않음", "このフィールドはこの書き込みに対応していません", "字段不支持这种写入"],
   ["Ставки ПДВ", "VAT rates", "USt-Sätze", "Tipos de IVA", "Taux de TVA", "부가가치세율", "VAT 税率", "增值税税率"],
