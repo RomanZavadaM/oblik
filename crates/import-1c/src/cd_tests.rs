@@ -92,8 +92,16 @@ fn build(tables: Vec<Sample>, blob: &[u8]) -> Vec<u8> {
             data.extend(r);
         }
         let data = f.object(&data, None);
+        // «#індекс:ПОЛЕ» у переліку полів додає поле до індексу таблиці
+        let (indexed, fields): (Vec<_>, Vec<_>) =
+            fields.into_iter().partition(|f| f.starts_with("#індекс:"));
+        let indexes = indexed
+            .iter()
+            .map(|f| format!("{{\"{}\",16}}", &f["#індекс:".len()..]))
+            .collect::<Vec<_>>()
+            .join(",\n");
         let text = format!(
-            "{{\"{name}\",0,\n{{\"Fields\",\n{}\n}},\n{{\"Files\",{data},{blob},0}}\n}}",
+            "{{\"{name}\",0,\n{{\"Fields\",\n{}\n}},\n{{\"Indexes\",\n{{\"IDX\",1,\n{indexes}\n}}\n}},\n{{\"Files\",{data},{blob},0}}\n}}",
             fields.join(",\n")
         );
         root.extend(f.object(text.as_bytes(), None).to_le_bytes());
@@ -246,4 +254,79 @@ fn packed_values() {
     assert_eq!(date(&[0, 1, 1, 1, 0, 0, 0]), None);
     assert_eq!(plain(-495_210, 2), "-4952.1");
     assert_eq!(plain(1200, 2), "12");
+}
+
+#[test]
+fn patches_one_field_and_nothing_else() {
+    let rows: Vec<Vec<u8>> = (1..=3)
+        .map(|n| [id(n), nvc(&format!("Назва {n}"), 10), vec![0]].concat())
+        .collect();
+    let bytes = build(
+        vec![(
+            "_REF9",
+            vec![
+                r#"{"_IDRREF","B",0,16,0,"CS"}"#,
+                r#"{"_DESCRIPTION","NVC",0,10,0,"CS"}"#,
+                r#"{"_MARKED","L",0,0,0,"CS"}"#,
+                "#індекс:_IDRREF",
+            ],
+            rows,
+        )],
+        &[0; 256],
+    );
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("copy.1CD");
+    std::fs::write(&path, &bytes).unwrap();
+
+    // читання не дозволяє писати
+    let mut db = Database::open(&path).unwrap();
+    let table = db.tables().unwrap().remove(0);
+    assert!(db
+        .patch(&table, ("_IDRREF", &id(2)), ("_DESCRIPTION", "Нова"))
+        .is_err());
+
+    let mut db = Database::open_rw(&path).unwrap();
+    // поле з індексу чіпати не можна
+    assert!(db
+        .patch(&table, ("_DESCRIPTION", &nvc("x", 10)), ("_IDRREF", "x"))
+        .is_err());
+    assert!(db
+        .patch(&table, ("_IDRREF", &id(2)), ("_DESCRIPTION", "Нова назва"))
+        .unwrap());
+    assert!(!db
+        .patch(&table, ("_IDRREF", &id(9)), ("_DESCRIPTION", "Нова"))
+        .unwrap());
+    // занадто довгий текст відхиляється й нічого не псує
+    assert!(db
+        .patch(
+            &table,
+            ("_IDRREF", &id(2)),
+            ("_DESCRIPTION", "дуже довга назва")
+        )
+        .is_err());
+
+    let after = std::fs::read(&path).unwrap();
+    assert_eq!(after.len(), bytes.len());
+    let changed: Vec<usize> = (0..after.len()).filter(|&i| after[i] != bytes[i]).collect();
+    // змінилися лише байти поля «Назва» другого запису
+    let (first, last) = (changed[0], *changed.last().unwrap());
+    assert!(last - first < 2 + 10 * 2, "{first}..{last}");
+
+    let mut db = Database::open(&path).unwrap();
+    let table = db.tables().unwrap().remove(0);
+    let mut names = Vec::new();
+    db.records(&table, &mut |_, r, _| {
+        let f = &table.fields[1];
+        let data = raw(f, r).unwrap();
+        let n = usize::from(u16::from_le_bytes([data[0], data[1]]));
+        names.push(String::from_utf16_lossy(
+            &data[2..2 + n * 2]
+                .chunks(2)
+                .map(|p| u16::from_le_bytes([p[0], p[1]]))
+                .collect::<Vec<_>>(),
+        ));
+        Ok(())
+    })
+    .unwrap();
+    assert_eq!(names, ["Назва 1", "Нова назва", "Назва 3"]);
 }

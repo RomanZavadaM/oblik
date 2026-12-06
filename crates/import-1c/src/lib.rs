@@ -1,5 +1,5 @@
 //! Імпорт з 1С: вивантаження `.dt` або файлова база `.1CD`. Тільки читає, джерело не змінює.
-mod cd;
+pub mod cd;
 mod config;
 mod events;
 mod import;

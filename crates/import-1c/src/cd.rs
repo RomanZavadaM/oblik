@@ -3,7 +3,7 @@ use crate::events::broken;
 use crate::rows::{Cell, Kind};
 use std::collections::HashMap;
 use std::fs::File;
-use std::io::{self, Read, Seek, SeekFrom};
+use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
 pub const SIGNATURE: &[u8; 8] = b"1CDBMSV8";
@@ -25,6 +25,7 @@ pub type Each<'a> = dyn FnMut(&mut Database, &[u8], &Object) -> io::Result<()> +
 pub struct Database {
     file: File,
     pages: u64,
+    writable: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -74,6 +75,8 @@ pub struct Table {
     record: usize,
     data: u32,
     blob: u32,
+    /// Поля, що входять до індексів: їх змінювати без перебудови індексу не можна.
+    indexed: Vec<String>,
 }
 
 impl Table {
@@ -88,8 +91,22 @@ fn u32_at(data: &[u8], at: usize) -> u32 {
 }
 
 impl Database {
+    /// Відкриває файл для читання й запису. Лише для копій: оригінал не змінюють.
+    pub fn open_rw(path: &Path) -> io::Result<Self> {
+        let file = std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(path)?;
+        let mut db = Self::open_file(file)?;
+        db.writable = true;
+        Ok(db)
+    }
+
     pub fn open(path: &Path) -> io::Result<Self> {
-        let mut file = File::open(path)?;
+        Self::open_file(File::open(path)?)
+    }
+
+    fn open_file(mut file: File) -> io::Result<Self> {
         let size = file.metadata()?.len();
         let mut header = [0; 16];
         file.read_exact(&mut header)?;
@@ -108,6 +125,7 @@ impl Database {
         Ok(Database {
             file,
             pages: size / PAGE as u64,
+            writable: false,
         })
     }
 
@@ -181,6 +199,75 @@ impl Database {
         Ok(())
     }
 
+    /// Записує `data` в об'єкт, починаючи з `offset`; довжину об'єкта не змінює.
+    fn write(&mut self, object: &Object, mut offset: u64, data: &[u8]) -> io::Result<()> {
+        if !self.writable {
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "файл відкрито лише для читання",
+            ));
+        }
+        if offset + data.len() as u64 > object.length {
+            return Err(broken("запис за межами об'єкта"));
+        }
+        let mut done = 0;
+        while done < data.len() {
+            let index = (offset / PAGE as u64) as usize;
+            let inside = (offset % PAGE as u64) as usize;
+            let take = (PAGE - inside).min(data.len() - done);
+            let page = *object
+                .pages
+                .get(index)
+                .ok_or_else(|| broken("немає сторінки"))?;
+            if u64::from(page) >= self.pages {
+                return Err(broken("посилання за межі файла"));
+            }
+            self.file.seek(SeekFrom::Start(
+                u64::from(page) * PAGE as u64 + inside as u64,
+            ))?;
+            self.file.write_all(&data[done..done + take])?;
+            done += take;
+            offset += take as u64;
+        }
+        Ok(())
+    }
+
+    /// Змінює одне поле записа, знайденого за ключем: `key_field` дорівнює `key`
+    /// (байти, як лежать у файлі). Допускаються лише прості поля, яких немає в індексах.
+    /// Повертає, чи запис знайдено. Інші байти файла не міняються.
+    pub fn patch(
+        &mut self,
+        table: &Table,
+        (key_field, key): (&str, &[u8]),
+        (field, text): (&str, &str),
+    ) -> io::Result<bool> {
+        let find = |name: &str| table.fields.iter().find(|f| f.name == name);
+        let (Some(by), Some(target)) = (find(key_field), find(field)) else {
+            return Err(broken("немає такого поля"));
+        };
+        if table.indexed.iter().any(|i| i == field) {
+            return Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                "поле входить до індексу: перебудова індексів ще не підтримується",
+            ));
+        }
+        let new = encode_text(target, text)?;
+        if table.data == 0 {
+            return Ok(false);
+        }
+        let data = self.object(table.data)?;
+        let record = table.record as u64;
+        let mut buffer = vec![0; table.record];
+        for n in 0..data.length / record {
+            self.read(&data, n * record, &mut buffer)?;
+            if buffer[0] == 0 && raw(by, &buffer) == Some(key) {
+                self.write(&data, n * record + target.offset as u64, &new)?;
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
     fn all(&mut self, number: u32) -> io::Result<Vec<u8>> {
         let object = self.object(number)?;
         if object.length > 64 << 20 {
@@ -189,6 +276,26 @@ impl Database {
         let mut out = vec![0; object.length as usize];
         self.read(&object, 0, &mut out)?;
         Ok(out)
+    }
+
+    /// Тексти описів усіх таблиць як є (для вивчення формату).
+    pub fn descriptions(&mut self) -> io::Result<Vec<String>> {
+        let root = self.all(2)?;
+        let count = u32_at(&root, 32) as usize;
+        (0..count.min(root.len().saturating_sub(36) / 4))
+            .map(|i| {
+                let text = self.all(u32_at(&root, 36 + i * 4))?;
+                Ok(if text.get(1) == Some(&0) {
+                    let units: Vec<u16> = text
+                        .chunks(2)
+                        .map(|p| u16::from_le_bytes([p[0], *p.get(1).unwrap_or(&0)]))
+                        .collect();
+                    String::from_utf16_lossy(&units)
+                } else {
+                    String::from_utf8_lossy(&text).into_owned()
+                })
+            })
+            .collect()
     }
 
     /// Описи всіх таблиць бази.
@@ -330,13 +437,49 @@ fn describe(text: &str) -> Option<Table> {
         }
     }
     let files = section("Files")?;
+    let indexed = section("Indexes")
+        .map(|indexes| {
+            indexes
+                .iter()
+                .skip(1)
+                .flat_map(|index| {
+                    index
+                        .list()
+                        .iter()
+                        .skip(2)
+                        .filter_map(|f| f.list().first().and_then(word))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
     Some(Table {
         name,
         record: offset.max(5),
         data: number(files.get(1)) as u32,
         blob: number(files.get(2)) as u32,
         fields,
+        indexed,
     })
+}
+
+/// Текст у вигляді, в якому поле лежить у записі (разом з ознакою NULL).
+fn encode_text(field: &Field, text: &str) -> io::Result<Vec<u8>> {
+    let units: Vec<u16> = text.encode_utf16().collect();
+    if units.len() > field.length {
+        return Err(broken("текст довший за поле"));
+    }
+    let mut body: Vec<u8> = Vec::new();
+    match field.kind {
+        FieldType::Varying => body.extend((units.len() as u16).to_le_bytes()),
+        FieldType::Fixed if units.len() == field.length => {}
+        _ => return Err(broken("поле не підтримує такий запис")),
+    }
+    body.extend(units.iter().flat_map(|u| u.to_le_bytes()));
+    body.resize(field.size() - usize::from(field.nullable), 0);
+    if field.nullable {
+        body.insert(0, 1);
+    }
+    Ok(body)
 }
 
 /// Значення поля без ознаки NULL; `None` — NULL.
