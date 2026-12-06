@@ -1913,3 +1913,38 @@ fn journal_search_understands_several_words_accounts_and_amounts() {
     };
     assert!(crate::journal(&c, "2026-01-01", "2026-01-31", &f, 0).is_err());
 }
+
+#[test]
+fn journal_filters_by_organization() {
+    let (_dir, c) = base();
+    c.execute_batch(
+        "UPDATE entry SET org = x'0a' WHERE doc = x'bb'; UPDATE entry SET org = x'0b' WHERE doc = x'dd';
+         INSERT INTO ref VALUES (x'0a', 'Перше підприємство'), (x'0b', 'Друге підприємство');",
+    )
+    .unwrap();
+    let count = |org: &str| {
+        let f = JournalFilter {
+            org: org.into(),
+            ..JournalFilter::default()
+        };
+        crate::journal(&c, "2026-01-01", "2026-01-31", &f, 0)
+            .unwrap()
+            .total
+    };
+    assert_eq!(
+        (count("0a"), count("0b"), count("none"), count("")),
+        (2, 1, 0, 3)
+    );
+    let orgs = crate::journal_groups(
+        &c,
+        "2026-01-01",
+        "2026-01-31",
+        &JournalFilter::default(),
+        "org",
+    )
+    .unwrap();
+    assert_eq!(
+        orgs.iter().map(|g| g.title.as_str()).collect::<Vec<_>>(),
+        ["Перше підприємство", "Друге підприємство"]
+    );
+}

@@ -734,5 +734,9 @@ const STRINGS = [
   ["Сума в відборі має бути числом.", "The amount in the filter must be a number.", "Der Betrag im Filter muss eine Zahl sein.", "El importe del filtro debe ser un número.", "Le montant du filtre doit être un nombre.", "필터의 금액은 숫자여야 합니다.", "絞り込みの金額は数値にしてください。", "筛选中的金额必须是数字。"],
   ["Невідомий вид перевірки.", "Unknown kind of check.", "Unbekannte Prüfart.", "Tipo de control desconocido.", "Type de contrôle inconnu.", "알 수 없는 점검 종류입니다.", "不明なチェックの種類です。", "未知的检查类型。"],
   ["Невідомий вид зведення.", "Unknown kind of summary.", "Unbekannte Zusammenfassung.", "Tipo de resumen desconocido.", "Type de synthèse inconnu.", "알 수 없는 요약 종류입니다.", "不明な集計の種類です。", "未知的汇总类型。"],
-  ["Слова, дт:361, кт:70, 100..900", "Words, dr:361, cr:70, 100..900", "Wörter, soll:361, haben:70, 100..900", "Palabras, dt:361, ct:70, 100..900", "Mots, dt:361, ct:70, 100..900", "단어, 차변:361, 대변:70, 100..900", "語句、借方:361、貸方:70、100..900", "词语、借:361、贷:70、100..900"]
+  ["Слова, дт:361, кт:70, 100..900", "Words, dr:361, cr:70, 100..900", "Wörter, soll:361, haben:70, 100..900", "Palabras, dt:361, ct:70, 100..900", "Mots, dt:361, ct:70, 100..900", "단어, 차변:361, 대변:70, 100..900", "語句、借方:361、貸方:70、100..900", "词语、借:361、贷:70、100..900"],
+  ["Організація", "Company", "Unternehmen", "Empresa", "Entreprise", "회사", "会社", "企业"],
+  ["Без організації", "No company", "Ohne Unternehmen", "Sin empresa", "Sans entreprise", "회사 없음", "会社なし", "无企业"],
+  ["Усі організації", "All companies", "Alle Unternehmen", "Todas las empresas", "Toutes les entreprises", "모든 회사", "すべての会社", "全部企业"],
+  ["За організаціями", "By companies", "Nach Unternehmen", "Por empresas", "Par entreprises", "회사별", "会社別", "按企业"]
 ];

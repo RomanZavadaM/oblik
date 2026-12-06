@@ -63,6 +63,7 @@
           <option value="credit">За рахунком Кт</option>
           <option value="month">За місяцями</option>
           <option value="kind">За видами документів</option>
+          <option value="org">За організаціями</option>
         </select>
       </label>
       <button type="button" id="journal-reset">Скинути відбір</button>
@@ -72,6 +73,7 @@
       <details id="journal-more">
         <summary>Ще відбори</summary>
         <div class="bar">
+          <label>Організація <select id="journal-org"></select></label>
           <label>Вид документа <select id="journal-kind"></select></label>
           <input id="journal-party" placeholder="Контрагент, договір, працівник…" aria-label="Контрагент, договір, працівник…" autocomplete="off">
           <label>Сума від <input id="journal-min" size="9" inputmode="decimal" autocomplete="off"></label>

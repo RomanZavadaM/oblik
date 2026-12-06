@@ -161,6 +161,8 @@ pub struct JournalFilter {
     pub search: String,
     /// Вид документа: номер таблиці або `none` — проводки без документа.
     pub kind: String,
+    /// Організація: її ідентифікатор (hex) або `none` — проводки без організації.
+    pub org: String,
     /// Текст у аналітиці будь-якої сторони (контрагент, договір, працівник…).
     pub party: String,
     /// Межі суми проводки; порожнє поле нічого не обмежує.
@@ -277,6 +279,14 @@ fn journal_condition(
             ));
         }
     }
+    match filter.org.trim() {
+        "" => {}
+        "none" => condition.push_str(" AND org IS NULL"),
+        id => {
+            params.push(Value::Blob(unhex(id)?));
+            condition.push_str(&format!(" AND org = ?{}", params.len()));
+        }
+    }
     for (text, op) in [(filter.min.trim(), ">="), (filter.max.trim(), "<=")] {
         if text.is_empty() {
             continue;
@@ -373,6 +383,7 @@ pub fn journal_groups(
         "month" => "substr(period, 1, 7)",
         "kind" => "ifnull((SELECT table_id FROM object WHERE id = entry.doc), 'none')",
         "document" => "ifnull(lower(hex(doc)), 'none')",
+        "org" => "ifnull(lower(hex(org)), 'none')",
         _ => return Err(Error("Невідомий вид зведення.".into())),
     };
     let limit = if by == "document" { 500 } else { 5000 };

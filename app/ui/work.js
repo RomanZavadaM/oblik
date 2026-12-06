@@ -268,7 +268,7 @@ async function openJournal() {
 }
 
 const JOURNAL_FIELDS = { debit: "journal-debit", credit: "journal-credit", search: "journal-search",
-  party: "journal-party", min: "journal-min", max: "journal-max", kind: "journal-kind", problem: "journal-problem" };
+  party: "journal-party", min: "journal-min", max: "journal-max", kind: "journal-kind", org: "journal-org", problem: "journal-problem" };
 const JOURNAL_SORTS = { 0: "period", 1: "doc", 2: "dt", 5: "ct", 8: "amount" };
 
 async function formJournal() {
@@ -278,7 +278,8 @@ async function formJournal() {
   const asked = view.journal = { from: $("journal-from").value, to: $("journal-to").value, filter };
   await fillKinds(asked);
   if (asked !== view.journal) return;
-  if (filter.kind !== $("journal-kind").value) filter.kind = $("journal-kind").value;
+  filter.kind = $("journal-kind").value;
+  filter.org = $("journal-org").value;
   await showJournal(0);
   showProblems(asked);
 }
@@ -291,6 +292,13 @@ async function fillKinds(asked) {
   const options = kinds.map(k => new Option(`${k.key === "none" ? T("Без документа") : k.title} (${k.count})`, k.key));
   $("journal-kind").replaceChildren(new Option(T("Усі види"), ""), ...options);
   $("journal-kind").value = options.some(o => o.value === keep) ? keep : "";
+  // організації: порожній список, якщо вона одна, щоб не захаращувати відбір
+  const orgs = await load("journal_groups", { from: asked.from, to: asked.to, filter: { ...asked.filter, org: "" }, by: "org" });
+  if (!orgs || asked !== view.journal) return;
+  const choices = orgs.map(o => new Option(`${o.key === "none" ? T("Без організації") : o.title} (${o.count})`, o.key));
+  $("journal-org").replaceChildren(new Option(T("Усі організації"), ""), ...choices);
+  $("journal-org").value = choices.some(o => o.value === asked.filter.org) ? asked.filter.org : "";
+  $("journal-org").closest("label").hidden = orgs.length < 2;
 }
 
 // скільки підозрілих проводок у періоді; натискання відбирає їх
@@ -353,10 +361,11 @@ async function showJournalGroups(asked, by) {
           $("journal-from").value = `${g.key}-01`;
           $("journal-to").value = `${g.key}-${String(new Date(+g.key.slice(0, 4), +g.key.slice(5), 0).getDate()).padStart(2, "0")}`;
         })
+      : by === "org" ? () => narrow(() => { $("journal-more").open = true; $("journal-org").value = g.key; })
       : by === "kind" ? () => narrow(() => { $("journal-more").open = true; $("journal-kind").value = g.key; })
       : undefined,
   }));
-  const heads = { document: "Документ", debit: "Рахунок Дт", credit: "Рахунок Кт", month: "Місяць", kind: "Вид документа" };
+  const heads = { org: "Організація", document: "Документ", debit: "Рахунок Дт", credit: "Рахунок Кт", month: "Місяць", kind: "Вид документа" };
   $("journal-table").replaceChildren(table([T(heads[by]), T("Проводок"), T("Сума")], rows, i => i > 0));
 }
 
