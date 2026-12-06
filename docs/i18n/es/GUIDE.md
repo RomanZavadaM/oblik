@@ -63,6 +63,14 @@ Cada registro tiene «Vigente desde». Un cambio es un registro nuevo; los anter
 
 Los tipos de IVA predeterminados (20, 7, 14) proceden del Código Tributario: verifíquelos.
 
+## Diario de asientos
+La pestaña «Diario de asientos» está en el grupo «Informes y contabilidad». Arriba están el periodo, las cuentas del debe y del haber (incluye subcuentas) y el cuadro de búsqueda. En la búsqueda se pueden escribir varias palabras (todas deben aparecer en el concepto, el nombre del documento o la analítica), cuentas `dt:361` y `ct:70` (también `dr:`/`cr:`) y límites de importe `>500`, `<1000`, `100..900`. «Más filtros» contiene el tipo de documento, la empresa (si hay varias), la contraparte, el contrato o el empleado, los límites de importe y el control de asientos sospechosos (importes cero, Debe = Haber, sin documento, extornos); los botones con contador sobre la tabla los seleccionan con un clic.
+
+Al pulsar el encabezado de una columna se ordenan los asientos. «Vista» sustituye la lista por un resumen por documentos, cuentas del debe o del haber, meses, tipos de documento o empresas; al pulsar una fila del resumen se acota el filtro. «Correspondencia de cuentas» muestra pares Debe/Haber con importes, «A tabla (CSV)…» guarda la selección para Excel y «Quitar filtro» lo borra todo.
+
+## Recargos y cómputo acumulado
+Ambos mecanismos son opcionales. Por defecto el empleado solo tiene una tarifa; las horas nocturnas, de tarde y extraordinarias y sus recargos se activan cuando aparecen en el registro horario. Las tarifas de recargo son una sección de la política contable con fecha de vigencia: por defecto 20 % nocturnas, 0 % de tarde y 200 % extraordinarias (nunca por debajo del mínimo del Código del Trabajo). El cómputo acumulado se define con un periodo de cómputo en el régimen de trabajo (1, 2, 3, 4, 6 o 12 meses); las horas extraordinarias se cuentan por periodo.
+
 ## Periodo cerrado
 El botón de arriba a la derecha fija la fecha hasta la que (inclusive) no se permiten cambios. Un campo vacío quita el bloqueo.
 

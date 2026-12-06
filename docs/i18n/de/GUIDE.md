@@ -63,6 +63,14 @@ Jeder Eintrag hat „Gültig ab“. Eine Änderung ist ein neuer Eintrag; frühe
 
 Die Standard-USt-Sätze (20, 7, 14) stammen aus dem Steuergesetzbuch — bitte prüfen.
 
+## Buchungsjournal
+Der Reiter „Buchungsjournal“ steht in der Gruppe „Berichte und Buchhaltung“. Oben stehen der Zeitraum, die Soll- und Haben-Konten (Unterkonten inbegriffen) und das Suchfeld. In der Suche können mehrere Wörter stehen (alle müssen im Buchungstext, im Belegnamen oder in der Analytik vorkommen), Konten `soll:361` und `haben:70` (auch `dr:`/`cr:`) sowie Betragsgrenzen `>500`, `<1000`, `100..900`. Unter „Weitere Filter“ gibt es Belegart, Unternehmen (wenn es mehrere gibt), Geschäftspartner, Vertrag oder Mitarbeiter, Betragsgrenzen und die Prüfung auffälliger Buchungen (Nullbeträge, Soll = Haben, ohne Beleg, Storno); die Schaltflächen mit Zählern über der Tabelle wählen sie mit einem Klick aus.
+
+Ein Klick auf eine Spaltenüberschrift sortiert die Buchungen. „Ansicht“ ersetzt die Liste durch eine Zusammenfassung nach Belegen, Soll- oder Haben-Konten, Monaten, Belegarten oder Unternehmen; ein Klick auf eine Zeile der Zusammenfassung schränkt den Filter ein. „Kontenkorrespondenz“ zeigt Soll/Haben-Paare mit Beträgen, „In Tabelle (CSV)…“ speichert die Auswahl für Excel, „Filter zurücksetzen“ löscht alles.
+
+## Zuschläge und summierte Erfassung
+Beide Verfahren sind optional. Standardmäßig hat ein Mitarbeiter nur einen Satz; Nacht-, Abend- und Überstunden und ihre Zuschläge werden aktiv, sobald sie im Zeiterfassungsbogen vorkommen. Die Zuschlagssätze sind ein Abschnitt der Bilanzierungsrichtlinie mit Gültigkeitsdatum: standardmäßig 20 % für Nacht, 0 % für Abend, 200 % für Überstunden (nie unter dem Minimum des Arbeitsgesetzbuchs). Die summierte Erfassung wird durch einen Abrechnungszeitraum im Arbeitsregime festgelegt (1, 2, 3, 4, 6 oder 12 Monate); Überstunden werden je Zeitraum gezählt.
+
 ## Gesperrter Zeitraum
 Die Schaltfläche oben rechts legt das Datum fest, bis zu dem (einschließlich) Änderungen gesperrt sind. Ein leeres Feld hebt die Sperre auf.
 

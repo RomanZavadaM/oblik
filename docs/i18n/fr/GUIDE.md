@@ -63,6 +63,14 @@ Chaque entrée a une date « En vigueur à partir du ». Un changement est une n
 
 Les taux de TVA par défaut (20, 7, 14) viennent du Code des impôts : vérifiez-les.
 
+## Journal des écritures
+L’onglet « Journal des écritures » se trouve dans le groupe « Rapports et comptabilité ». En haut : la période, les comptes débit et crédit (sous-comptes inclus) et la zone de recherche. On peut y écrire plusieurs mots (tous doivent figurer dans le libellé, le nom du document ou l’analytique), des comptes `dt:361` et `ct:70` (aussi `dr:`/`cr:`) et des bornes de montant `>500`, `<1000`, `100..900`. « Autres filtres » propose le type de document, l’entreprise (s’il y en a plusieurs), la contrepartie, le contrat ou le salarié, les bornes de montant et le contrôle des écritures suspectes (montants nuls, débit = crédit, sans document, extournes) ; les boutons avec compteur au-dessus du tableau les sélectionnent en un clic.
+
+Un clic sur l’en-tête d’une colonne trie les écritures. « Affichage » remplace la liste par une synthèse par documents, comptes débit ou crédit, mois, types de document ou entreprises ; un clic sur une ligne de la synthèse restreint le filtre. « Correspondance des comptes » montre les paires débit/crédit avec les montants, « Vers un tableau (CSV)… » enregistre la sélection pour Excel, « Effacer le filtre » remet tout à zéro.
+
+## Majorations et décompte cumulé
+Les deux mécanismes sont facultatifs. Par défaut, un salarié n’a qu’un taux ; les heures de nuit, de soirée et supplémentaires et leurs majorations s’activent lorsqu’elles apparaissent dans la feuille de présence. Les taux de majoration forment une section de la politique comptable avec date d’effet : par défaut 20 % de nuit, 0 % de soirée, 200 % supplémentaires (jamais en dessous du minimum du Code du travail). Le décompte cumulé se définit par une période de référence dans le régime de travail (1, 2, 3, 4, 6 ou 12 mois) ; les heures supplémentaires sont comptées par période.
+
 ## Période clôturée
 Le bouton en haut à droite fixe la date jusqu’à laquelle (incluse) les modifications sont interdites. Un champ vide lève le verrou.
 

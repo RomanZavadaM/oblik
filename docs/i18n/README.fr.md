@@ -19,6 +19,8 @@ Comptabilité de bureau écrite en Rust pour Windows et macOS. Sans serveur ; un
 - feuille de temps avec horaires ; impression du formulaire P-5, vue compacte et récapitulatif;
 - ordres du personnel (embauche, mutation, congés, service militaire, départ) avec textes et impression ; logo;
 - reprise de vos propres données dans une base 1C fraîchement importée;
+- journal des écritures : filtre par compte, type de document, entreprise, contrepartie et montant ; recherche multi-mots avec `dt:361`, `ct:70`, `>500` ; synthèses, contrôles, CSV pour Excel ;
+- majorations pour heures de nuit, de soirée et supplémentaires et décompte cumulé du temps de travail (facultatif) ;
 - verrouillage des périodes clôturées ; interface en 8 langues.
 
 ## Pas encore disponible

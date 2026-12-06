@@ -19,6 +19,8 @@ Desktop accounting written in Rust for Windows and macOS. No server; each compan
 - timesheet with work schedules; print of form P-5, compact view and summary;
 - HR orders (hiring, transfer, leave, military service, dismissal) with texts and printing; logo;
 - transfer of your own data into a freshly imported 1C database;
+- entry journal: filter by account, document kind, company, counterparty and amount; multi-word search with `dr:361`, `cr:70`, `>500`; summaries, checks, CSV for Excel;
+- surcharges for night, evening and overtime hours and summarised working-time accounting (optional);
 - closed-period lock; interface in 8 languages.
 
 ## Not yet available

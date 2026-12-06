@@ -19,6 +19,8 @@ Contabilidad de escritorio en Rust para Windows y macOS. Sin servidor; cada empr
 - registro horario con horarios; impresión del formulario P-5, vista compacta y resumen;
 - órdenes de personal (contratación, traslado, permisos, servicio militar, cese) con textos e impresión; logotipo;
 - traspaso de sus datos propios a una base recién importada de 1C;
+- diario de asientos: filtro por cuenta, tipo de documento, empresa, contraparte e importe; búsqueda con varias palabras y `dt:361`, `ct:70`, `>500`; resúmenes, controles, CSV para Excel;
+- recargos por horas nocturnas, de tarde y extraordinarias y cómputo acumulado de la jornada (opcional);
 - bloqueo de periodos cerrados; interfaz en 8 idiomas.
 
 ## Aún no disponible

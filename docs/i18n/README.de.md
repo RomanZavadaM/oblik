@@ -19,6 +19,8 @@ Desktop-Buchhaltung in Rust für Windows und macOS. Ohne Server; jedes Unternehm
 - Zeiterfassung mit Arbeitsplänen; Druck des Formulars P-5, Kompaktansicht und Übersicht;
 - Personalanordnungen (Einstellung, Versetzung, Urlaub, Militärdienst, Entlassung) mit Texten und Druck; Logo;
 - Übernahme eigener Daten in eine neu aus 1C importierte Datenbank;
+- Buchungsjournal: Filter nach Konto, Belegart, Unternehmen, Geschäftspartner und Betrag; Mehrwortsuche mit `soll:361`, `haben:70`, `>500`; Zusammenfassungen, Prüfungen, CSV für Excel;
+- Zuschläge für Nacht-, Abend- und Überstunden und summierte Arbeitszeiterfassung (optional);
 - Sperre abgeschlossener Zeiträume; Oberfläche in 8 Sprachen.
 
 ## Noch nicht enthalten

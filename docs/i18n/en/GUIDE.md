@@ -63,6 +63,14 @@ Every entry has an “Effective from” date. A change is a new entry; earlier o
 
 The default VAT rates (20, 7, 14) come from the Tax Code — verify them.
 
+## Entry journal
+The “Entry journal” tab is in the “Reports and accounting” group. At the top are the period, the Dr and Cr accounts (sub-accounts are included) and the search box. You can type several words (all must be found in the narrative, the document name or the analytics), accounts `dr:361` and `cr:70`, and amount limits `>500`, `<1000`, `100..900`. “More filters” has the document kind, company (when there are several), counterparty, contract or employee, amount limits and a check for suspicious entries (zero amounts, Dr = Cr, no document, reversals); the buttons with counters above the table select them in one click.
+
+Clicking a column header sorts the entries. “View” replaces the list with a summary by documents, Dr or Cr accounts, months, document kinds or companies; clicking a summary row narrows the filter. “Account correspondence” shows Dr/Cr pairs with amounts, “To a table (CSV)…” saves the selection for Excel, “Clear filter” resets everything.
+
+## Surcharges and summarised accounting
+Both mechanisms are optional. By default an employee has only a rate; night, evening and overtime hours and their surcharges are switched on when they appear in the timesheet. The surcharge rates are an accounting-policy section with an effective date: by default 20 % for night, 0 % for evening, 200 % for overtime (never below the Labour Code minimum). Summarised accounting is set by an accounting period in the work regime (1, 2, 3, 4, 6 or 12 months); overtime is counted per period.
+
 ## Closed period
 The button at the top right sets the date through which (inclusive) changes are forbidden. An empty field removes the lock.
 
