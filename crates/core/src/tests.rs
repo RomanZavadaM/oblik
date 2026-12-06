@@ -762,6 +762,7 @@ fn journal_filters_by_accounts_text_and_amount() {
             debit: debit.into(),
             credit: credit.into(),
             search: search.into(),
+            ..JournalFilter::default()
         };
         journal(&c, "2026-01-01", "2026-01-31", &filter, 0).unwrap()
     };
@@ -1782,4 +1783,100 @@ fn correspondence_groups_pairs_and_matches_the_journal_sum() {
         (only[0].debit.as_str(), only[0].sum.as_str()),
         ("301", "25,50")
     );
+}
+
+#[test]
+fn journal_filters_sorts_groups_and_finds_problems() {
+    let (_dir, c) = base();
+    c.execute_batch(
+        "INSERT INTO entry (period,doc,line,dt,ct,amount,active) VALUES
+             ('2026-01-10 10:00:00',NULL,1,x'02',x'03',700,1),
+             ('2026-01-11 10:00:00',x'bb',3,x'02',x'02',100,1),
+             ('2026-01-12 10:00:00',x'bb',4,x'02',x'03',0,1),
+             ('2026-01-13 10:00:00',x'bb',5,x'03',x'02',-300,1);
+         INSERT INTO src_table VALUES (9,'Document9','Реалізація','Реалізація','Документ',1);",
+    )
+    .unwrap();
+    crate::links::ensure(&c).unwrap();
+    c.execute("INSERT OR REPLACE INTO object VALUES (x'bb', 9)", [])
+        .unwrap();
+    let all = |f: &JournalFilter| crate::journal(&c, "2026-01-01", "2026-01-31", f, 0).unwrap();
+    // межі суми
+    let f = JournalFilter {
+        min: "7".into(),
+        max: "30".into(),
+        ..Default::default()
+    };
+    let amounts: Vec<String> = all(&f).rows.into_iter().map(|r| r.amount).collect();
+    assert_eq!(amounts, ["7,00", "25,50", "7,00"]);
+    // сортування за сумою за спаданням
+    let f = JournalFilter {
+        sort: "amount".into(),
+        desc: true,
+        ..Default::default()
+    };
+    assert_eq!(all(&f).rows[0].amount, "25,50");
+    // вид документа й проводки без документа
+    let f = JournalFilter {
+        kind: "9".into(),
+        ..Default::default()
+    };
+    assert!(all(&f).rows.iter().all(|r| r.document == "Документ №1"));
+    let f = JournalFilter {
+        kind: "none".into(),
+        ..Default::default()
+    };
+    assert_eq!(all(&f).total, 1);
+    // контрагент лише в аналітиці
+    let f = JournalFilter {
+        party: "покупець".into(),
+        ..Default::default()
+    };
+    assert_eq!(all(&f).total, 1);
+    // підозрілі
+    let p: std::collections::HashMap<_, _> =
+        crate::journal_problems(&c, "2026-01-01", "2026-01-31")
+            .unwrap()
+            .into_iter()
+            .collect();
+    assert_eq!(
+        (p["zero"], p["same"], p["nodoc"], p["storno"]),
+        (1, 1, 1, 1)
+    );
+    // зведення: сума груп = сума журналу
+    for by in ["debit", "credit", "month", "kind", "document"] {
+        let groups = crate::journal_groups(
+            &c,
+            "2026-01-01",
+            "2026-01-31",
+            &JournalFilter::default(),
+            by,
+        )
+        .unwrap();
+        assert_eq!(
+            groups.iter().map(|g| g.count).sum::<usize>(),
+            all(&JournalFilter::default()).total,
+            "{by}"
+        );
+    }
+    let kinds = crate::journal_groups(
+        &c,
+        "2026-01-01",
+        "2026-01-31",
+        &JournalFilter::default(),
+        "kind",
+    )
+    .unwrap();
+    assert!(kinds.iter().any(|g| g.title == "Реалізація"));
+    assert!(crate::journal(
+        &c,
+        "2026-01-01",
+        "2026-01-31",
+        &JournalFilter {
+            problem: "x".into(),
+            ..Default::default()
+        },
+        0
+    )
+    .is_err());
 }

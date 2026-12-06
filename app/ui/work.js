@@ -187,7 +187,9 @@ async function openWork(name) {
   $("launcher").hidden = true;
   $("work").hidden = false;
   show("balance");
-  for (const id of ["from", "to", "debit", "credit", "search"]) $(`journal-${id}`).value = "";
+  for (const id of ["from", "to", "debit", "credit", "search", "party", "min", "max", "kind", "problem"]) $(`journal-${id}`).value = "";
+  $("journal-view").value = "list";
+  $("journal-problems").replaceChildren();
   view.journal = null;
   view.sections = await load("sections", {}) ?? [];
   view.forms = await load("forms", {}) ?? [];
@@ -265,13 +267,44 @@ async function openJournal() {
   if ($("journal-from").value && $("journal-to").value) await formJournal();
 }
 
+const JOURNAL_FIELDS = { debit: "journal-debit", credit: "journal-credit", search: "journal-search",
+  party: "journal-party", min: "journal-min", max: "journal-max", kind: "journal-kind", problem: "journal-problem" };
+const JOURNAL_SORTS = { 0: "period", 1: "doc", 2: "dt", 5: "ct", 8: "amount" };
+
 async function formJournal() {
-  view.journal = {
-    from: $("journal-from").value,
-    to: $("journal-to").value,
-    filter: { debit: $("journal-debit").value, credit: $("journal-credit").value, search: $("journal-search").value },
-  };
+  const old = view.journal?.filter;
+  const filter = Object.fromEntries(Object.entries(JOURNAL_FIELDS).map(([key, id]) => [key, $(id).value]));
+  if (old?.sort) { filter.sort = old.sort; filter.desc = old.desc; }
+  const asked = view.journal = { from: $("journal-from").value, to: $("journal-to").value, filter };
+  await fillKinds(asked);
+  if (asked !== view.journal) return;
+  if (filter.kind !== $("journal-kind").value) filter.kind = $("journal-kind").value;
   await showJournal(0);
+  showProblems(asked);
+}
+
+// види документів, що є в періоді, з кількістю проводок; поточний вибір зберігається
+async function fillKinds(asked) {
+  const kinds = await load("journal_groups", { from: asked.from, to: asked.to, filter: { ...asked.filter, kind: "" }, by: "kind" });
+  if (!kinds || asked !== view.journal) return;
+  const keep = asked.filter.kind;
+  const options = kinds.map(k => new Option(`${k.key === "none" ? T("Без документа") : k.title} (${k.count})`, k.key));
+  $("journal-kind").replaceChildren(new Option(T("Усі види"), ""), ...options);
+  $("journal-kind").value = options.some(o => o.value === keep) ? keep : "";
+}
+
+// скільки підозрілих проводок у періоді; натискання відбирає їх
+async function showProblems(asked) {
+  const found = await load("journal_problems", { from: asked.from, to: asked.to });
+  if (!found || asked !== view.journal) return;
+  const names = { zero: "Нульові суми", same: "Дт = Кт", nodoc: "Без документа", storno: "Сторно (від'ємні суми)" };
+  const buttons = found.filter(([, count]) => count).map(([key, count]) => {
+    const b = el("button", `${T(names[key])}: ${count.toLocaleString(lang)}`);
+    b.type = "button";
+    b.onclick = () => { $("journal-problem").value = key; $("journal-more").open = true; formJournal(); };
+    return b;
+  });
+  $("journal-problems").replaceChildren(...(buttons.length ? [T("Підозрілі проводки:"), " ", ...buttons] : []));
 }
 
 async function showJournal(page) {
@@ -279,14 +312,62 @@ async function showJournal(page) {
   $("journal-table").replaceChildren();
   $("journal-pager").replaceChildren();
   $("journal-sum").textContent = "";
+  const mode = $("journal-view").value;
+  if (mode !== "list") return showJournalGroups(asked, mode);
   const found = await load("journal", { ...asked, page });
   if (!found || asked !== view.journal) return;
   view.journalPage = page;
   pager("journal-pager", page, found.total, showJournal);
   $("journal-sum").textContent = T("Разом за відбором: {}", found.sum || "0,00");
-  $("journal-table").replaceChildren(entryTable(found.rows, true));
+  const shown = entryTable(found.rows, true);
+  const { sort, desc } = asked.filter;
+  [...shown.tHead.rows[0].cells].forEach((th, i) => {
+    const key = JOURNAL_SORTS[i];
+    if (!key) return;
+    th.classList.add("link");
+    th.title = T("Сортувати");
+    if (key === (sort || "period")) { th.classList.add("sorted"); th.textContent += desc ? " ▼" : " ▲"; }
+    th.onclick = () => {
+      const same = key === (sort || "period");
+      asked.filter.sort = key;
+      asked.filter.desc = same ? !desc : false;
+      showJournal(0);
+    };
+  });
+  $("journal-table").replaceChildren(shown);
   $("journal-table").scrollTop = 0;
 }
+
+// зведення за відбором: натискання рядка звужує відбір і повертає список проводок
+async function showJournalGroups(asked, by) {
+  const groups = await load("journal_groups", { from: asked.from, to: asked.to, filter: asked.filter, by });
+  if (!groups || asked !== view.journal) return;
+  $("journal-sum").textContent = T("Груп: {}", groups.length.toLocaleString(lang));
+  const narrow = (set) => { set(); $("journal-view").value = "list"; formJournal(); };
+  const rows = groups.map(g => ({
+    cells: [g.key === "none" ? T("Без документа") : g.title || g.key || "—", g.count.toLocaleString(lang), g.sum],
+    onclick: by === "document" && g.key !== "none" ? () => openDocument(g.key)
+      : by === "debit" ? () => narrow(() => { $("journal-debit").value = g.key; })
+      : by === "credit" ? () => narrow(() => { $("journal-credit").value = g.key; })
+      : by === "month" ? () => narrow(() => {
+          $("journal-from").value = `${g.key}-01`;
+          $("journal-to").value = `${g.key}-${String(new Date(+g.key.slice(0, 4), +g.key.slice(5), 0).getDate()).padStart(2, "0")}`;
+        })
+      : by === "kind" ? () => narrow(() => { $("journal-more").open = true; $("journal-kind").value = g.key; })
+      : undefined,
+  }));
+  const heads = { document: "Документ", debit: "Рахунок Дт", credit: "Рахунок Кт", month: "Місяць", kind: "Вид документа" };
+  $("journal-table").replaceChildren(table([T(heads[by]), T("Проводок"), T("Сума")], rows, i => i > 0));
+}
+
+$("journal-view").onchange = () => { if (view.journal) showJournal(0); };
+
+$("journal-reset").onclick = () => {
+  for (const id of Object.values(JOURNAL_FIELDS)) $(id).value = "";
+  $("journal-view").value = "list";
+  if (view.journal) { view.journal.filter.sort = ""; view.journal.filter.desc = false; }
+  if ($("journal-from").value && $("journal-to").value) formJournal();
+};
 
 // пари Дт/Кт відбору замість списку проводок; «Сформувати» повертає список
 $("journal-pairs").onclick = async () => {

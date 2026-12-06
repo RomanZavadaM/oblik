@@ -170,3 +170,8 @@ summary { cursor: pointer; padding: 3px 0; }
 .grid-box.timesheet th span.rest { color: var(--danger); }
 .grid-box.timesheet th span.short { color: var(--warning); }
 label.field input.small { width: 5em; text-align: right; }
+
+#journal-more { flex-basis: 100%; margin: 0; }
+#journal-more summary { cursor: pointer; }
+#journal-problems button { margin-right: 6px; }
+th.sorted { text-decoration: underline; }

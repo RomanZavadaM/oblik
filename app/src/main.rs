@@ -215,6 +215,8 @@ fn main() {
             data::journal,
             data::journal_export,
             data::journal_correspondence,
+            data::journal_groups,
+            data::journal_problems,
             data::analytics_kinds,
             data::analytics,
             data::document,

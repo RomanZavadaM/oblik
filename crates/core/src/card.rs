@@ -159,6 +159,18 @@ pub struct JournalFilter {
     pub credit: String,
     /// Текст у змісті, назві документа чи аналітиці або точна сума.
     pub search: String,
+    /// Вид документа: номер таблиці або `none` — проводки без документа.
+    pub kind: String,
+    /// Текст у аналітиці будь-якої сторони (контрагент, договір, працівник…).
+    pub party: String,
+    /// Межі суми проводки; порожнє поле нічого не обмежує.
+    pub min: String,
+    pub max: String,
+    /// Підозрілі проводки: `zero`, `same` (Дт = Кт), `nodoc`, `storno`.
+    pub problem: String,
+    /// Колонка сортування: `period` (за замовчуванням), `amount`, `doc`, `dt`, `ct`.
+    pub sort: String,
+    pub desc: bool,
 }
 
 /// Умова SQL та її параметри для відбору журналу.
@@ -194,6 +206,47 @@ fn journal_condition(
             params.len()
         ));
     }
+    match filter.kind.trim() {
+        "" => {}
+        "none" => condition.push_str(" AND doc IS NULL"),
+        id => {
+            let id: i64 = id
+                .parse()
+                .map_err(|_| Error("Невідомий вид документа.".into()))?;
+            params.push(Value::Integer(id));
+            condition.push_str(&format!(
+                " AND doc IN (SELECT id FROM object WHERE table_id = ?{})",
+                params.len()
+            ));
+        }
+    }
+    for (text, op) in [(filter.min.trim(), ">="), (filter.max.trim(), "<=")] {
+        if text.is_empty() {
+            continue;
+        }
+        let amount = crate::input::parse_scaled(text, 2)
+            .map_err(|_| Error("Сума в відборі має бути числом.".into()))?;
+        params.push(Value::Integer(amount));
+        condition.push_str(&format!(" AND amount {op} ?{}", params.len()));
+    }
+    condition.push_str(match filter.problem.trim() {
+        "" => "",
+        "zero" => " AND amount = 0",
+        "same" => " AND dt IS NOT NULL AND dt = ct",
+        "nodoc" => " AND doc IS NULL",
+        "storno" => " AND amount < 0",
+        _ => return Err(Error("Невідомий вид перевірки.".into())),
+    });
+    let party = filter.party.trim();
+    if !party.is_empty() {
+        crate::browse::add_search(c)?;
+        params.push(Value::Text(party.to_lowercase()));
+        condition.push_str(&format!(
+            " AND EXISTS (SELECT 1 FROM entry_dim d JOIN ref r ON r.id = d.value
+                 WHERE d.doc IS entry.doc AND d.line = entry.line AND has(r.text, ?{}))",
+            params.len()
+        ));
+    }
     let search = filter.search.trim();
     if !search.is_empty() {
         crate::browse::add_search(c)?;
@@ -215,6 +268,112 @@ fn journal_condition(
     Ok((condition, params))
 }
 
+/// Порядок рядків: за вибраною колонкою, а за рівних значень — за датою, документом і рядком.
+fn order(filter: &JournalFilter) -> String {
+    let column = match filter.sort.as_str() {
+        "amount" => "amount",
+        "doc" => "(SELECT text FROM ref WHERE id = entry.doc)",
+        "dt" => "(SELECT code FROM account WHERE id = entry.dt)",
+        "ct" => "(SELECT code FROM account WHERE id = entry.ct)",
+        _ => "period",
+    };
+    let way = if filter.desc { "DESC" } else { "ASC" };
+    format!("{column} {way}, period, doc, line")
+}
+
+/// Один рядок зведення журналу.
+#[derive(Debug, Serialize)]
+pub struct JournalGroup {
+    /// Значення, яким це зведення відбирається: код рахунку, місяць, номер виду документа, ідентифікатор документа.
+    pub key: String,
+    pub title: String,
+    pub count: usize,
+    pub sum: String,
+}
+
+/// Зведення проводок за відбором (для рахунків ключ — код рахунку): `debit`, `credit` (за рахунками), `month`, `kind` (за видом
+/// документа), `document`. Найбільші суми — першими; документів показується не більше 500.
+pub fn journal_groups(
+    c: &Connection,
+    from: &str,
+    to: &str,
+    filter: &JournalFilter,
+    by: &str,
+) -> Result<Vec<JournalGroup>> {
+    let (condition, params) = journal_condition(c, from, to, filter)?;
+    let key = match by {
+        "debit" => "ifnull((SELECT code FROM account WHERE id = entry.dt), '')",
+        "credit" => "ifnull((SELECT code FROM account WHERE id = entry.ct), '')",
+        "month" => "substr(period, 1, 7)",
+        "kind" => "ifnull((SELECT table_id FROM object WHERE id = entry.doc), 'none')",
+        "document" => "ifnull(lower(hex(doc)), 'none')",
+        _ => return Err(Error("Невідомий вид зведення.".into())),
+    };
+    let limit = if by == "document" { 500 } else { 5000 };
+    let mut q = c.prepare(&format!(
+        "SELECT {key}, count(*), sum(amount) FROM entry WHERE {condition}
+         GROUP BY 1 ORDER BY sum(amount) DESC, 1 LIMIT {limit}"
+    ))?;
+    let mut found = q.query(params_from_iter(&params))?;
+    let mut out = Vec::new();
+    while let Some(r) = found.next()? {
+        let key = match r.get::<_, Value>(0)? {
+            Value::Text(t) => t,
+            Value::Integer(i) => i.to_string(),
+            _ => String::new(),
+        };
+        let title = match by {
+            "debit" | "credit" if key.is_empty() => String::new(),
+            "debit" | "credit" => {
+                let name: Option<String> = c
+                    .query_row("SELECT title FROM account WHERE code = ?1", [&key], |r| {
+                        r.get(0)
+                    })
+                    .optional()?;
+                format!("{key} {}", name.unwrap_or_default())
+                    .trim()
+                    .to_string()
+            }
+            "month" => key.clone(),
+            "kind" if key == "none" => String::new(),
+            "kind" => c
+                .query_row("SELECT title FROM src_table WHERE id = ?1", [&key], |r| {
+                    r.get(0)
+                })
+                .optional()?
+                .unwrap_or(key.clone()),
+            _ if key == "none" => String::new(),
+            _ => presentation(c, &unhex(&key)?)?,
+        };
+        out.push(JournalGroup {
+            key,
+            title,
+            count: r.get::<_, i64>(1)? as usize,
+            sum: money(r.get(2)?),
+        });
+    }
+    Ok(out)
+}
+
+/// Кількість підозрілих проводок за період, окремо за кожною перевіркою.
+pub fn journal_problems(c: &Connection, from: &str, to: &str) -> Result<Vec<(String, usize)>> {
+    let mut out = Vec::new();
+    for problem in ["zero", "same", "nodoc", "storno"] {
+        let filter = JournalFilter {
+            problem: problem.into(),
+            ..JournalFilter::default()
+        };
+        let (condition, params) = journal_condition(c, from, to, &filter)?;
+        let count: i64 = c.query_row(
+            &format!("SELECT count(*) FROM entry WHERE {condition}"),
+            params_from_iter(&params),
+            |r| r.get(0),
+        )?;
+        out.push((problem.to_string(), count as usize));
+    }
+    Ok(out)
+}
+
 /// Усі проводки періоду в порядку дат, як у журналі проводок 1С.
 pub fn journal(
     c: &Connection,
@@ -231,7 +390,8 @@ pub fn journal(
     )?;
     let mut q = c.prepare(&format!(
         "SELECT {ENTRY_COLUMNS} FROM entry
-         WHERE {condition} ORDER BY period, doc, line LIMIT {PAGE} OFFSET {}",
+         WHERE {condition} ORDER BY {} LIMIT {PAGE} OFFSET {}",
+        order(filter),
         page * PAGE
     ))?;
     let mut found = q.query(params_from_iter(&params))?;

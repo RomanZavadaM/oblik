@@ -55,10 +55,40 @@
       <label>Кт <input id="journal-credit" size="6" autocomplete="off"></label>
       <input id="journal-search" placeholder="Пошук у проводках" aria-label="Пошук у проводках" autocomplete="off">
       <button class="primary">Сформувати</button>
+      <label>Подання
+        <select id="journal-view">
+          <option value="list">Проводки</option>
+          <option value="document">За документами</option>
+          <option value="debit">За рахунком Дт</option>
+          <option value="credit">За рахунком Кт</option>
+          <option value="month">За місяцями</option>
+          <option value="kind">За видами документів</option>
+        </select>
+      </label>
+      <button type="button" id="journal-reset">Скинути відбір</button>
       <button type="button" id="journal-pairs">Кореспонденція рахунків</button>
       <button type="button" id="journal-export">У таблицю (CSV)…</button>
       <span class="pager" id="journal-pager"></span>
+      <details id="journal-more">
+        <summary>Ще відбори</summary>
+        <div class="bar">
+          <label>Вид документа <select id="journal-kind"></select></label>
+          <input id="journal-party" placeholder="Контрагент, договір, працівник…" aria-label="Контрагент, договір, працівник…" autocomplete="off">
+          <label>Сума від <input id="journal-min" size="9" inputmode="decimal" autocomplete="off"></label>
+          <label>до <input id="journal-max" size="9" inputmode="decimal" autocomplete="off"></label>
+          <label>Перевірка
+            <select id="journal-problem">
+              <option value="">— без перевірки —</option>
+              <option value="zero">Нульові суми</option>
+              <option value="same">Дт = Кт</option>
+              <option value="nodoc">Без документа</option>
+              <option value="storno">Сторно (від'ємні суми)</option>
+            </select>
+          </label>
+        </div>
+      </details>
     </form>
+    <p class="hint" id="journal-problems"></p>
     <p class="hint" id="journal-sum"></p>
     <div class="scroll" id="journal-table"></div>
   </section>

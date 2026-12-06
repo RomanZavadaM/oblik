@@ -146,6 +146,36 @@ pub async fn journal_correspondence(
     .await
 }
 
+/// Зведення проводок за відбором: за рахунками, місяцями, видами документів, документами.
+#[tauri::command]
+pub async fn journal_groups(
+    s: State<'_, Bases>,
+    name: String,
+    from: String,
+    to: String,
+    filter: JournalFilter,
+    by: String,
+) -> R<Vec<oblik_core::JournalGroup>> {
+    query(s, name, move |c| {
+        oblik_core::journal_groups(c, &from, &to, &filter, &by)
+    })
+    .await
+}
+
+/// Скільки в періоді підозрілих проводок за кожною перевіркою.
+#[tauri::command]
+pub async fn journal_problems(
+    s: State<'_, Bases>,
+    name: String,
+    from: String,
+    to: String,
+) -> R<Vec<(String, usize)>> {
+    query(s, name, move |c| {
+        oblik_core::journal_problems(c, &from, &to)
+    })
+    .await
+}
+
 /// Зберігає проводки відбору в таблицю CSV; `false` — вибір файла скасовано.
 #[tauri::command]
 #[allow(clippy::too_many_arguments)] // аргументи команди Tauri — це поля запиту вікна
