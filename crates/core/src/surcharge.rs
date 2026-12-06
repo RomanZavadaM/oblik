@@ -6,7 +6,7 @@
 //! (підсумований облік). Вечірні години законом не доплачуються, лише за колективним
 //! договором, тому за замовчуванням 0 %. Відсотки задаються в `Rates`, а не в коді розрахунку.
 
-/// Відсотки до годинної ставки.
+/// Відсотки до годинної ставки, у сотих частках відсотка (20 % = 2000).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Rates {
     /// Доплата за годину нічного часу, % ставки.
@@ -20,9 +20,9 @@ pub struct Rates {
 impl Default for Rates {
     fn default() -> Self {
         Rates {
-            night: 20,
+            night: 2000,
             evening: 0,
-            overtime: 200,
+            overtime: 20000,
         }
     }
 }
@@ -40,9 +40,27 @@ impl Amounts {
     }
 }
 
-/// `rate` — годинна ставка в копійках; `percent` із двома знаками не потрібні: цілі відсотки.
+/// `rate` — годинна ставка в копійках; `percent` — у сотих частках відсотка.
 fn part(rate: i64, minutes: i64, percent: i64) -> i64 {
-    (rate * minutes * percent + 3000) / 6000
+    (rate * minutes * percent + 300_000) / 600_000
+}
+
+impl Rates {
+    /// Ставки, чинні на дату: з облікової політики, а де не задано — за законом.
+    pub fn at(c: &oblik_storage::rusqlite::Connection, date: &str) -> oblik_storage::Result<Self> {
+        let mut out = Rates::default();
+        for (field, slot) in [
+            ("night", &mut out.night),
+            ("evening", &mut out.evening),
+            ("overtime", &mut out.overtime),
+        ] {
+            let text = crate::policy::own_value(c, "extra_pay", "", field, date)?;
+            if !text.is_empty() {
+                *slot = crate::input::parse_scaled(&text, 2)?;
+            }
+        }
+        Ok(out)
+    }
 }
 
 /// Суми доплат. Надурочні оплачуються окремо від окладу, тому беруться повним відсотком;
@@ -54,10 +72,10 @@ pub fn amounts(
     overtime: i64,
     rates: &Rates,
 ) -> Result<Amounts, String> {
-    if rates.overtime < 200 {
+    if rates.overtime < 20000 {
         return Err("Надурочні оплачуються не менш як у подвійному розмірі (ст. 106 КЗпП).".into());
     }
-    if rates.night < 20 {
+    if rates.night < 2000 {
         return Err("Доплата за нічний час — не менш як 20 % ставки (ст. 108 КЗпП).".into());
     }
     Ok(Amounts {
@@ -105,7 +123,7 @@ mod tests {
         let a = amounts(10000, 0, 240, 0, &Rates::default()).unwrap();
         assert_eq!(a.evening, 0);
         let r = Rates {
-            evening: 10,
+            evening: 1000,
             ..Rates::default()
         };
         assert_eq!(amounts(10000, 0, 240, 0, &r).unwrap().evening, 4000);
@@ -114,12 +132,12 @@ mod tests {
     #[test]
     fn rates_below_law_are_refused() {
         let low = Rates {
-            overtime: 150,
+            overtime: 15000,
             ..Rates::default()
         };
         assert!(amounts(10000, 0, 0, 60, &low).is_err());
         let low = Rates {
-            night: 10,
+            night: 1000,
             ..Rates::default()
         };
         assert!(amounts(10000, 60, 0, 0, &low).is_err());

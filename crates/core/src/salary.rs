@@ -777,12 +777,13 @@ pub(crate) fn fill(
                             sheet.night,
                             sheet.evening,
                             sheet.overtime,
-                            &surcharge::Rates::default(),
+                            &surcharge::Rates::at(c, &from)?,
                         ) {
                             Ok(a) if a.total() > 0 && hourly > 0 => format!(
                                 "{name}: у табелі є нічні, вечірні чи надурочні години; за законом доплата {}, нарахуйте її вручну.",
                                 shown(a.total())
                             ),
+                            Err(e) => format!("{name}: {e}"),
                             _ => format!(
                                 "{name}: у табелі є час, що оплачується окремо, нарахуйте його вручну."
                             ),

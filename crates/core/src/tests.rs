@@ -1701,3 +1701,21 @@ fn orders_load_from_a_table_once() {
     assert_eq!((again.orders, again.known), (0, 1));
     assert!(orders_load(&c, "інше\n").is_err());
 }
+
+#[test]
+fn extra_pay_rates_follow_policy_dates() {
+    use crate::surcharge::Rates;
+    let (_dir, c) = base();
+    assert_eq!(Rates::at(&c, "2026-12-01").unwrap(), Rates::default());
+    policy_save(
+        &c,
+        &change("extra_pay", "", "", "2027-01-01", &["25", "5", "250"]),
+    )
+    .unwrap();
+    assert_eq!(Rates::at(&c, "2026-12-31").unwrap(), Rates::default());
+    let later = Rates::at(&c, "2027-03-01").unwrap();
+    assert_eq!(
+        (later.night, later.evening, later.overtime),
+        (2500, 500, 25000)
+    );
+}

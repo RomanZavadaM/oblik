@@ -176,6 +176,22 @@ const SECTIONS: &[Def] = &[
         ],
     },
     Def {
+        key: "extra_pay",
+        title: "Доплати за нічний, вечірній і надурочний час",
+        source: Source::Own {
+            per_organization: false,
+        },
+        fields: &[
+            ("night", "Нічні, % ставки (не менше 20)", Kind::Percent),
+            ("evening", "Вечірні, % ставки", Kind::Percent),
+            (
+                "overtime",
+                "Надурочні, % ставки (не менше 200)",
+                Kind::Percent,
+            ),
+        ],
+    },
+    Def {
         key: "profit",
         title: "Податок на прибуток",
         source: Source::Register {
@@ -749,6 +765,10 @@ fn base_values(c: &Connection, d: &Def, series: &str) -> Result<Vec<String>> {
     if d.key == "vat" {
         // типові ставки за ПКУ, ст. 193; власник має звірити
         return Ok(vec!["20".into(), "7".into(), "14".into()]);
+    }
+    if d.key == "extra_pay" {
+        // мінімуми КЗпП ст. 106, 108; вечірні законом не вимагаються
+        return Ok(vec!["20".into(), "0".into(), "200".into()]);
     }
     if d.key != "org" || series.is_empty() {
         return Ok(out);
