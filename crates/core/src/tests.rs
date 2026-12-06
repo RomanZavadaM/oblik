@@ -1880,3 +1880,36 @@ fn journal_filters_sorts_groups_and_finds_problems() {
     )
     .is_err());
 }
+
+#[test]
+fn journal_search_understands_several_words_accounts_and_amounts() {
+    let (_dir, c) = base();
+    let found = |text: &str| {
+        let f = JournalFilter {
+            search: text.into(),
+            ..JournalFilter::default()
+        };
+        crate::journal(&c, "2026-01-01", "2026-01-31", &f, 0)
+            .unwrap()
+            .total
+    };
+    // усі слова мають знайтися (документ №1 і покупець — різні місця одного рядка)
+    assert_eq!(found("документ покупець"), 1);
+    assert_eq!(found("документ немає"), 0);
+    // рахунки й межі суми в самому пошуку
+    assert_eq!(found("дт:30"), 1);
+    assert_eq!(found("кт:30"), 1);
+    assert_eq!(found("dt:30 ct:70"), 1);
+    assert_eq!(found(">5"), 2);
+    assert_eq!(found("<1"), 1);
+    assert_eq!(found("5..30"), 2);
+    assert_eq!(found("дт:30 >100"), 0);
+    // слово, що не вдалося розібрати як суму, лишається словом
+    assert_eq!(found(">слово"), 0);
+    // рахунок, якого немає, — зрозуміла помилка
+    let f = JournalFilter {
+        search: "дт:999".into(),
+        ..JournalFilter::default()
+    };
+    assert!(crate::journal(&c, "2026-01-01", "2026-01-31", &f, 0).is_err());
+}

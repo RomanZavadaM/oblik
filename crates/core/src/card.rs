@@ -173,6 +173,58 @@ pub struct JournalFilter {
     pub desc: bool,
 }
 
+/// Що розпізнано в рядку пошуку: слова пошуку, рахунки (`дт:301`, `кт:70`) і межі суми
+/// (`>500`, `<1000`, `100..500`). Те, що не вдалося розпізнати, лишається словом.
+#[derive(Debug, Default)]
+struct Typed {
+    debit: Vec<String>,
+    credit: Vec<String>,
+    min: Vec<i64>,
+    max: Vec<i64>,
+    words: Vec<String>,
+}
+
+fn parse_search(text: &str) -> Typed {
+    let amount = |t: &str| crate::input::parse_scaled(t, 2).ok();
+    let mut out = Typed::default();
+    for token in text.split_whitespace() {
+        let lower = token.to_lowercase();
+        let account = |prefixes: [&str; 3]| {
+            prefixes
+                .iter()
+                .find_map(|p| lower.strip_prefix(p))
+                .filter(|code| !code.is_empty())
+                .map(str::to_string)
+        };
+        if let Some(code) = account(["дт:", "dt:", "dr:"]) {
+            out.debit.push(code);
+        } else if let Some(code) = account(["кт:", "ct:", "cr:"]) {
+            out.credit.push(code);
+        } else if let Some(a) = token
+            .strip_prefix(">=")
+            .or(token.strip_prefix('>'))
+            .and_then(amount)
+        {
+            out.min.push(a);
+        } else if let Some(a) = token
+            .strip_prefix("<=")
+            .or(token.strip_prefix('<'))
+            .and_then(amount)
+        {
+            out.max.push(a);
+        } else if let Some((lo, hi)) = token
+            .split_once("..")
+            .and_then(|(l, h)| Some((amount(l)?, amount(h)?)))
+        {
+            out.min.push(lo);
+            out.max.push(hi);
+        } else {
+            out.words.push(token.to_string());
+        }
+    }
+    out
+}
+
 /// Умова SQL та її параметри для відбору журналу.
 fn journal_condition(
     c: &Connection,
@@ -188,7 +240,12 @@ fn journal_condition(
         Value::Text(format!("{to} 23:59:59")),
     ];
     let mut condition = "active = 1 AND period >= ?1 AND period <= ?2".to_string();
-    for (column, code) in [("dt", filter.debit.trim()), ("ct", filter.credit.trim())] {
+    let typed = parse_search(&filter.search);
+    let accounts = [("dt", filter.debit.trim()), ("ct", filter.credit.trim())]
+        .into_iter()
+        .chain(typed.debit.iter().map(|code| ("dt", code.as_str())))
+        .chain(typed.credit.iter().map(|code| ("ct", code.as_str())));
+    for (column, code) in accounts {
         if code.is_empty() {
             continue;
         }
@@ -229,6 +286,15 @@ fn journal_condition(
         params.push(Value::Integer(amount));
         condition.push_str(&format!(" AND amount {op} ?{}", params.len()));
     }
+    for (amount, op) in typed
+        .min
+        .iter()
+        .map(|a| (a, ">="))
+        .chain(typed.max.iter().map(|a| (a, "<=")))
+    {
+        params.push(Value::Integer(*amount));
+        condition.push_str(&format!(" AND amount {op} ?{}", params.len()));
+    }
     condition.push_str(match filter.problem.trim() {
         "" => "",
         "zero" => " AND amount = 0",
@@ -247,10 +313,10 @@ fn journal_condition(
             params.len()
         ));
     }
-    let search = filter.search.trim();
-    if !search.is_empty() {
+    // кожне слово пошуку має знайтися: у змісті, назві документа, аналітиці або як сума
+    for word in &typed.words {
         crate::browse::add_search(c)?;
-        params.push(Value::Text(search.to_lowercase()));
+        params.push(Value::Text(word.to_lowercase()));
         let text = params.len();
         let mut any = format!(
             "has(note, ?{text})
@@ -259,7 +325,7 @@ fn journal_condition(
                  WHERE d.doc IS entry.doc AND d.line = entry.line AND has(r.text, ?{text}))"
         );
         // слово з літерами сумою не є
-        if let Ok(amount) = crate::input::parse_scaled(search, 2) {
+        if let Ok(amount) = crate::input::parse_scaled(word, 2) {
             params.push(Value::Integer(amount));
             any.push_str(&format!(" OR amount = ?{}", params.len()));
         }
