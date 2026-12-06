@@ -20,6 +20,7 @@ mod salary;
 mod salary_calc;
 mod sections;
 mod sheet;
+pub(crate) mod surcharge;
 #[cfg(test)]
 mod tests;
 mod timesheet;

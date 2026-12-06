@@ -1000,6 +1000,10 @@ pub(crate) struct Worked {
     pub standard: bool,
     /// Частину робочих днів без відмітки взято з графіка.
     pub assumed: bool,
+    /// Нічні, вечірні й надурочні хвилини.
+    pub night: i64,
+    pub evening: i64,
+    pub overtime: i64,
 }
 
 pub(crate) enum Sheet {
@@ -1040,6 +1044,7 @@ pub(crate) fn worked(
     let plan = Plan::new(c, year, month)?;
     let regimes = read_regimes(c, id)?;
     let (mut days, mut total, mut missed, mut extra, mut assumed) = (0, 0, false, false, false);
+    let (mut night, mut evening, mut overtime) = (0, 0, 0);
     for day in from..=to {
         let norm = plan.minutes(&regimes, day);
         let (code, worked, supplement) = match (facts.get(&day), leave(day)) {
@@ -1057,6 +1062,11 @@ pub(crate) fn worked(
             (None, None) => return Ok(Sheet::Partial),
         };
         extra |= supplement;
+        if let Some(f) = facts.get(&day) {
+            night += f.night;
+            evening += f.evening;
+            overtime += f.overtime;
+        }
         match kind_of(code) {
             Some(Kind::Work) => {
                 days += 1;
@@ -1078,5 +1088,8 @@ pub(crate) fn worked(
             .iter()
             .all(|r| r.kind == Regime::default().kind && r.hours == Regime::default().hours),
         assumed,
+        night,
+        evening,
+        overtime,
     }))
 }

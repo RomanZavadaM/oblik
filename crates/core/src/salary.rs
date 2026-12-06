@@ -7,6 +7,7 @@ use crate::input::{self, entry, parse_scaled, Posting, Side};
 use crate::meta::{self, Table};
 use crate::orders;
 use crate::salary_calc::{self as calc, Method, Time};
+use crate::surcharge;
 use crate::timesheet;
 use crate::{hex, key, presentation, scaled, unkey};
 use oblik_storage::rusqlite::{types::Value, Connection, OptionalExtension};
@@ -766,12 +767,27 @@ pub(crate) fn fill(
                         );
                     }
                     if sheet.extra {
-                        warn(
-                            &mut out,
-                            format!(
-                            "{name}: у табелі є час, що оплачується окремо, нарахуйте його вручну."
-                        ),
-                        );
+                        let hourly = if out.norm_hours > 0 {
+                            size / out.norm_hours
+                        } else {
+                            0
+                        };
+                        let text = match surcharge::amounts(
+                            hourly,
+                            sheet.night,
+                            sheet.evening,
+                            sheet.overtime,
+                            &surcharge::Rates::default(),
+                        ) {
+                            Ok(a) if a.total() > 0 && hourly > 0 => format!(
+                                "{name}: у табелі є нічні, вечірні чи надурочні години; за законом доплата {}, нарахуйте її вручну.",
+                                shown(a.total())
+                            ),
+                            _ => format!(
+                                "{name}: у табелі є час, що оплачується окремо, нарахуйте його вручну."
+                            ),
+                        };
+                        warn(&mut out, text);
                     }
                 }
             }
