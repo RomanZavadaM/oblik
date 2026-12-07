@@ -226,12 +226,17 @@ pub(crate) fn values_of(c: &Connection, kind: &[u8]) -> Result<Values> {
         None => {}
     }
     let found = detect(c, kind)?;
-    let remember = match &found {
+    remember(c, kind, &found)?;
+    Ok(found)
+}
+
+fn remember(c: &Connection, kind: &[u8], found: &Values) -> Result<()> {
+    let value = match found {
         Values::Catalog(name) => name.as_str(),
         Values::Documents => "",
         Values::Unknown => NO_VALUES,
     };
-    if found == Values::Unknown {
+    if *found == Values::Unknown {
         c.execute_batch(
             "CREATE TRIGGER IF NOT EXISTS forget_no_values AFTER INSERT ON entry_dim
              WHEN typeof(new.value) = 'blob' AND new.value <> zeroblob(16)
@@ -243,10 +248,51 @@ pub(crate) fn values_of(c: &Connection, kind: &[u8]) -> Result<Values> {
     }
     c.execute(
         "INSERT OR REPLACE INTO settings (key, value) VALUES (?1, ?2)",
-        (&setting, remember),
+        (format!("субконто.{}", hex(kind)), value),
     )?;
-    Ok(found)
+    Ok(())
 }
+
+/// Визначає ще не відомі види разом, одним проходом по аналітиці: окремий пошук
+/// для кожного виду на великій базі триває десятки секунд.
+fn learn(c: &Connection, kinds: &[Vec<u8>]) -> Result<()> {
+    let mut samples: BTreeMap<&[u8], Vec<Value>> = BTreeMap::new();
+    for kind in kinds {
+        let known: Option<i64> = c
+            .prepare_cached("SELECT 1 FROM settings WHERE key = ?1")?
+            .query_row([format!("субконто.{}", hex(kind))], |r| r.get(0))
+            .optional()?;
+        if known.is_none() {
+            samples.insert(kind, Vec::new());
+        }
+    }
+    if samples.is_empty() {
+        return Ok(());
+    }
+    let mut q = c.prepare(
+        "SELECT kind, value FROM entry_dim
+         WHERE typeof(value) = 'blob' AND value <> zeroblob(16)",
+    )?;
+    let mut rows = q.query([])?;
+    while let Some(row) = rows.next()? {
+        let kind: Vec<u8> = row.get(0)?;
+        if let Some(sample) = samples.get_mut(kind.as_slice()) {
+            if sample.len() < SAMPLE {
+                let value: Value = row.get(1)?;
+                if !sample.contains(&value) {
+                    sample.push(value);
+                }
+            }
+        }
+    }
+    for (kind, sample) in samples {
+        remember(c, kind, &lookup(c, &sample)?)?;
+    }
+    Ok(())
+}
+
+/// Скільки значень виду досить, щоб визначити, звідки вони.
+const SAMPLE: usize = 20;
 
 /// Визначає джерело значень за тими, що вже є в проводках.
 fn detect(c: &Connection, kind: &[u8]) -> Result<Values> {
@@ -257,6 +303,11 @@ fn detect(c: &Connection, kind: &[u8]) -> Result<Values> {
         )?
         .query_map([kind], |r| r.get(0))?
         .collect::<std::result::Result<_, _>>()?;
+    lookup(c, &sample)
+}
+
+/// У якому довіднику чи серед яких документів лежать ці значення.
+fn lookup(c: &Connection, sample: &[Value]) -> Result<Values> {
     if sample.is_empty() {
         return Ok(Values::Unknown);
     }
@@ -279,7 +330,7 @@ fn detect(c: &Connection, kind: &[u8]) -> Result<Values> {
                         t.id,
                         t.sql("ID")
                     ),
-                    params_from_iter(&sample),
+                    params_from_iter(sample),
                     |_| Ok(()),
                 )
                 .optional()?;
@@ -341,8 +392,21 @@ pub(crate) fn kinds_of(c: &Connection, account: &[u8]) -> Result<Vec<Vec<u8>>> {
 
 /// Значення реквізиту в рахунку плану рахунків.
 fn account_flag(c: &Connection, account: &[u8], name: &str) -> Result<bool> {
+    flag_in(c, &charts(c)?, account, name)
+}
+
+fn charts(c: &Connection) -> Result<Vec<(String, Table)>> {
+    meta::of_kinds(c, &["План рахунків"])
+}
+
+fn flag_in(
+    c: &Connection,
+    charts: &[(String, Table)],
+    account: &[u8],
+    name: &str,
+) -> Result<bool> {
     let mut found = false;
-    for (_, t) in meta::of_kinds(c, &["План рахунків"])? {
+    for (_, t) in charts {
         if t.column(name).is_some() {
             found |= c
                 .query_row(
@@ -368,14 +432,21 @@ fn accounts(c: &Connection) -> Result<Vec<Account>> {
         .prepare("SELECT id, code, title FROM account ORDER BY ord, code")?
         .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
         .collect::<std::result::Result<_, _>>()?;
+    let charts = charts(c)?;
+    let mut usable = Vec::new();
+    for (id, code, title) in found {
+        if !flag_in(c, &charts, &id, "ЗапретитьИспользоватьВПроводках")? {
+            let kinds = kinds_of(c, &id)?;
+            usable.push((id, code, title, kinds));
+        }
+    }
+    let every: Vec<Vec<u8>> = usable.iter().flat_map(|a| a.3.clone()).collect();
+    learn(c, &every)?;
     let mut known: Vec<(Vec<u8>, Values)> = Vec::new();
     let mut out = Vec::new();
-    for (id, code, title) in found {
-        if account_flag(c, &id, "ЗапретитьИспользоватьВПроводках")? {
-            continue;
-        }
+    for (id, code, title, kinds) in usable {
         let mut dims = Vec::new();
-        for kind in kinds_of(c, &id)? {
+        for kind in kinds {
             let source = match known.iter().find(|(k, _)| *k == kind) {
                 Some((_, v)) => v.clone(),
                 None => {
@@ -395,7 +466,7 @@ fn accounts(c: &Connection) -> Result<Vec<Account>> {
             });
         }
         out.push(Account {
-            quantitative: account_flag(c, &id, "Количественный")?,
+            quantitative: flag_in(c, &charts, &id, "Количественный")?,
             id: hex(&id),
             code,
             title,
