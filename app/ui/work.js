@@ -82,6 +82,8 @@ async function refreshData() {
   }
   const period = await load("data_period", {});
   if (period) {
+    view.anchor = period[1].slice(0, 10);
+    await loadCounts();
     if (!$("from").value) $("from").value = `${period[1].slice(0, 4)}-01-01`;
     if (!$("to").value || $("to").value < period[1]) $("to").value = period[1];
     await showBalance();
@@ -214,6 +216,7 @@ async function openWork(name) {
   const period = await load("data_period", {});
   view.first = period?.[0].slice(0, 10) ?? null;
   view.anchor = period?.[1].slice(0, 10) ?? null;
+  await loadCounts();
   if (!period) {
     $("balance-table").replaceChildren(el("p", T("У базі немає проводок. Завантажте дані з 1С у списку баз."), "hint"));
     $("from").value = $("to").value = "";
@@ -686,6 +689,14 @@ function place(label, count, rows) {
   return details;
 }
 
+// лічильники документів — за робочий період, а не за всі роки
+async function loadCounts() {
+  const from = periodStart();
+  const found = from ? await load("document_counts", { from }) : null;
+  view.counts = new Map(found ?? []);
+  renderTables();
+}
+
 function renderTables() {
   const needle = $("table-filter").value.toLocaleLowerCase("uk");
   const items = [];
@@ -694,7 +705,7 @@ function renderTables() {
     if (!found.length) continue;
     items.push(el("li", TR(group.title), "group"));
     for (const t of found) {
-      const li = el("li", `${t.title} (${t.rows.toLocaleString(lang)})`);
+      const li = el("li", `${t.title} (${(view.counts?.get(t.id) ?? t.rows).toLocaleString(lang)})`);
       li.setAttribute("aria-selected", t.id === view.table);
       li.onclick = () => selectTable(t);
       items.push(li);
@@ -720,6 +731,7 @@ $("work-period").value ||= "year";
 $("work-period").onchange = async () => {
   try { localStorage.setItem("period", $("work-period").value); } catch { /* вибір діє до закриття */ }
   view.journal = null;
+  await loadCounts();
   if (view.current === "journal") await openJournal();
   const t = view.menu.flatMap(g => g.tables).find(t => t.id === view.table);
   if (view.current === "data" && t) selectTable(t);

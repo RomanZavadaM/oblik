@@ -178,6 +178,22 @@ fn with_document(c: &Connection) {
 }
 
 #[test]
+fn documents_are_counted_from_the_working_period() {
+    let (_dir, c) = base();
+    with_document(&c);
+    let of = |from: &str| {
+        document_counts(&c, from)
+            .unwrap()
+            .into_iter()
+            .find(|(id, _)| *id == 1)
+            .map(|(_, n)| n)
+    };
+    assert_eq!(of("2026-01-01"), Some(1));
+    assert_eq!(of("2026-02-01"), Some(0));
+    assert!(document_counts(&c, "колись").is_err());
+}
+
+#[test]
 fn document_card_collects_everything() {
     let (_dir, c) = base();
     with_document(&c);

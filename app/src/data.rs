@@ -112,6 +112,11 @@ pub async fn data_period(s: State<'_, Bases>, name: String) -> R<Option<(String,
 }
 
 #[tauri::command]
+pub async fn document_counts(s: State<'_, Bases>, name: String, from: String) -> R<Vec<(i64, i64)>> {
+    query(s, name, move |c| oblik_core::document_counts(c, &from)).await
+}
+
+#[tauri::command]
 pub async fn balance(s: State<'_, Bases>, name: String, from: String, to: String) -> R<Balance> {
     query(s, name, move |c| oblik_core::trial_balance(c, &from, &to)).await
 }

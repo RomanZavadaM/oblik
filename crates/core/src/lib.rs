@@ -28,7 +28,9 @@ mod transfer;
 
 pub use analytics::{analytics, analytics_kinds, Analytics, Kind};
 pub use balance::{period_of_data, trial_balance, Balance, BalanceRow, Sums};
-pub use browse::{table_groups, table_rows, tables, Filter, Groups, Page, TableInfo};
+pub use browse::{
+    document_counts, table_groups, table_rows, tables, Filter, Groups, Page, TableInfo,
+};
 pub use card::{
     account_card, journal, journal_correspondence, journal_csv, journal_groups, journal_problems,
     Card, CardRow, Correspondence, Journal, JournalFilter, JournalGroup, Link, Only,

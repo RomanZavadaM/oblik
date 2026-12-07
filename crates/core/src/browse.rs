@@ -111,6 +111,25 @@ pub fn tables(c: &Connection) -> Result<Vec<TableInfo>> {
     Ok(out)
 }
 
+/// Скільки документів кожного виду від дати `from` (для лічильників робочого періоду).
+pub fn document_counts(c: &Connection, from: &str) -> Result<Vec<(i64, i64)>> {
+    let mut out = Vec::new();
+    for info in tables(c)?.into_iter().filter(|t| t.kind == "Документ") {
+        let t = load(c, info.id)?;
+        let Some(date) = t.date() else {
+            continue;
+        };
+        crate::check_date(from)?;
+        let count = c.query_row(
+            &format!("SELECT count(*) FROM t{} WHERE {} >= ?1", t.id, date.sql),
+            [from],
+            |r| r.get(0),
+        )?;
+        out.push((t.id, count));
+    }
+    Ok(out)
+}
+
 struct Column {
     pos: i64,
     sql: String,

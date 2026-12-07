@@ -210,6 +210,7 @@ fn main() {
             transfer_own,
             data::import_base,
             data::data_period,
+            data::document_counts,
             data::balance,
             data::card,
             data::journal,
