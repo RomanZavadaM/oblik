@@ -211,8 +211,8 @@ pub(crate) enum Values {
 const NO_VALUES: &str = "-";
 
 /// Звідки беруться значення виду субконто. Визначається один раз і запам'ятовується,
-/// зокрема й відсутність значень: пошук проходить усю аналітику проводок, а в програмі
-/// значення для такого виду вибрати все одно не можна.
+/// зокрема й відсутність значень (пошук проходить усю аналітику проводок). Позначку
+/// про відсутність знімає тригер, щойно в проводках з'явиться значення цього виду.
 pub(crate) fn values_of(c: &Connection, kind: &[u8]) -> Result<Values> {
     let setting = format!("субконто.{}", hex(kind));
     let known: Option<String> = c
@@ -231,6 +231,16 @@ pub(crate) fn values_of(c: &Connection, kind: &[u8]) -> Result<Values> {
         Values::Documents => "",
         Values::Unknown => NO_VALUES,
     };
+    if found == Values::Unknown {
+        c.execute_batch(
+            "CREATE TRIGGER IF NOT EXISTS forget_no_values AFTER INSERT ON entry_dim
+             WHEN typeof(new.value) = 'blob' AND new.value <> zeroblob(16)
+             BEGIN
+                 DELETE FROM settings
+                 WHERE key = 'субконто.' || lower(hex(new.kind)) AND value = '-';
+             END;",
+        )?;
+    }
     c.execute(
         "INSERT OR REPLACE INTO settings (key, value) VALUES (?1, ?2)",
         (&setting, remember),

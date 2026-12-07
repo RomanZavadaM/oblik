@@ -346,6 +346,13 @@ fn a_kind_without_values_is_searched_only_once() {
         .unwrap();
     assert_eq!(saved, 1);
     assert_eq!(input::values_of(&c, &kind).unwrap(), input::Values::Unknown);
+    // з'явилося значення — позначка знімається, і джерело визначається наново
+    c.execute_batch("INSERT INTO entry_dim VALUES (x'e5', 1, 0, x'77', x'c1');")
+        .unwrap();
+    assert_eq!(
+        input::values_of(&c, &kind).unwrap(),
+        input::Values::Catalog("ДоговорыКонтрагентов".into())
+    );
 }
 
 /// Документ надходження грошей, рахунки з субконто та два борги за договором.
