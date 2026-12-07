@@ -281,17 +281,35 @@ fn detect(c: &Connection, kind: &[u8]) -> Result<Values> {
     Ok(Values::Unknown)
 }
 
+/// Таблиця видів субконто того плану рахунків, де є цей рахунок. Планів буває
+/// кілька (бухгалтерський і податковий), тому брати перший-ліпший не можна.
+pub(crate) fn dim_table(c: &Connection, account: &[u8]) -> Result<Option<i64>> {
+    let mut q = c.prepare(
+        "SELECT t.id FROM src_table t JOIN src_column k ON k.table_id = t.id
+         WHERE k.field = 'DimKind' AND t.sql_name LIKE 'Acc%' ORDER BY t.id",
+    )?;
+    let tables: Vec<i64> = q
+        .query_map([], |r| r.get(0))?
+        .collect::<std::result::Result<_, _>>()?;
+    for id in &tables {
+        let t = meta::by_id(c, *id, String::new())?;
+        let found: Option<i64> = c
+            .query_row(
+                &format!("SELECT 1 FROM t{id} WHERE {} = ?1 LIMIT 1", t.sql("_Owner")),
+                [account],
+                |r| r.get(0),
+            )
+            .optional()?;
+        if found.is_some() {
+            return Ok(Some(*id));
+        }
+    }
+    Ok(tables.first().copied())
+}
+
 /// Види субконто рахунку по порядку.
 pub(crate) fn kinds_of(c: &Connection, account: &[u8]) -> Result<Vec<Vec<u8>>> {
-    let table: Option<i64> = c
-        .query_row(
-            "SELECT t.id FROM src_table t JOIN src_column k ON k.table_id = t.id
-             WHERE k.field = 'DimKind' AND t.sql_name LIKE 'Acc%' LIMIT 1",
-            [],
-            |r| r.get(0),
-        )
-        .optional()?;
-    let Some(id) = table else {
+    let Some(id) = dim_table(c, account)? else {
         return Ok(Vec::new());
     };
     let t = meta::by_id(c, id, String::new())?;

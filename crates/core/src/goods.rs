@@ -85,15 +85,7 @@ fn reference(text: &str, what: &str) -> Result<Value> {
 
 /// Чи ведеться на рахунку сума окремо по складах.
 fn sums_by_store(c: &Connection, account: &[u8]) -> Result<bool> {
-    let found: Option<i64> = c
-        .query_row(
-            "SELECT t.id FROM src_table t JOIN src_column k ON k.table_id = t.id
-             WHERE k.field = 'DimKind' AND t.sql_name LIKE 'Acc%' LIMIT 1",
-            [],
-            |r| r.get(0),
-        )
-        .optional()?;
-    let Some(id) = found else {
+    let Some(id) = input::dim_table(c, account)? else {
         return Ok(true);
     };
     let t = meta::by_id(c, id, String::new())?;

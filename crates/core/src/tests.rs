@@ -315,6 +315,22 @@ fn sections_group_tables_by_function() {
     assert_eq!(all[4].groups[0].title, "Щоденні");
 }
 
+#[test]
+fn analytics_kinds_come_from_the_chart_that_has_the_account() {
+    let (_dir, c) = base();
+    with_forms(&c);
+    // порожня таблиця іншого плану рахунків (податкового) стоїть першою
+    c.execute_batch(
+        "CREATE TABLE t0 (c0,c1,c2);
+         INSERT INTO src_table VALUES
+             (0,'Acc1.ExtDim1','Налоговый.Налоговый','Податковий','Таблична частина',0);
+         INSERT INTO src_column VALUES (0,0,'_Owner','_Owner','Власник','ref',0),
+             (0,1,'LineNo','LineNo','Рядок','num',0), (0,2,'DimKind','DimKind','Вид','ref',0);",
+    )
+    .unwrap();
+    assert_eq!(input::kinds_of(&c, &[0x36]).unwrap().len(), 2);
+}
+
 /// Документ надходження грошей, рахунки з субконто та два борги за договором.
 fn with_forms(c: &Connection) {
     c.execute_batch(
