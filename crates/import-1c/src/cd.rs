@@ -77,6 +77,9 @@ pub struct Table {
     blob: u32,
     /// Поля, що входять до індексів: їх змінювати без перебудови індексу не можна.
     indexed: Vec<String>,
+    /// Об'єкт індексів і поля кожного індексу по порядку.
+    index: u32,
+    indexes: Vec<Vec<String>>,
 }
 
 impl Table {
@@ -497,21 +500,23 @@ fn describe(text: &str) -> Option<Table> {
         }
     }
     let files = section("Files")?;
-    let indexed = section("Indexes")
+    let indexes: Vec<Vec<String>> = section("Indexes")
         .map(|indexes| {
             indexes
                 .iter()
                 .skip(1)
-                .flat_map(|index| {
+                .map(|index| {
                     index
                         .list()
                         .iter()
                         .skip(2)
                         .filter_map(|f| f.list().first().and_then(word))
+                        .collect()
                 })
                 .collect()
         })
         .unwrap_or_default();
+    let indexed = indexes.iter().flatten().cloned().collect();
     Some(Table {
         name,
         record: offset.max(5),
@@ -519,6 +524,8 @@ fn describe(text: &str) -> Option<Table> {
         blob: number(files.get(2)) as u32,
         fields,
         indexed,
+        index: number(files.get(3)) as u32,
+        indexes,
     })
 }
 
@@ -903,6 +910,9 @@ pub fn logical_table(name: &str) -> Option<String> {
         Some(s) => Some(format!("{head}.{}", numbered(s, &PARTS)?)),
     }
 }
+
+#[path = "cd_insert.rs"]
+mod insert;
 
 #[cfg(test)]
 #[path = "cd_tests.rs"]
