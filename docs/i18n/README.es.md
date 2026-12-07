@@ -9,6 +9,7 @@ Contabilidad de escritorio en Rust para Windows y macOS. Sin servidor; cada empr
 **[⬇ Descargar](https://github.com/RomanZavadaM/oblik/releases/latest)** — Windows: `*_windows-x64-portable.zip`, descomprima y ejecute `oblik.exe` (requiere WebView2). macOS (Apple Silicon): `*_macos-arm64-portable.zip`. Sin firma.
 
 ## Funciones
+- áreas contables en un panel izquierdo y la ayuda «Orden de trabajo» con la secuencia de documentos de cada área;
 - importación desde 1C: exportación `.dt` o archivo `1Cv8.1CD` (8.2.14);
 - balance, mayor y fichas de documentos, analítica, diarios, búsqueda;
 - banco, caja, operaciones manuales, traslados, bajas, recepciones, venta de servicios (FIFO);

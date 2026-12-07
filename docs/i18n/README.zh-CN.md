@@ -9,6 +9,7 @@
 **[⬇ 下载](https://github.com/RomanZavadaM/oblik/releases/latest)** — Windows：解压 `*_windows-x64-portable.zip` 后运行 `oblik.exe`（需要 WebView2）。macOS（Apple Silicon）：`*_macos-arm64-portable.zip`。未签名。
 
 ## 功能
+- 左侧面板按业务分区，并以“操作顺序”提示各分区单据的先后；
 - 从 1C 导入：`.dt` 导出文件或 `1Cv8.1CD` 文件（8.2.14）；
 - 科目余额表、明细账与单据详情、辅助核算、日记账、搜索；
 - 银行、现金、手工凭证、调拨、核销、入库、服务销售（先进先出）；

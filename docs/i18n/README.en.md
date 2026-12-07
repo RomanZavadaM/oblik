@@ -9,6 +9,7 @@ Desktop accounting written in Rust for Windows and macOS. No server; each compan
 **[⬇ Download](https://github.com/RomanZavadaM/oblik/releases/latest)** — Windows: `*_windows-x64-portable.zip` — unpack and run `oblik.exe` (WebView2 required). macOS (Apple Silicon): `*_macos-arm64-portable.zip`. Builds are not signed.
 
 ## Features
+- accounting areas in a left panel and a “Workflow” hint showing the order of documents in each area;
 - import from 1C: a `.dt` export or the `1Cv8.1CD` file (8.2.14);
 - trial balance, account and document cards, analytics, journals, search;
 - bank, cash, manual operations, transfers, write-offs, receipts, sales of services (FIFO);

@@ -9,6 +9,7 @@ Desktop-Buchhaltung in Rust für Windows und macOS. Ohne Server; jedes Unternehm
 **[⬇ Herunterladen](https://github.com/RomanZavadaM/oblik/releases/latest)** — Windows: `*_windows-x64-portable.zip` entpacken und `oblik.exe` starten (WebView2 nötig). macOS (Apple Silicon): `*_macos-arm64-portable.zip`. Die Builds sind nicht signiert.
 
 ## Funktionen
+- Buchhaltungsbereiche in der linken Leiste und der Hinweis „Ablauf“ mit der Reihenfolge der Belege je Bereich;
 - Import aus 1C: `.dt`-Export oder Datei `1Cv8.1CD` (8.2.14);
 - Saldenliste, Kontenblätter und Belegansicht, Analytik, Journale, Suche;
 - Bank, Kasse, manuelle Vorgänge, Umlagerung, Abschreibung, Wareneingang, Leistungsverkauf (FIFO);

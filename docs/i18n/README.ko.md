@@ -9,6 +9,7 @@ Windows와 macOS용 Rust 데스크톱 회계 프로그램입니다. 서버가 �
 **[⬇ 다운로드](https://github.com/RomanZavadaM/oblik/releases/latest)** — Windows: `*_windows-x64-portable.zip`을 풀고 `oblik.exe`를 실행합니다(WebView2 필요). macOS(Apple Silicon): `*_macos-arm64-portable.zip`. 서명되지 않았습니다.
 
 ## 기능
+- 왼쪽 패널의 회계 영역과 영역별 문서 순서를 보여 주는 “작업 순서” 안내;
 - 1C에서 가져오기: `.dt` 내보내기 또는 `1Cv8.1CD` 파일(8.2.14)
 - 시산표, 계정 원장과 문서 상세, 분석, 대장, 검색
 - 은행, 현금, 수동 분개, 이동, 폐기, 입고, 서비스 판매(FIFO)

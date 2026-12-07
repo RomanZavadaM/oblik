@@ -9,6 +9,7 @@ Rustで書かれた Windows・macOS 向けデスクトップ会計ソフトで�
 **[⬇ ダウンロード](https://github.com/RomanZavadaM/oblik/releases/latest)** — Windows：`*_windows-x64-portable.zip` を展開して `oblik.exe` を実行します（WebView2 が必要）。macOS（Apple Silicon）：`*_macos-arm64-portable.zip`。署名はありません。
 
 ## 機能
+- 左パネルの会計区分と、区分ごとの伝票の順序を示す「作業の流れ」；
 - 1Cからの取り込み：`.dt` エクスポートまたは `1Cv8.1CD` ファイル（8.2.14）
 - 試算表、勘定元帳と伝票詳細、内訳、ジャーナル、検索
 - 銀行、現金、手入力仕訳、移動、払出、受入、サービス販売（FIFO）
