@@ -67,6 +67,20 @@ jobs:
           mkdir -p "portable/$name" target/release/bundle/portable
           ditto target/release/bundle/macos/Oblik.app "portable/$name/Oblik.app"
           ditto -c -k --keepParent "portable/$name" "target/release/bundle/portable/${name}_macos-arm64-portable.zip"
+      # Службові утиліти для перевірки запису в копію .1CD; у реліз не йдуть (назва не oblik-*)
+      - name: Утиліти 1CD (Windows)
+        if: runner.os == 'Windows'
+        run: cargo build --release --locked -p oblik-import-1c --examples
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: tools-1cd-windows
+          path: |
+            target/release/examples/describe.exe
+            target/release/examples/show.exe
+            target/release/examples/patch.exe
+          if-no-files-found: error
+          retention-days: 14
       # Передача в завдання release; постійне місце збірок — Releases
       - uses: actions/upload-artifact@v4
         with:
