@@ -399,12 +399,7 @@ fn charts(c: &Connection) -> Result<Vec<(String, Table)>> {
     meta::of_kinds(c, &["План рахунків"])
 }
 
-fn flag_in(
-    c: &Connection,
-    charts: &[(String, Table)],
-    account: &[u8],
-    name: &str,
-) -> Result<bool> {
+fn flag_in(c: &Connection, charts: &[(String, Table)], account: &[u8], name: &str) -> Result<bool> {
     let mut found = false;
     for (_, t) in charts {
         if t.column(name).is_some() {
@@ -435,7 +430,8 @@ fn accounts(c: &Connection) -> Result<Vec<Account>> {
     let charts = charts(c)?;
     let mut usable = Vec::new();
     for (id, code, title) in found {
-        if !flag_in(c, &charts, &id, "ЗапретитьИспользоватьВПроводках")? {
+        if !flag_in(c, &charts, &id, "ЗапретитьИспользоватьВПроводках")?
+        {
             let kinds = kinds_of(c, &id)?;
             usable.push((id, code, title, kinds));
         }
