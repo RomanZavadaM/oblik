@@ -210,6 +210,7 @@ async function openWork(name) {
   $("journal-view").value = "list";
   $("journal-problems").replaceChildren();
   view.journal = null;
+  view.formData = new Map();
   view.sections = await load("sections", {}) ?? [];
   view.forms = await load("forms", {}) ?? [];
   renderTabs();

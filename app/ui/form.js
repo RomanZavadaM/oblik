@@ -277,8 +277,18 @@ function collected() {
 const emptyLine = () => ({ dt: emptySide(), ct: emptySide(), amount: "", note: "", income: "" });
 const today = () => new Date().toLocaleDateString("sv");
 
-async function openForm(name, doc, title) {
+// рахунки та види аналітики за час роботи з базою не міняються, а читаються довго
+async function formData(name) {
+  view.formData ??= new Map();
+  const cached = view.formData.get(name);
+  if (cached) return cached;
   const data = await load("form_data", { form: name });
+  if (data) view.formData.set(name, data);
+  return data;
+}
+
+async function openForm(name, doc, title) {
+  const data = await formData(name);
   if (!data) return;
   if (!doc.date) doc.date = today();
   doc.titles ??= {};
