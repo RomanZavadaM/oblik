@@ -70,7 +70,7 @@ jobs:
       # Службові утиліти для перевірки запису в копію .1CD; у реліз не йдуть (назва не oblik-*)
       - name: Утиліти 1CD (Windows)
         if: runner.os == 'Windows'
-        run: cargo build --release --locked -p oblik-import-1c --examples
+        run: cargo build --release --locked -p oblik-import-1c -p oblik-core --examples
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Windows'
         with:
@@ -81,6 +81,7 @@ jobs:
             target/release/examples/patch.exe
             target/release/examples/setnum.exe
             target/release/examples/import.exe
+            target/release/examples/bench.exe
           if-no-files-found: error
           retention-days: 14
       # Передача в завдання release; постійне місце збірок — Releases
