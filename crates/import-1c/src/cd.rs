@@ -255,6 +255,45 @@ impl Database {
         self.patch_with(table, key, field, |f| encode_number(f, value))
     }
 
+    /// Число в записі за складеним ключем (`None` — значення NULL). Пише лише тоді,
+    /// коли такий запис рівно один; повертає, скільки записів відповідає ключу.
+    pub fn patch_number_unique(
+        &mut self,
+        table: &Table,
+        keys: &[(&str, Option<&[u8]>)],
+        (field, value): (&str, i64),
+    ) -> io::Result<usize> {
+        let find = |name: &str| table.fields.iter().find(|f| f.name == name);
+        let by: Option<Vec<_>> = keys.iter().map(|(n, v)| Some((find(n)?, *v))).collect();
+        let (Some(by), Some(target)) = (by, find(field)) else {
+            return Err(broken("немає такого поля"));
+        };
+        if table.indexed.iter().any(|i| i == field) {
+            return Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                "поле входить до індексу: перебудова індексів ще не підтримується",
+            ));
+        }
+        let new = encode_number(target, value)?;
+        if table.data == 0 {
+            return Ok(0);
+        }
+        let data = self.object(table.data)?;
+        let record = table.record as u64;
+        let mut buffer = vec![0; table.record];
+        let mut found = Vec::new();
+        for n in 0..data.length / record {
+            self.read(&data, n * record, &mut buffer)?;
+            if buffer[0] == 0 && by.iter().all(|(f, v)| raw(f, &buffer) == *v) {
+                found.push(n);
+            }
+        }
+        if let [n] = found[..] {
+            self.write(&data, n * record + target.offset as u64, &new)?;
+        }
+        Ok(found.len())
+    }
+
     fn patch_with(
         &mut self,
         table: &Table,

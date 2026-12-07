@@ -371,6 +371,26 @@ fn packed_numbers_round_trip_through_the_patch() {
     assert!(db
         .patch_number(&table, ("_IDRREF", &id(1)), ("_IDRREF", 1))
         .is_err());
+    // складений ключ: пише лише коли запис один
+    let (one, two) = (id(1), id(2));
+    let marked: &[u8] = &[0];
+    let all = [("_MARKED", Some(marked))];
+    assert_eq!(
+        db.patch_number_unique(&table, &all, ("_FLD1", 7)).unwrap(),
+        2
+    );
+    let missing = [("_IDRREF", Some(&one[..])), ("_MARKED", None)];
+    assert_eq!(
+        db.patch_number_unique(&table, &missing, ("_FLD1", 7))
+            .unwrap(),
+        0
+    );
+    let exact = [("_IDRREF", Some(&two[..])), ("_MARKED", Some(marked))];
+    assert_eq!(
+        db.patch_number_unique(&table, &exact, ("_FLD1", -12345))
+            .unwrap(),
+        1
+    );
     let mut db = Database::open(&path).unwrap();
     let mut values = Vec::new();
     db.records(&table, &mut |_, r, _| {

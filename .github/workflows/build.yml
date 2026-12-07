@@ -79,6 +79,7 @@ jobs:
             target/release/examples/describe.exe
             target/release/examples/show.exe
             target/release/examples/patch.exe
+            target/release/examples/setnum.exe
           if-no-files-found: error
           retention-days: 14
       # Передача в завдання release; постійне місце збірок — Releases
