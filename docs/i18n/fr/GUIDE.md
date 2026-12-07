@@ -12,7 +12,7 @@ Choisissez la langue en haut à droite de la liste des bases. Le choix est mémo
 4. Comparez la balance de plusieurs périodes avec 1C.
 
 ## Consultation
-Un clic sur l’en-tête trie la colonne ; le champ en dessous filtre (Entrée) ; pour les nombres : `>100` ou `100..200`. Les sections en haut regroupent les journaux par fonction ; « Toutes les données » montre chaque table importée. « Balance » → compte → fiche de compte → document. La fiche permet de choisir un axe analytique.
+Un clic sur l’en-tête trie la colonne ; le champ en dessous filtre (Entrée) ; pour les nombres : `>100` ou `100..200`. Les sections à gauche regroupent les journaux par fonction ; au-dessus du journal, « Ordre des opérations » montre l’enchaînement des documents et ouvre celui choisi ; « Toutes les données » montre chaque table importée. « Balance » → compte → fiche de compte → document. La fiche permet de choisir un axe analytique.
 
 ## Liens
 Chaque valeur soulignée en pointillés ouvre la fiche de son objet. « Utilisations », en bas, liste référentiels, documents, registres et écritures qui le citent ; on peut continuer de là. « Retour » remonte la chaîne.
@@ -64,7 +64,7 @@ Chaque entrée a une date « En vigueur à partir du ». Un changement est une n
 Les taux de TVA par défaut (20, 7, 14) viennent du Code des impôts : vérifiez-les.
 
 ## Journal des écritures
-L’onglet « Journal des écritures » se trouve dans le groupe « Rapports et comptabilité ». En haut : la période, les comptes débit et crédit (sous-comptes inclus) et la zone de recherche. On peut y écrire plusieurs mots (tous doivent figurer dans le libellé, le nom du document ou l’analytique), des comptes `dt:361` et `ct:70` (aussi `dr:`/`cr:`) et des bornes de montant `>500`, `<1000`, `100..900`. « Autres filtres » propose le type de document, l’entreprise (s’il y en a plusieurs), la contrepartie, le contrat ou le salarié, les bornes de montant et le contrôle des écritures suspectes (montants nuls, débit = crédit, sans document, extournes) ; les boutons avec compteur au-dessus du tableau les sélectionnent en un clic.
+L’onglet « Journal des écritures » se trouve à gauche, sous « Opérations ». En haut : la période, les comptes débit et crédit (sous-comptes inclus) et la zone de recherche. On peut y écrire plusieurs mots (tous doivent figurer dans le libellé, le nom du document ou l’analytique), des comptes `dt:361` et `ct:70` (aussi `dr:`/`cr:`) et des bornes de montant `>500`, `<1000`, `100..900`. « Autres filtres » propose le type de document, l’entreprise (s’il y en a plusieurs), la contrepartie, le contrat ou le salarié, les bornes de montant et le contrôle des écritures suspectes (montants nuls, débit = crédit, sans document, extournes) ; les boutons avec compteur au-dessus du tableau les sélectionnent en un clic.
 
 Un clic sur l’en-tête d’une colonne trie les écritures. « Affichage » remplace la liste par une synthèse par documents, comptes débit ou crédit, mois, types de document ou entreprises ; un clic sur une ligne de la synthèse restreint le filtre. « Correspondance des comptes » montre les paires débit/crédit avec les montants, « Vers un tableau (CSV)… » enregistre la sélection pour Excel, « Effacer le filtre » remet tout à zéro.
 

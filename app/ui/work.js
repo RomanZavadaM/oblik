@@ -45,14 +45,8 @@ function mark() {
   const first = view.history[0] ?? view.current;
   const root = typeof first === "object" ? "document" : first;
   const key = root === "data" ? view.menuKey : ["balance", "journal", "policy", "timesheet", "orders"].includes(root) ? root : null;
-  // вкладка іншої групи відкриває свою групу
-  const owner = key && view.sections ? tabList().find(t => t.key === key)?.group : null;
-  if (owner && owner !== view.group) {
-    view.group = owner;
-    return renderTabs();
-  }
   for (const b of $("tabs").children) b.classList.toggle("active", b.dataset.key === key);
-  for (const b of $("groups").children) b.classList.toggle("active", b.dataset.key === view.group);
+  renderFlow();
 }
 
 // де ми зараз: розділ, а для картки об'єкта — ще й чия вона
@@ -94,48 +88,71 @@ async function refreshData() {
   }
 }
 
-// Вкладки в трьох групах: поточна робота, звіти, налаштування й довідники.
-const TAB_GROUPS = [["work", "Робота"], ["reports", "Звіти й облік"], ["setup", "Налаштування і довідники"]];
-const REPORT_SECTIONS = ["Звітність"], SETUP_SECTIONS = ["Довідники"];
+// Ділянки обліку списком зліва; під ділянкою — її власні вікна.
+const TAIL_SECTIONS = ["Інші документи", "Довідники"];
+
+// «Що за чим» у ділянці: ланцюжки кроків, у кроці — документи на вибір.
+const FLOWS = {
+  "Банк і каса": [[["ПриходныйКассовыйОрдер"], ["РасходныйКассовыйОрдер"], ["АвансовыйОтчет"]], [["ПлатежноеПоручение"], ["СписаниеСРасчетногоСчета"]]],
+  "Купівлі": [[["СчетНаОплатуПоставщика"], ["Доверенность"], ["ПоступлениеТоваровУслуг"], ["РегистрацияВходящегоНалоговогоДокумента", "ВозвратТоваровПоставщику"]]],
+  "Продажі": [[["СчетНаОплатуПокупателю"], ["РеализацияТоваровУслуг", "РеализацияУслуг", "АктОбОказанииПроизводственныхУслуг"], ["НалоговаяНакладная"]]],
+  "Склад": [[["ИнвентаризацияТоваровНаСкладе"], ["ОприходованиеТоваров", "СписаниеТоваров", "ПеремещениеТоваров"]]],
+  "ОЗ і НМА": [[["ВводВЭксплуатациюОС"], ["ИзменениеСостоянияОС"], ["ПередачаОС"]]],
+  "Зарплата і кадри": [[["ПриемНаРаботу"], ["КадровыйПеревод"], ["Увольнение"]], [["НачислениеЗарплаты"], ["ВедомостьНаВыплатуЗарплатыВКассу", "ВедомостьНаВыплатуЗарплатыВБанк", "ВедомостьНаВыплатуЗарплаты"]]],
+};
+
+function renderFlow() {
+  const section = view.current === "data" && view.menuKey?.startsWith("s") ? view.sections?.[Number(view.menuKey.slice(1))] : null;
+  const documents = (section?.groups ?? []).flatMap(g => g.tables).filter(t => t.kind === "Документ");
+  const chains = [];
+  for (const flow of FLOWS[section?.title] ?? []) {
+    const steps = flow.map(names => names.map(n => documents.find(t => t.name === n)).filter(Boolean)).filter(s => s.length);
+    if (steps.length < 2) continue;
+    const chain = el("span", "", "chain");
+    steps.forEach((step, i) => {
+      if (i) chain.append(el("span", "→", "hint"));
+      step.forEach((t, j) => {
+        if (j) chain.append(el("span", "/", "hint"));
+        const b = el("button", t.title);
+        b.type = "button";
+        b.onclick = () => selectTable(t);
+        chain.append(b);
+      });
+    });
+    chains.push(chain);
+  }
+  $("flow").hidden = !chains.length;
+  $("flow").replaceChildren(...(chains.length ? [el("span", T("Що за чим:"), "hint"), ...chains] : []));
+}
 
 function tabList() {
-  const list = view.sections.map((s, i) => ({
-    key: `s${i}`,
-    title: TR(s.title),
-    group: SETUP_SECTIONS.includes(s.title) ? "setup" : REPORT_SECTIONS.includes(s.title) ? "reports" : "work",
-    run: () => openMenu(`s${i}`, s.groups),
-  }));
-  list.push(
-    { key: "orders", title: T("Накази"), group: "work", run: openOrders },
-    { key: "timesheet", title: T("Табель"), group: "work", run: openTimesheet },
-    { key: "journal", title: T("Журнал проводок"), group: "reports", run: openJournal },
-    { key: "balance", title: T("Відомість"), group: "reports", run: () => tab("balance") },
-    { key: "policy", title: T("Облікова політика"), group: "setup", run: openPolicy },
-    { key: "all", title: T("Усі дані"), group: "setup", run: openAll },
-  );
+  const own = {
+    "Зарплата і кадри": [{ key: "orders", title: T("Накази"), run: openOrders }, { key: "timesheet", title: T("Табель"), run: openTimesheet }],
+    "Операції": [{ key: "journal", title: T("Журнал проводок"), run: openJournal }],
+    "Звітність": [{ key: "balance", title: T("Відомість"), run: () => tab("balance") }],
+  };
+  const list = [], tail = [];
+  view.sections.forEach((s, i) => {
+    const to = TAIL_SECTIONS.includes(s.title) ? tail : list;
+    to.push({ key: `s${i}`, title: TR(s.title), run: () => openMenu(`s${i}`, s.groups) });
+    for (const item of own[s.title] ?? []) to.push({ ...item, sub: true });
+  });
+  // вікна доступні й тоді, коли в базі немає їхньої ділянки
+  const missing = Object.values(own).flat().filter(item => !list.some(t => t.key === item.key));
+  list.push(...missing, ...tail,
+    { key: "policy", title: T("Облікова політика"), run: openPolicy },
+    { key: "all", title: T("Усі дані"), run: openAll });
   return list;
 }
 
 function renderTabs() {
-  const button = (key, title, onclick, cls) => {
-    const b = el("button", title, cls);
+  $("tabs").replaceChildren(...tabList().map(t => {
+    const b = el("button", t.title, t.sub ? "tab sub" : "tab");
     b.type = "button";
-    b.dataset.key = key;
-    b.onclick = onclick;
+    b.dataset.key = t.key;
+    b.onclick = t.run;
     return b;
-  };
-  const list = tabList();
-  view.group ??= "work";
-  $("groups").replaceChildren(...TAB_GROUPS.filter(([id]) => list.some(t => t.group === id)).map(([id, title]) =>
-    button(id, T(title), () => {
-      if (view.group === id) return;
-      view.group = id;
-      renderTabs();
-      const first = list.find(t => t.group === id);
-      // відкривається перша вкладка групи
-      first.run();
-    }, "tab group")));
-  $("tabs").replaceChildren(...list.filter(t => t.group === view.group).map(t => button(t.key, t.title, t.run, "tab")));
+  }));
   mark();
 }
 
@@ -176,7 +193,7 @@ async function openWork(name) {
   $("title").textContent = name;
   $("lock").textContent = "";
   showLock();
-  for (const id of ["balance-table", "journal-table", "journal-pager", "journal-sum", "card-table", "analytics-table", "document-body", "rows-table", "tables", "rows-pager", "group", "tabs", "groups", "policy-sections", "policy-body", "time-body", "order-body"]) $(id).replaceChildren();
+  for (const id of ["balance-table", "journal-table", "journal-pager", "journal-sum", "card-table", "analytics-table", "document-body", "rows-table", "tables", "rows-pager", "group", "tabs", "flow", "policy-sections", "policy-body", "time-body", "order-body"]) $(id).replaceChildren();
   Object.assign(timeView, { month: "", data: null, who: null, regimes: [], edit: null, leaves: [], leave: null });
   Object.assign(orderView, { year: "", data: null, edit: null, people: [], month: "" });
   Object.assign(policyView, { section: null, series: "", data: null, edit: null });

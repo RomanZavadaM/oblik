@@ -39,11 +39,18 @@ body.busy, body.loading { cursor: progress; }
 #work header, .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 0; }
 #work header h1 { flex: 1; }
 button.tab.active { font-weight: 600; color: var(--blue-dark); background: var(--panel); border-bottom: 3px solid var(--gold); }
-#groups { display: flex; gap: 4px; margin-bottom: 4px; }
-#groups .group { padding: 6px 14px; font-weight: 600; }
-#groups .group.active { border-bottom-width: 3px; }
-#tabs { display: flex; flex-wrap: wrap; gap: 4px; }
-#tabs .tab { padding: 5px 9px; }
+/* ділянки обліку — панель зліва, як у 1С 2.0 */
+#shell { flex: 1; min-height: 0; display: flex; gap: 10px; }
+#tabs { display: flex; flex-direction: column; gap: 2px; width: 190px; flex: none; overflow: auto; }
+#tabs .tab { padding: 6px 10px; text-align: left; }
+#tabs .tab.sub { margin-left: 14px; font-size: .9rem; }
+#tabs button.tab.active { border-bottom-width: 1px; border-left: 3px solid var(--gold); }
+#stage { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+/* «що за чим» у ділянці */
+#flow { gap: 4px; font-size: .85rem; }
+#flow[hidden] { display: none; }
+#flow .chain { display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; margin-right: 14px; }
+#flow button { padding: 2px 8px; }
 .error { color: var(--danger); margin: 0; }
 .error:empty { display: none; }
 .hint { color: var(--muted); font-size: .85rem; }

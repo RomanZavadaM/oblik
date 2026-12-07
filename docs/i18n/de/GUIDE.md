@@ -12,7 +12,7 @@ Wählen Sie die Sprache oben rechts in der Datenbankliste. Die Wahl wird gespeic
 4. Die Saldenliste für mehrere Zeiträume mit 1C vergleichen.
 
 ## Ansicht
-Ein Klick auf die Spaltenüberschrift sortiert, das Feld darunter filtert (Enter); bei Zahlen auch `>100` oder `100..200`. Die Bereiche oben gruppieren Journale nach Funktionen; „Alle Daten“ zeigt jede importierte Tabelle. „Saldenliste“ → Konto → Kontenblatt → Beleg. Im Kontenblatt lässt sich eine Analytik wählen.
+Ein Klick auf die Spaltenüberschrift sortiert, das Feld darunter filtert (Enter); bei Zahlen auch `>100` oder `100..200`. Die Bereiche links gruppieren Journale nach Funktionen; über dem Journal zeigt „Ablauf“ die Reihenfolge der Belege und öffnet den angeklickten; „Alle Daten“ zeigt jede importierte Tabelle. „Saldenliste“ → Konto → Kontenblatt → Beleg. Im Kontenblatt lässt sich eine Analytik wählen.
 
 ## Verknüpfungen
 Jeder gepunktet unterstrichene Wert öffnet die Karte seines Objekts. „Verwendung“ unten zeigt alle Stammdaten, Belege, Register und Buchungen mit diesem Objekt; von dort geht es weiter. „Zurück“ läuft die Kette rückwärts.
@@ -64,7 +64,7 @@ Jeder Eintrag hat „Gültig ab“. Eine Änderung ist ein neuer Eintrag; frühe
 Die Standard-USt-Sätze (20, 7, 14) stammen aus dem Steuergesetzbuch — bitte prüfen.
 
 ## Buchungsjournal
-Der Reiter „Buchungsjournal“ steht in der Gruppe „Berichte und Buchhaltung“. Oben stehen der Zeitraum, die Soll- und Haben-Konten (Unterkonten inbegriffen) und das Suchfeld. In der Suche können mehrere Wörter stehen (alle müssen im Buchungstext, im Belegnamen oder in der Analytik vorkommen), Konten `soll:361` und `haben:70` (auch `dr:`/`cr:`) sowie Betragsgrenzen `>500`, `<1000`, `100..900`. Unter „Weitere Filter“ gibt es Belegart, Unternehmen (wenn es mehrere gibt), Geschäftspartner, Vertrag oder Mitarbeiter, Betragsgrenzen und die Prüfung auffälliger Buchungen (Nullbeträge, Soll = Haben, ohne Beleg, Storno); die Schaltflächen mit Zählern über der Tabelle wählen sie mit einem Klick aus.
+Der Reiter „Buchungsjournal“ steht links unter „Operationen“. Oben stehen der Zeitraum, die Soll- und Haben-Konten (Unterkonten inbegriffen) und das Suchfeld. In der Suche können mehrere Wörter stehen (alle müssen im Buchungstext, im Belegnamen oder in der Analytik vorkommen), Konten `soll:361` und `haben:70` (auch `dr:`/`cr:`) sowie Betragsgrenzen `>500`, `<1000`, `100..900`. Unter „Weitere Filter“ gibt es Belegart, Unternehmen (wenn es mehrere gibt), Geschäftspartner, Vertrag oder Mitarbeiter, Betragsgrenzen und die Prüfung auffälliger Buchungen (Nullbeträge, Soll = Haben, ohne Beleg, Storno); die Schaltflächen mit Zählern über der Tabelle wählen sie mit einem Klick aus.
 
 Ein Klick auf eine Spaltenüberschrift sortiert die Buchungen. „Ansicht“ ersetzt die Liste durch eine Zusammenfassung nach Belegen, Soll- oder Haben-Konten, Monaten, Belegarten oder Unternehmen; ein Klick auf eine Zeile der Zusammenfassung schränkt den Filter ein. „Kontenkorrespondenz“ zeigt Soll/Haben-Paare mit Beträgen, „In Tabelle (CSV)…“ speichert die Auswahl für Excel, „Filter zurücksetzen“ löscht alles.
 

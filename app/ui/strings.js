@@ -1,5 +1,6 @@
 // Словник: українська (основна), en, de, es, fr, ko, ja, zh-CN. Масив — чистий JSON.
 const STRINGS = [
+  ["Що за чим:", "Workflow:", "Ablauf:", "Orden de trabajo:", "Ordre des opérations :", "작업 순서:", "作業の流れ:", "操作顺序："],
   ["Список порожній. Створіть базу або додайте наявну.", "The list is empty. Create a database or add an existing one.", "Die Liste ist leer. Erstellen Sie eine Datenbank oder fügen Sie eine vorhandene hinzu.", "La lista está vacía. Cree una base o añada una existente.", "La liste est vide. Créez une base ou ajoutez-en une existante.", "목록이 비어 있습니다. 새 데이터베이스를 만들거나 기존 것을 추가하세요.", "一覧は空です。データベースを作成するか、既存のものを追加してください。", "列表为空。请新建数据库或添加现有数据库。"],
   ["Інформаційні бази", "Databases", "Datenbanken", "Bases de datos", "Bases de données", "데이터베이스", "データベース", "数据库"],
   ["Мова", "Language", "Sprache", "Idioma", "Langue", "언어", "言語", "语言"],
@@ -497,9 +498,6 @@ const STRINGS = [
   ["підсумований облік, {} міс.", "summed accounting, {} mo.", "summierte Erfassung, {} Mon.", "cómputo acumulado, {} meses", "décompte cumulé, {} mois", "누적 계산, {}개월", "累計管理、{}か月", "累计核算，{}个月"],
   ["надурочні за період: {} год", "overtime for the period: {} h", "Überstunden im Zeitraum: {} Std.", "horas extra del período: {} h", "heures supplémentaires de la période : {} h", "기간 초과 근무: {}시간", "期間の時間外：{}時間", "周期内加班：{}小时"],
   ["Обліковий період: 0 (звичайний облік) або 1, 2, 3, 4, 6, 12 місяців.", "Accounting period: 0 (ordinary) or 1, 2, 3, 4, 6, 12 months.", "Abrechnungszeitraum: 0 (gewöhnlich) oder 1, 2, 3, 4, 6, 12 Monate.", "Período de cómputo: 0 (ordinario) o 1, 2, 3, 4, 6, 12 meses.", "Période de référence : 0 (ordinaire) ou 1, 2, 3, 4, 6, 12 mois.", "정산 기간: 0(일반) 또는 1, 2, 3, 4, 6, 12개월.", "算定期間：0（通常）または1、2、3、4、6、12か月。", "核算周期：0（普通核算）或1、2、3、4、6、12个月。"],
-  ["Робота", "Work", "Arbeit", "Trabajo", "Travail", "업무", "業務", "日常工作"],
-  ["Звіти й облік", "Reports and ledgers", "Berichte und Bücher", "Informes y libros", "Rapports et registres", "보고서와 장부", "レポートと帳簿", "报表与账簿"],
-  ["Налаштування і довідники", "Settings and catalogs", "Einstellungen und Kataloge", "Ajustes y catálogos", "Réglages et référentiels", "설정 및 목록", "設定とマスタ", "设置与目录"],
   ["У таблицю (CSV)…", "To spreadsheet (CSV)…", "In Tabelle (CSV)…", "A hoja de cálculo (CSV)…", "Vers tableur (CSV)…", "표로 저장 (CSV)…", "表に保存（CSV）…", "导出为表格（CSV）…"],
   ["Куди зберегти проводки", "Where to save the entries", "Wohin die Buchungen speichern", "Dónde guardar los asientos", "Où enregistrer les écritures", "분개를 저장할 위치", "仕訳の保存先", "分录保存位置"],
   ["Проводки {} — {}", "Entries {} — {}", "Buchungen {} — {}", "Asientos {} — {}", "Écritures {} — {}", "분개 {} — {}", "仕訳 {} — {}", "分录 {} — {}"],

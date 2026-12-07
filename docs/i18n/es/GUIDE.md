@@ -12,7 +12,7 @@ Elija el idioma arriba a la derecha en la lista de bases. La elección se recuer
 4. Compare el balance de varios periodos con 1C.
 
 ## Consulta
-Pulse el encabezado de columna para ordenar; el campo inferior filtra (Enter); para números admite `>100` o `100..200`. Las secciones superiores agrupan los diarios por función; «Todos los datos» muestra cada tabla importada. «Balance» → cuenta → mayor → documento. En el mayor puede elegir una analítica.
+Pulse el encabezado de columna para ordenar; el campo inferior filtra (Enter); para números admite `>100` o `100..200`. Las secciones de la izquierda agrupan los diarios por función; sobre el diario, «Orden de trabajo» muestra el orden de los documentos y abre el que pulse; «Todos los datos» muestra cada tabla importada. «Balance» → cuenta → mayor → documento. En el mayor puede elegir una analítica.
 
 ## Vínculos
 Cada valor con subrayado punteado abre la ficha de su objeto. «Dónde se usa», al final, muestra catálogos, documentos, registros y asientos con ese objeto; desde allí se sigue. «Atrás» recorre la cadena.
@@ -64,7 +64,7 @@ Cada registro tiene «Vigente desde». Un cambio es un registro nuevo; los anter
 Los tipos de IVA predeterminados (20, 7, 14) proceden del Código Tributario: verifíquelos.
 
 ## Diario de asientos
-La pestaña «Diario de asientos» está en el grupo «Informes y contabilidad». Arriba están el periodo, las cuentas del debe y del haber (incluye subcuentas) y el cuadro de búsqueda. En la búsqueda se pueden escribir varias palabras (todas deben aparecer en el concepto, el nombre del documento o la analítica), cuentas `dt:361` y `ct:70` (también `dr:`/`cr:`) y límites de importe `>500`, `<1000`, `100..900`. «Más filtros» contiene el tipo de documento, la empresa (si hay varias), la contraparte, el contrato o el empleado, los límites de importe y el control de asientos sospechosos (importes cero, Debe = Haber, sin documento, extornos); los botones con contador sobre la tabla los seleccionan con un clic.
+La pestaña «Diario de asientos» está a la izquierda, bajo «Operaciones». Arriba están el periodo, las cuentas del debe y del haber (incluye subcuentas) y el cuadro de búsqueda. En la búsqueda se pueden escribir varias palabras (todas deben aparecer en el concepto, el nombre del documento o la analítica), cuentas `dt:361` y `ct:70` (también `dr:`/`cr:`) y límites de importe `>500`, `<1000`, `100..900`. «Más filtros» contiene el tipo de documento, la empresa (si hay varias), la contraparte, el contrato o el empleado, los límites de importe y el control de asientos sospechosos (importes cero, Debe = Haber, sin documento, extornos); los botones con contador sobre la tabla los seleccionan con un clic.
 
 Al pulsar el encabezado de una columna se ordenan los asientos. «Vista» sustituye la lista por un resumen por documentos, cuentas del debe o del haber, meses, tipos de documento o empresas; al pulsar una fila del resumen se acota el filtro. «Correspondencia de cuentas» muestra pares Debe/Haber con importes, «A tabla (CSV)…» guarda la selección para Excel y «Quitar filtro» lo borra todo.
 

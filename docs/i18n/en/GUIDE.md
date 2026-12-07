@@ -12,7 +12,7 @@ Choose the language at the top right of the database list. The choice is remembe
 4. Compare the trial balance for several periods with 1C.
 
 ## Browsing
-Click a column header to sort; type in the field below it to filter (Enter); numbers accept `>100` or `100..200`. The sections at the top group journals by function; “All data” shows every imported table. “Trial balance” → account → account card → document. In the card you can choose an analytics dimension.
+Click a column header to sort; type in the field below it to filter (Enter); numbers accept `>100` or `100..200`. The sections on the left group journals by function; above a section’s journal, “Workflow” shows the order of documents and opens the one you click; “All data” shows every imported table. “Trial balance” → account → account card → document. In the card you can choose an analytics dimension.
 
 ## Links
 Every value with a dotted underline opens the card of its object. “Where used” at the bottom of a card lists all catalogs, documents, registers and entries with that object; you can go on from there. “Back” retraces the chain.
@@ -64,7 +64,7 @@ Every entry has an “Effective from” date. A change is a new entry; earlier o
 The default VAT rates (20, 7, 14) come from the Tax Code — verify them.
 
 ## Entry journal
-The “Entry journal” tab is in the “Reports and accounting” group. At the top are the period, the Dr and Cr accounts (sub-accounts are included) and the search box. You can type several words (all must be found in the narrative, the document name or the analytics), accounts `dr:361` and `cr:70`, and amount limits `>500`, `<1000`, `100..900`. “More filters” has the document kind, company (when there are several), counterparty, contract or employee, amount limits and a check for suspicious entries (zero amounts, Dr = Cr, no document, reversals); the buttons with counters above the table select them in one click.
+The “Entry journal” tab is in the left panel under “Operations”. At the top are the period, the Dr and Cr accounts (sub-accounts are included) and the search box. You can type several words (all must be found in the narrative, the document name or the analytics), accounts `dr:361` and `cr:70`, and amount limits `>500`, `<1000`, `100..900`. “More filters” has the document kind, company (when there are several), counterparty, contract or employee, amount limits and a check for suspicious entries (zero amounts, Dr = Cr, no document, reversals); the buttons with counters above the table select them in one click.
 
 Clicking a column header sorts the entries. “View” replaces the list with a summary by documents, Dr or Cr accounts, months, document kinds or companies; clicking a summary row narrows the filter. “Account correspondence” shows Dr/Cr pairs with amounts, “To a table (CSV)…” saves the selection for Excel, “Clear filter” resets everything.
 
