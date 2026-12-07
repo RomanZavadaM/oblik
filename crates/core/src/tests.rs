@@ -331,6 +331,23 @@ fn analytics_kinds_come_from_the_chart_that_has_the_account() {
     assert_eq!(input::kinds_of(&c, &[0x36]).unwrap().len(), 2);
 }
 
+#[test]
+fn a_kind_without_values_is_searched_only_once() {
+    let (_dir, c) = base();
+    with_forms(&c);
+    let kind = [0x77u8];
+    assert_eq!(input::values_of(&c, &kind).unwrap(), input::Values::Unknown);
+    let saved: i64 = c
+        .query_row(
+            "SELECT count(*) FROM settings WHERE key = 'субконто.77' AND value = '-'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(saved, 1);
+    assert_eq!(input::values_of(&c, &kind).unwrap(), input::Values::Unknown);
+}
+
 /// Документ надходження грошей, рахунки з субконто та два борги за договором.
 fn with_forms(c: &Connection) {
     c.execute_batch(

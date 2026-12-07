@@ -207,7 +207,12 @@ pub(crate) enum Values {
     Unknown,
 }
 
-/// Звідки беруться значення виду субконто. Визначається один раз і запам'ятовується.
+/// Позначка «значень для виду не знайдено».
+const NO_VALUES: &str = "-";
+
+/// Звідки беруться значення виду субконто. Визначається один раз і запам'ятовується,
+/// зокрема й відсутність значень: пошук проходить усю аналітику проводок, а в програмі
+/// значення для такого виду вибрати все одно не можна.
 pub(crate) fn values_of(c: &Connection, kind: &[u8]) -> Result<Values> {
     let setting = format!("субконто.{}", hex(kind));
     let known: Option<String> = c
@@ -216,21 +221,20 @@ pub(crate) fn values_of(c: &Connection, kind: &[u8]) -> Result<Values> {
         .optional()?;
     match known.as_deref() {
         Some("") => return Ok(Values::Documents),
+        Some(NO_VALUES) => return Ok(Values::Unknown),
         Some(name) => return Ok(Values::Catalog(name.into())),
         None => {}
     }
     let found = detect(c, kind)?;
     let remember = match &found {
-        Values::Catalog(name) => Some(name.as_str()),
-        Values::Documents => Some(""),
-        Values::Unknown => None,
+        Values::Catalog(name) => name.as_str(),
+        Values::Documents => "",
+        Values::Unknown => NO_VALUES,
     };
-    if let Some(value) = remember {
-        c.execute(
-            "INSERT OR REPLACE INTO settings (key, value) VALUES (?1, ?2)",
-            (&setting, value),
-        )?;
-    }
+    c.execute(
+        "INSERT OR REPLACE INTO settings (key, value) VALUES (?1, ?2)",
+        (&setting, remember),
+    )?;
     Ok(found)
 }
 
