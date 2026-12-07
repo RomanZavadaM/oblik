@@ -5,6 +5,8 @@
 ## Language
 Choose the language at the top right of the database list. The choice is remembered. Only what the program displays is translated: account, document and field names from the 1C configuration and catalog data stay as they are in the database.
 
+**Working period** (at the top) limits document lists and the entry journal: month, quarter, year, since last year or all years, counted from the latest date in the database. Dates in a list can still be changed. **Directories** are split into daily, accounting setup, classifiers and other.
+
 ## Importing from 1C
 1. Close 1C and make a copy of the `1Cv8.1CD` file (or a `.dt` export from the Designer).
 2. “Import from 1C…”, enter the company name, choose the copy and where to save the new database (`.oblik`).

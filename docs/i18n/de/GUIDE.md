@@ -5,6 +5,8 @@
 ## Sprache
 Wählen Sie die Sprache oben rechts in der Datenbankliste. Die Wahl wird gespeichert. Übersetzt wird nur die Anzeige des Programms: Namen von Konten, Belegen und Feldern aus der 1C-Konfiguration sowie Stammdaten bleiben wie in der Datenbank.
 
+**Arbeitszeitraum** (oben) begrenzt Beleglisten und Buchungsjournal: Monat, Quartal, Jahr, seit dem Vorjahr oder alle Jahre, gerechnet ab dem letzten Datum der Datenbank. Die Daten einer Liste bleiben änderbar. **Stammdaten** sind in tägliche, Buchhaltungseinstellungen, Klassifikatoren und sonstige geteilt.
+
 ## Import aus 1C
 1. 1C schließen und die Datei `1Cv8.1CD` kopieren (oder im Konfigurator eine `.dt` exportieren).
 2. „Aus 1C importieren…“, Unternehmensnamen eingeben, die Kopie und den Speicherort der neuen Datenbank (`.oblik`) wählen.

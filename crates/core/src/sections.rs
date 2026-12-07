@@ -27,8 +27,74 @@ fn group_of(kind: &str) -> &'static str {
     }
 }
 
+// Довідники за тим, хто і як часто їх веде.
+// Щодня веде бухгалтер:
+const DAILY: &[&str] = &[
+    "Контрагенты",
+    "ДоговорыКонтрагентов",
+    "Номенклатура",
+    "Сотрудники",
+    "СотрудникиОрганизаций",
+    "ФизическиеЛица",
+    "ОсновныеСредства",
+    "НематериальныеАктивы",
+    "Склады",
+    "БанковскиеСчета",
+];
+// налаштовують один раз і змінюють зрідка:
+const SETUP: &[&str] = &[
+    "Организации",
+    "ПодразделенияОрганизаций",
+    "Подразделения",
+    "Должности",
+    "НоменклатурныеГруппы",
+    "СтатьиЗатрат",
+    "СтатьиДоходов",
+    "СтатьиДвиженияДенежныхСредств",
+    "Начисления",
+    "Удержания",
+    "СпособыОтраженияЗарплатыВРеглУчете",
+    "ТиповыеОперации",
+    "ТипыЦенНоменклатуры",
+];
+// спільні переліки, які майже не редагують:
+const CLASSIFIERS: &[&str] = &[
+    "Банки",
+    "Валюты",
+    "КлассификаторЕдиницИзмерения",
+    "КлассификаторКОАТУУ",
+    "КодыУКТВЭД",
+    "ВидыДоходовНДФЛ",
+    "НалоговыеИнспекции",
+    "СтатьиНалоговыхДеклараций",
+    "НалоговыеНазначенияАктивовИЗатрат",
+    "ПроизводственныеКалендари",
+    "ГрафикиРаботы",
+    "Налоги",
+];
+
+const CATALOG_ORDER: [&str; 4] = [
+    "Щоденні",
+    "Налаштування обліку",
+    "Класифікатори",
+    "Інші й службові",
+];
+
+fn catalog_group(name: &str) -> &'static str {
+    match name {
+        n if DAILY.contains(&n) => "Щоденні",
+        n if SETUP.contains(&n) => "Налаштування обліку",
+        n if CLASSIFIERS.contains(&n) => "Класифікатори",
+        _ => "Інші й службові",
+    }
+}
+
 fn add(section: &mut AppSection, table: TableInfo) {
     let title = group_of(&table.kind);
+    put(section, title, table);
+}
+
+fn put(section: &mut AppSection, title: &str, table: TableInfo) {
     match section.groups.iter_mut().find(|g| g.title == title) {
         Some(g) => g.tables.push(table),
         None => section.groups.push(Group {
@@ -39,7 +105,7 @@ fn add(section: &mut AppSection, table: TableInfo) {
 }
 
 /// Розділи з даними бази. Документи, яких немає в списку, — в «Інших документах»;
-/// усі довідники — у «Довідниках».
+/// усі довідники — у «Довідниках», поділені за тим, хто їх веде.
 pub fn sections(c: &Connection) -> Result<Vec<AppSection>> {
     let all = tables(c)?;
     let mut used = std::collections::HashSet::new();
@@ -86,9 +152,12 @@ pub fn sections(c: &Connection) -> Result<Vec<AppSection>> {
         if t.kind == "Документ" && !used.contains(&t.id) {
             add(&mut rest, t.clone());
         } else if t.kind == "Довідник" {
-            add(&mut catalogs, t.clone());
+            put(&mut catalogs, catalog_group(&t.name), t.clone());
         }
     }
+    catalogs
+        .groups
+        .sort_by_key(|g| CATALOG_ORDER.iter().position(|title| *title == g.title));
     out.push(rest);
     out.push(catalogs);
     out.retain(|s| !s.groups.is_empty());

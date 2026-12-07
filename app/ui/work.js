@@ -212,6 +212,8 @@ async function openWork(name) {
   view.forms = await load("forms", {}) ?? [];
   renderTabs();
   const period = await load("data_period", {});
+  view.first = period?.[0].slice(0, 10) ?? null;
+  view.anchor = period?.[1].slice(0, 10) ?? null;
   if (!period) {
     $("balance-table").replaceChildren(el("p", T("У базі немає проводок. Завантажте дані з 1С у списку баз."), "hint"));
     $("from").value = $("to").value = "";
@@ -279,7 +281,7 @@ async function showBalance() {
 async function openJournal() {
   tab("journal");
   if (view.journal) return;
-  $("journal-from").value = $("from").value;
+  $("journal-from").value = periodStart() || (view.first ?? $("from").value);
   $("journal-to").value = $("to").value;
   if ($("journal-from").value && $("journal-to").value) await formJournal();
 }
@@ -701,6 +703,28 @@ function renderTables() {
   $("tables").replaceChildren(...items);
 }
 
+// Робочий період: у документи й проводки глибше без потреби не заглядаємо.
+// Відлік — від останньої дати в базі; верхньої межі немає, щоб не сховати нове.
+function periodStart() {
+  const kind = $("work-period").value, last = view.anchor;
+  if (kind === "all" || !last) return "";
+  const year = Number(last.slice(0, 4)), month = Number(last.slice(5, 7));
+  const first = (y, m) => `${y}-${String(m).padStart(2, "0")}-01`;
+  if (kind === "month") return first(year, month);
+  if (kind === "quarter") return first(year, month - (month - 1) % 3);
+  return first(kind === "two" ? year - 1 : year, 1);
+}
+
+try { $("work-period").value = localStorage.getItem("period") || "year"; } catch { /* лишається рік */ }
+$("work-period").value ||= "year";
+$("work-period").onchange = async () => {
+  try { localStorage.setItem("period", $("work-period").value); } catch { /* вибір діє до закриття */ }
+  view.journal = null;
+  if (view.current === "journal") await openJournal();
+  const t = view.menu.flatMap(g => g.tables).find(t => t.id === view.table);
+  if (view.current === "data" && t) selectTable(t);
+};
+
 function selectTable(t) {
   view.table = t.id;
   view.tableName = t.name;
@@ -710,6 +734,7 @@ function selectTable(t) {
   view.by = "";
   view.document = t.kind === "Документ";
   $("search").value = $("data-from").value = $("data-to").value = "";
+  if (view.document) view.filter.from = $("data-from").value = periodStart();
   $("group").replaceChildren();
   $("dates").hidden = $("group-off").hidden = true;
   $("all-fields-label").hidden = !view.document;

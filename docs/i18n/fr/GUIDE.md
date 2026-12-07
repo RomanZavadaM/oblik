@@ -5,6 +5,8 @@
 ## Langue
 Choisissez la langue en haut à droite de la liste des bases. Le choix est mémorisé. Seul l’affichage du programme est traduit : les noms de comptes, documents et champs issus de la configuration 1C et les données des référentiels restent tels que dans la base.
 
+La **période de travail** (en haut) limite les listes de documents et le journal : mois, trimestre, année, depuis l’an dernier ou toutes les années, à partir de la dernière date de la base. Les dates d’une liste restent modifiables. Les **référentiels** sont répartis en quotidiens, paramétrage comptable, nomenclatures et autres.
+
 ## Importer depuis 1C
 1. Fermez 1C et copiez le fichier `1Cv8.1CD` (ou faites un export `.dt` depuis le Configurateur).
 2. « Importer depuis 1C… », saisissez le nom de l’entreprise, choisissez la copie et l’emplacement de la nouvelle base (`.oblik`).

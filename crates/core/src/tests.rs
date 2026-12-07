@@ -295,6 +295,8 @@ fn sections_group_tables_by_function() {
     assert_eq!(all[2].groups[0].tables[0].id, 1);
     assert_eq!(all[3].groups[0].tables[0].id, 4);
     assert_eq!(all[4].groups[0].tables.len(), 1);
+    // довідник, який веде бухгалтер, — у «Щоденних»
+    assert_eq!(all[4].groups[0].title, "Щоденні");
 }
 
 /// Документ надходження грошей, рахунки з субконто та два борги за договором.

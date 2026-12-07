@@ -1,5 +1,15 @@
 // Словник: українська (основна), en, de, es, fr, ko, ja, zh-CN. Масив — чистий JSON.
 const STRINGS = [
+  ["Робочий період", "Working period", "Arbeitszeitraum", "Periodo de trabajo", "Période de travail", "작업 기간", "作業期間", "工作期间"],
+  ["місяць", "month", "Monat", "mes", "mois", "월", "月", "月"],
+  ["квартал", "quarter", "Quartal", "trimestre", "trimestre", "분기", "四半期", "季度"],
+  ["рік", "year", "Jahr", "año", "année", "연도", "年", "年"],
+  ["з минулого року", "since last year", "seit dem Vorjahr", "desde el año anterior", "depuis l’an dernier", "작년부터", "昨年から", "自去年起"],
+  ["усі роки", "all years", "alle Jahre", "todos los años", "toutes les années", "전체 연도", "全期間", "全部年份"],
+  ["Щоденні", "Daily", "Täglich", "Diarios", "Quotidiens", "일상", "日常", "日常"],
+  ["Налаштування обліку", "Accounting setup", "Buchhaltungseinstellungen", "Configuración contable", "Paramétrage comptable", "회계 설정", "会計設定", "核算设置"],
+  ["Класифікатори", "Classifiers", "Klassifikatoren", "Clasificadores", "Nomenclatures", "분류표", "分類表", "分类表"],
+  ["Інші й службові", "Other and system", "Sonstige und systemintern", "Otros y de sistema", "Autres et système", "기타 및 시스템", "その他・システム", "其他与系统"],
   ["Що за чим:", "Workflow:", "Ablauf:", "Orden de trabajo:", "Ordre des opérations :", "작업 순서:", "作業の流れ:", "操作顺序："],
   ["Список порожній. Створіть базу або додайте наявну.", "The list is empty. Create a database or add an existing one.", "Die Liste ist leer. Erstellen Sie eine Datenbank oder fügen Sie eine vorhandene hinzu.", "La lista está vacía. Cree una base o añada una existente.", "La liste est vide. Créez une base ou ajoutez-en une existante.", "목록이 비어 있습니다. 새 데이터베이스를 만들거나 기존 것을 추가하세요.", "一覧は空です。データベースを作成するか、既存のものを追加してください。", "列表为空。请新建数据库或添加现有数据库。"],
   ["Інформаційні бази", "Databases", "Datenbanken", "Bases de datos", "Bases de données", "데이터베이스", "データベース", "数据库"],

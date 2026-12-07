@@ -5,6 +5,8 @@
 ## Idioma
 Elija el idioma arriba a la derecha en la lista de bases. La elección se recuerda. Solo se traduce lo que muestra el programa: los nombres de cuentas, documentos y campos de la configuración 1C y los datos de catálogos quedan como en la base.
 
+El **periodo de trabajo** (arriba) limita las listas de documentos y el diario: mes, trimestre, año, desde el año anterior o todos, contado desde la última fecha de la base. Las fechas de cada lista se pueden cambiar. Los **catálogos** se dividen en diarios, configuración contable, clasificadores y otros.
+
 ## Importar desde 1C
 1. Cierre 1C y haga una copia del archivo `1Cv8.1CD` (o una exportación `.dt` desde el Configurador).
 2. «Importar de 1C…», escriba el nombre de la empresa, elija la copia y dónde guardar la base nueva (`.oblik`).
