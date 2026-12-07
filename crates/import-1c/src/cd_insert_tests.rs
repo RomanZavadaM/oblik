@@ -49,7 +49,14 @@ fn empty_leaf(mask: u32) -> Vec<u8> {
     page[0] = 2;
     page[4..12].fill(0xff);
     page[14..18].copy_from_slice(&mask.to_le_bytes());
-    for (at, value) in [(18, 0xffu16), (20, 0xff), (22, 16), (24, 8), (26, 8), (28, 4)] {
+    for (at, value) in [
+        (18, 0xffu16),
+        (20, 0xff),
+        (22, 16),
+        (24, 8),
+        (26, 8),
+        (28, 4),
+    ] {
         page[at..at + 2].copy_from_slice(&value.to_le_bytes());
     }
     page
@@ -142,7 +149,10 @@ fn inserts_a_record_with_its_keys_and_grows_the_file() {
     let new = record(200, "тр000000999");
     assert_eq!(db.insert_record(&table, &new).unwrap(), 105);
 
-    assert_eq!(std::fs::metadata(&path).unwrap().len(), before + PAGE as u64);
+    assert_eq!(
+        std::fs::metadata(&path).unwrap().len(),
+        before + PAGE as u64
+    );
     let mut db = Database::open(&path).unwrap();
     let table = db.tables().unwrap().remove(0);
     let mut records = Vec::new();
@@ -159,7 +169,10 @@ fn inserts_a_record_with_its_keys_and_grows_the_file() {
     assert_eq!(top, new[1..17]);
     let (numbers, top) = read_index(&mut db, &table, 1, 51);
     assert_eq!(numbers, [1, 105]);
-    assert_eq!(top, padded(&[&number_key(&new[17..]).unwrap(), &new[1..17]], 51));
+    assert_eq!(
+        top,
+        padded(&[&number_key(&new[17..]).unwrap(), &new[1..17]], 51)
+    );
 }
 
 #[test]
