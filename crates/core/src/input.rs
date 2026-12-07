@@ -121,6 +121,10 @@ pub struct Line {
 #[serde(default)]
 pub struct Input {
     pub form: String,
+    /// Документ, з якого зроблено копію: його реквізити, яких немає у формі, переносяться.
+    pub source: String,
+    /// Номер касового ордера в межах року.
+    pub order: String,
     /// Заповнений лише для вже записаного документа.
     pub id: String,
     pub date: String,
@@ -1191,7 +1195,9 @@ fn finish(
             ),
         ),
     )?;
+    let order = carry(c, table, input, id, &input.date)?;
     let stored = Input {
+        order,
         id: hex(id),
         number: number.into(),
         titles: BTreeMap::new(),
@@ -1203,6 +1209,63 @@ fn finish(
         (id, form.name, json),
     )?;
     Ok(())
+}
+
+/// Реквізити шапки, яких немає у формі введення.
+const CARRIED: &[&str] = &[
+    "ПринятоОт",
+    "Выдать",
+    "Основание",
+    "Приложение",
+    "Ответственный",
+    "СчетОрганизации",
+    "НазначениеДенежныхСредств",
+];
+
+/// Переносить у копію реквізити з документа-зразка й дає касовому ордеру
+/// наступний номер у межах року. Повертає цей номер.
+fn carry(c: &Connection, t: &Table, input: &Input, id: &[u8], date: &str) -> Result<String> {
+    let key = t.sql("ID");
+    if !input.source.is_empty() {
+        let source = unhex(&input.source)?;
+        for name in CARRIED {
+            if t.column(name).is_some() {
+                let column = t.sql(name);
+                c.execute(
+                    &format!(
+                        "UPDATE t{0} SET {column} =
+                             (SELECT {column} FROM t{0} WHERE {key} = ?2)
+                         WHERE {key} = ?1 AND ({column} IS NULL OR {column} = ''
+                             OR {column} = zeroblob(16))",
+                        t.id
+                    ),
+                    (id, &source),
+                )?;
+            }
+        }
+    }
+    if t.column("НомерОрдера").is_none() {
+        return Ok(String::new());
+    }
+    let column = t.sql("НомерОрдера");
+    let order = match input.order.as_str() {
+        "" => c.query_row(
+            &format!(
+                "SELECT CAST(ifnull(max(CAST({column} AS INTEGER)), 0) + 1 AS TEXT) FROM t{}
+                 WHERE substr({}, 1, 4) = substr(?2, 1, 4) AND {key} <> ?1",
+                t.id,
+                t.sql("Date_Time")
+            ),
+            (id, date),
+            |r| r.get::<_, String>(0),
+        )?,
+        kept => kept.to_string(),
+    };
+    c.execute(
+        &format!("UPDATE t{} SET {column} = ?2 WHERE {key} = ?1", t.id),
+        (id, &order),
+    )?;
+    Ok(order)
 }
 
 /// Введений у програмі документ, придатний для редагування.
@@ -1424,6 +1487,7 @@ pub fn draft(c: &Connection, id: &str) -> Result<Input> {
         let goods = goods::read(c, &form, &table, &value)?;
         return Ok(Input {
             form: form.name.into(),
+            source: id.into(),
             operation: match operation {
                 Value::Blob(b) => hex(&b),
                 _ => String::new(),
@@ -1542,6 +1606,7 @@ pub fn draft(c: &Connection, id: &str) -> Result<Input> {
     };
     Ok(Input {
         form: form.name.into(),
+        source: id.into(),
         operation,
         comment: comment.unwrap_or_default(),
         lines,

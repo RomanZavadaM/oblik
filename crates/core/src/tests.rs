@@ -428,6 +428,33 @@ fn count(c: &Connection, sql: &str) -> i64 {
 }
 
 #[test]
+fn a_copy_keeps_header_requisites_and_gets_the_next_order_number() {
+    let (_dir, c) = base();
+    with_forms(&c);
+    c.execute_batch(
+        "ALTER TABLE t1 ADD COLUMN c7; ALTER TABLE t1 ADD COLUMN c8;
+         INSERT INTO src_column VALUES (1,7,'Fld7','Основание','Підстава','str',0),
+             (1,8,'Fld8','НомерОрдера','Номер ордеру','str',0);",
+    )
+    .unwrap();
+    let first = save(&c, &receipt("12")).unwrap();
+    c.execute_batch("UPDATE t1 SET c7 = 'Договір' WHERE c8 = '1';")
+        .unwrap();
+    let copy = Input {
+        source: first,
+        ..receipt("5")
+    };
+    let second = save(&c, &copy).unwrap();
+    let copied = "SELECT count(*) FROM t1 WHERE c7 = 'Договір' AND c8 = '2'";
+    assert_eq!(count(&c, copied), 1);
+    // зміна документа не міняє його номера ордера
+    let mut edit = own(&c, &second).unwrap().unwrap();
+    edit.lines[0].amount = "6".into();
+    save(&c, &edit).unwrap();
+    assert_eq!(count(&c, copied), 1);
+}
+
+#[test]
 fn payment_closes_oldest_debts_and_can_be_edited_and_deleted() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("f.oblik");
