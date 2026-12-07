@@ -80,6 +80,7 @@ jobs:
             target/release/examples/show.exe
             target/release/examples/patch.exe
             target/release/examples/setnum.exe
+            target/release/examples/insert.exe
             target/release/examples/import.exe
             target/release/examples/bench.exe
           if-no-files-found: error
