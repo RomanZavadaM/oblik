@@ -38,8 +38,7 @@ fn equal_totals_are_summed() {
 }
 
 #[test]
-fn the_primary_number_follows_the_sample() {
-    assert_eq!(primary_number("", "5", "tr00-000007"), "");
-    assert_eq!(primary_number("4", "5", "tr00-000007"), "5");
-    assert_eq!(primary_number("4", "", "tr00-000056"), "56");
+fn the_primary_number_without_incoming_data() {
+    assert_eq!(primary_number("5", "tr00-000007"), "5");
+    assert_eq!(primary_number("", "tr00-000056"), "56");
 }

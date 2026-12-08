@@ -117,12 +117,9 @@ fn same(field: Option<&[u8]>, key: &[u8]) -> bool {
     field.is_some_and(|f| f.len() >= key.len() && &f[f.len() - key.len()..] == key)
 }
 
-/// Номер первинного документа: порожній, якщо в зразка порожній; інакше номер ордера
-/// або номер документа без префікса та нулів.
-fn primary_number(sample: &str, order: &str, number: &str) -> String {
-    if sample.is_empty() {
-        return String::new();
-    }
+/// Номер первинного документа без вхідних реквізитів: номер ордера або номер документа
+/// без префікса та нулів.
+fn primary_number(order: &str, number: &str) -> String {
     if !order.is_empty() {
         return order.to_string();
     }
@@ -220,6 +217,8 @@ struct Posting {
     when: [u8; 7],
     number: String,
     order: String,
+    /// Номер і дата вхідного документа — у видів, що їх мають.
+    incoming: Option<(String, [u8; 7])>,
 }
 
 type Rows<'a> = Vec<(&'a Table, Vec<u8>)>;
@@ -799,7 +798,19 @@ impl Database {
         if get(document, &record, "_POSTED")? != [0] {
             return Err(refuse("уже проведений"));
         }
+        let incoming = match (
+            field(&header, "НомерВходящегоДокумента"),
+            field(&header, "ДатаВходящегоДокумента"),
+        ) {
+            (Ok(number), Ok(date)) => {
+                let date = value(document, &record, &date)
+                    .and_then(|d| d.get(d.len().saturating_sub(7)..)?.try_into().ok());
+                Some((text_of(document, &record, &number), date.unwrap_or([0; 7])))
+            }
+            _ => None,
+        };
         let posting = Posting {
+            incoming,
             own: own.to_vec(),
             id,
             kind,
@@ -1116,18 +1127,15 @@ impl Database {
             })?;
             if let Some(mut row) = sample {
                 set(table, &mut row, &format!("{document}_RRREF"), &posting.id)?;
-                let primary = primary_number(
-                    &text_of(table, &row, &number),
-                    &posting.order,
-                    &posting.number,
-                );
-                put_text(table, &mut row, &number, &primary)?;
-                // без номера первинного документа немає і його дати
-                let when = if primary.is_empty() {
-                    [0; 7]
-                } else {
-                    posting.when
+                // дані первинного документа: вхідні з самого документа, інакше його номер
+                let (primary, when) = match &posting.incoming {
+                    Some((number, date)) => (number.clone(), *date),
+                    None => (
+                        primary_number(&posting.order, &posting.number),
+                        posting.when,
+                    ),
                 };
+                put_text(table, &mut row, &number, &primary)?;
                 set(table, &mut row, &date, &when)?;
                 set(table, &mut row, &registered, &posting.when)?;
                 put_text(table, &mut row, &registrar, &posting.number)?;
