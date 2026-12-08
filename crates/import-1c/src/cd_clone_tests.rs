@@ -107,7 +107,10 @@ fn copies_the_document_with_its_part_and_journal() {
     let part = db
         .matching(&tables[1], "_DOCUMENT1_IDRREF", &[9; 16])
         .unwrap();
-    assert_eq!(value(&tables[1], &part[0], "_KEYFIELD"), Some(&[5u8; 4][..]));
+    assert_eq!(
+        value(&tables[1], &part[0], "_KEYFIELD"),
+        Some(&[5u8; 4][..])
+    );
     let journal = db.matching(&tables[2], "_DOCUMENTRREF", &[9; 16]).unwrap();
     assert_eq!(value(&tables[2], &journal[0], "_POSTED"), Some(&[0u8][..]));
 }

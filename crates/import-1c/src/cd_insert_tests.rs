@@ -208,7 +208,12 @@ fn a_packed_leaf_reads_back_the_same_keys() {
 }
 
 /// Обходить дерево: повертає всі записи по порядку й перевіряє ключі у вузлах.
-fn walk(db: &mut Database, object: &super::super::Object, at: u64, length: usize) -> Vec<(Vec<u8>, u32)> {
+fn walk(
+    db: &mut Database,
+    object: &super::super::Object,
+    at: u64,
+    length: usize,
+) -> Vec<(Vec<u8>, u32)> {
     let mut page = vec![0; PAGE];
     db.read(object, at, &mut page).unwrap();
     if page[0] & 2 != 0 {
@@ -245,7 +250,12 @@ fn full_pages_split_up_to_a_new_root() {
         let head = u64::from(u32_at(&heads, 4 + 4 * i));
         let mut root = [0; 4];
         db.read(&object, head, &mut root).unwrap();
-        let all = walk(&mut db, &object, u64::from(u32::from_le_bytes(root)), length);
+        let all = walk(
+            &mut db,
+            &object,
+            u64::from(u32::from_le_bytes(root)),
+            length,
+        );
         assert_eq!(all.len(), 13_001);
         assert!(all.windows(2).all(|w| w[0] < w[1]), "порядок ключів");
     }

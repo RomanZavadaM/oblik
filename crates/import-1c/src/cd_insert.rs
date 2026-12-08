@@ -177,7 +177,12 @@ impl Database {
     }
 
     /// Дописує об'єкту сторінки в кінці файла; довжину об'єкта не змінює.
-    fn extend_object(&mut self, number: u32, object: &mut super::Object, add: usize) -> io::Result<()> {
+    fn extend_object(
+        &mut self,
+        number: u32,
+        object: &mut super::Object,
+        add: usize,
+    ) -> io::Result<()> {
         for _ in 0..add {
             let head = self.page(number)?;
             let tables: Vec<u32> = (0..(PAGE - 24) / 4)

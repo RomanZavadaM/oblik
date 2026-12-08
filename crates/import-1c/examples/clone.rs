@@ -27,7 +27,10 @@ fn main() {
     let mut db = Database::open_rw(a[0].as_ref()).unwrap();
     for i in 0..count {
         let mut id = source;
-        for (b, x) in id[..4].iter_mut().zip((seed.wrapping_add(i) | 1).to_be_bytes()) {
+        for (b, x) in id[..4]
+            .iter_mut()
+            .zip((seed.wrapping_add(i) | 1).to_be_bytes())
+        {
             *b ^= x;
         }
         let new = NewDocument {
