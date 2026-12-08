@@ -6,11 +6,16 @@ fn the_side_hash_follows_changed_values() {
     let mut first = [0u8; 16];
     first[0] = 1;
     first[12] = 2;
-    assert_eq!(part(&[0, 0, 0, 3], &first), 2 * 625 + 125 + 75);
+    assert_eq!(part(&[8], &[0, 0, 0, 3], &first), 2 * 625 + 125 + 75);
     // середні слова посилання на число не впливають
     first[5] = 200;
-    assert_eq!(part(&[0, 0, 0, 3], &first), 2 * 625 + 125 + 75);
+    assert_eq!(part(&[8], &[0, 0, 0, 3], &first), 2 * 625 + 125 + 75);
     assert_eq!(rehash(100, &[(10, 11), (7, 7), (1, 3)]), 100 + 25 + 2);
+    // «не визначено» відрізняється на сталу
+    assert_eq!(
+        part(&[1], &[0; 4], &[0; 16]),
+        part(&[8], &[0; 4], &[0; 16]).wrapping_add(0x7fff_ffe7)
+    );
     // число знакове, 32-бітне
     assert_eq!(rehash(i64::from(i32::MAX), &[(0, 1)]), i64::from(i32::MIN));
     assert_eq!(rehash(-5, &[]), -5);

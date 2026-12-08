@@ -14,7 +14,9 @@ use std::io;
 const CURRENT: [u8; 7] = [0x39, 0x99, 0x11, 0x01, 0, 0, 0];
 
 /// Внесок значення аналітики в контрольне число сторони проводки.
-fn part(table: &[u8], reference: &[u8]) -> u32 {
+fn part(kind: &[u8], table: &[u8], reference: &[u8]) -> u32 {
+    // «не визначено» (тип 1) входить у число інакше, ніж посилання
+    let undefined = if kind == [1] { 0x7fff_ffe7 } else { 0 };
     let word = |i: usize| {
         reference
             .get(i..i + 4)
@@ -25,6 +27,7 @@ fn part(table: &[u8], reference: &[u8]) -> u32 {
         .wrapping_mul(625)
         .wrapping_add(word(0).wrapping_mul(125))
         .wrapping_add(table.wrapping_mul(25))
+        .wrapping_add(undefined)
 }
 
 /// Нове контрольне число: старе плюс різниця значень. Пари «було, стало» мають бути
@@ -342,6 +345,7 @@ fn compose(
                 .try_into()
                 .map_err(|_| refuse("незрозумілий вид аналітики"))?;
             let was = part(
+                get(dims, row, "_VALUE_TYPE")?,
                 get(dims, row, "_VALUE_RTREF")?,
                 get(dims, row, "_VALUE_RRREF")?,
             );
@@ -369,6 +373,7 @@ fn compose(
                 }
             }
             let now = part(
+                get(dims, row, "_VALUE_TYPE")?,
                 get(dims, row, "_VALUE_RTREF")?,
                 get(dims, row, "_VALUE_RRREF")?,
             );
