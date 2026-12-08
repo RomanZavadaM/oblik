@@ -855,31 +855,20 @@ impl Database {
             }
         }
 
-        let mut changed: Vec<(&Table, u64, Vec<u8>)> = Vec::new();
-        for total in &totals {
-            let table = find(&total.table).ok_or_else(|| refuse("немає таблиці підсумків"))?;
-            let mut found = None;
-            self.scan(table, &mut |i, r| {
-                if total
-                    .keys
-                    .iter()
-                    .all(|(name, key)| same(value(table, r, name), key))
-                {
-                    found = Some((i, r.to_vec()));
-                }
-            })?;
-            let (i, mut row) = found.ok_or_else(|| refuse("немає рядка підсумків"))?;
-            for (name, delta) in &total.deltas {
-                let sum = numeric(table, &row, name)? + delta;
-                put_number(table, &mut row, name, sum)?;
-            }
-            changed.push((table, i, row));
+        // рядка залишку може не бути, якщо залишок був нульовим: тоді він заводиться
+        let mut fresh: Rows = Vec::new();
+        let changed = self.apply_totals(tables, &totals, &mut fresh)?;
+        for (table, row) in &fresh {
+            self.can_insert(table, row)?;
         }
 
         let rows = doomed.len();
         for (table, number) in doomed {
             let number = u32::try_from(number).map_err(|_| refuse("забагато записів"))?;
             self.delete_record(table, number)?;
+        }
+        for (table, row) in fresh {
+            self.insert_record(table, &row)?;
         }
         for (table, i, row) in changed {
             self.rewrite(table, i, &row)?;
@@ -1137,43 +1126,7 @@ impl Database {
         }
 
         // пошук рядків підсумків — ще до першого запису
-        let mut changed: Vec<(&Table, u64, Vec<u8>)> = Vec::new();
-        for total in &totals {
-            let table = find(&total.table).ok_or_else(|| refuse("немає таблиці підсумків"))?;
-            let mut found = None;
-            let mut any = None;
-            self.scan(table, &mut |i, r| {
-                if total
-                    .keys
-                    .iter()
-                    .all(|(name, key)| same(value(table, r, name), key))
-                {
-                    found = Some((i, r.to_vec()));
-                }
-                any.get_or_insert_with(|| r.to_vec());
-            })?;
-            match found {
-                Some((i, mut row)) => {
-                    for (name, delta) in &total.deltas {
-                        let sum = numeric(table, &row, name)? + delta;
-                        put_number(table, &mut row, name, sum)?;
-                    }
-                    changed.push((table, i, row));
-                }
-                None => {
-                    let mut row = any.ok_or_else(|| refuse("таблиця підсумків порожня"))?;
-                    // суми й обороти чужого рядка не переносяться
-                    clear_amounts(table, &mut row)?;
-                    for (name, key) in &total.keys {
-                        set(table, &mut row, name, key)?;
-                    }
-                    for (name, delta) in &total.deltas {
-                        put_number(table, &mut row, name, *delta)?;
-                    }
-                    inserts.push((table, row));
-                }
-            }
-        }
+        let changed = self.apply_totals(tables, &totals, &mut inserts)?;
 
         let rows = inserts.len();
         for (table, row) in &inserts {
@@ -1204,6 +1157,56 @@ impl Database {
             }
         }
         Ok(rows)
+    }
+
+    /// Нові значення наявних рядків підсумків; рядки, яких ще немає, дописуються в `fresh`.
+    fn apply_totals<'a>(
+        &mut self,
+        tables: &'a [Table],
+        totals: &[Total],
+        fresh: &mut Rows<'a>,
+    ) -> io::Result<Vec<(&'a Table, u64, Vec<u8>)>> {
+        let mut changed = Vec::new();
+        for total in totals {
+            let table = tables
+                .iter()
+                .find(|t| t.name == total.table)
+                .ok_or_else(|| refuse("немає таблиці підсумків"))?;
+            let mut found = None;
+            let mut any = None;
+            self.scan(table, &mut |i, r| {
+                if total
+                    .keys
+                    .iter()
+                    .all(|(name, key)| same(value(table, r, name), key))
+                {
+                    found = Some((i, r.to_vec()));
+                }
+                any.get_or_insert_with(|| r.to_vec());
+            })?;
+            match found {
+                Some((i, mut row)) => {
+                    for (name, delta) in &total.deltas {
+                        let sum = numeric(table, &row, name)? + delta;
+                        put_number(table, &mut row, name, sum)?;
+                    }
+                    changed.push((table, i, row));
+                }
+                None => {
+                    let mut row = any.ok_or_else(|| refuse("таблиця підсумків порожня"))?;
+                    // суми й обороти чужого рядка не переносяться
+                    clear_amounts(table, &mut row)?;
+                    for (name, key) in &total.keys {
+                        set(table, &mut row, name, key)?;
+                    }
+                    for (name, delta) in &total.deltas {
+                        put_number(table, &mut row, name, *delta)?;
+                    }
+                    fresh.push((table, row));
+                }
+            }
+        }
+        Ok(changed)
     }
 
     /// Регістри накопичення (з оборотами) та відомостей, рухи яких Oblik записав для
