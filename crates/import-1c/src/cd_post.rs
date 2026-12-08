@@ -151,6 +151,9 @@ struct Line {
     quantity: [Option<i64>; 2],
     organization: [u8; 16],
     tax: [[u8; 16]; 2],
+    currency: [[u8; 16]; 2],
+    foreign: [i64; 2],
+    tax_amount: [i64; 2],
     note: String,
     active: bool,
     /// (сторона, вид) → значення
@@ -223,7 +226,8 @@ fn lines(base: &Connection, id: &[u8]) -> io::Result<Vec<Line>> {
     let mut query = base
         .prepare_cached(
             "SELECT line, dt, ct, amount, qty_dt, qty_ct, org, tax_dt, tax_ct,
-                    ifnull(note, ''), active
+                    ifnull(note, ''), active, cur_dt, cur_ct,
+                    ifnull(fx_dt, 0), ifnull(fx_ct, 0), ifnull(nu_dt, 0), ifnull(nu_ct, 0)
              FROM entry WHERE doc = ?1 ORDER BY line",
         )
         .map_err(sql)?;
@@ -243,6 +247,12 @@ fn lines(base: &Connection, id: &[u8]) -> io::Result<Vec<Line>> {
                 reference(r.get(7).map_err(sql)?),
                 reference(r.get(8).map_err(sql)?),
             ],
+            currency: [
+                reference(r.get(11).map_err(sql)?),
+                reference(r.get(12).map_err(sql)?),
+            ],
+            foreign: [r.get(13).map_err(sql)?, r.get(14).map_err(sql)?],
+            tax_amount: [r.get(15).map_err(sql)?, r.get(16).map_err(sql)?],
             note: r.get(9).map_err(sql)?,
             active: r.get(10).map_err(sql)?,
             dims: BTreeMap::new(),
@@ -324,11 +334,15 @@ fn compose(
                 line.quantity[side].unwrap_or(0),
             )?;
         }
-        // валютних і податкових сум Oblik не веде
-        for name in ["ВалютнаяСумма", "СуммаНУ"] {
+        let currency = book.reference(&format!("Валюта{suffix}"))?;
+        put_ref(table, &mut entry, &currency, &line.currency[side])?;
+        for (name, amount) in [
+            ("ВалютнаяСумма", line.foreign[side]),
+            ("СуммаНУ", line.tax_amount[side]),
+        ] {
             let name = book.plain(&format!("{name}{suffix}"))?;
             if present(table, &entry, &name) {
-                put_number(table, &mut entry, &name, 0)?;
+                put_number(table, &mut entry, &name, amount)?;
             }
         }
         let flag = [0x10 | side as u8];
@@ -666,9 +680,18 @@ impl Database {
             let to = from.replace(&format!("{upper}RREF"), "RREF");
             keys.push((to, get(table, entry, &from)?.to_vec()));
         }
-        let quantity = book.plain(&format!("Количество{suffix}"))?;
-        let counted = present(table, entry, &quantity);
-        let total_quantity = quantity.trim_end_matches(&upper).to_string();
+        // кількість, валютна й податкова суми: лише там, де рахунок їх веде
+        let mut resources = Vec::new();
+        for (name, amount) in [
+            ("Количество", line.quantity[side].unwrap_or(0)),
+            ("ВалютнаяСумма", line.foreign[side]),
+            ("СуммаНУ", line.tax_amount[side]),
+        ] {
+            let from = book.plain(&format!("{name}{suffix}"))?;
+            if present(table, entry, &from) {
+                resources.push((from.trim_end_matches(&upper).to_string(), sign * amount));
+            }
+        }
         let mut levels = vec![0];
         if !kinds.is_empty() {
             levels.push(kinds.len());
@@ -706,10 +729,12 @@ impl Database {
             // чого немає в ключі цієї таблиці, те не порівнюється
             keys.retain(|(name, _)| totals_table.field(name).is_some());
             let mut deltas = vec![(amount.clone(), sign * line.amount)];
-            if counted && totals_table.field(&total_quantity).is_some() {
-                let quantity = sign * line.quantity[side].unwrap_or(0);
-                deltas.push((total_quantity.clone(), quantity));
-            }
+            deltas.extend(
+                resources
+                    .iter()
+                    .filter(|(name, _)| totals_table.field(name).is_some())
+                    .cloned(),
+            );
             add(
                 totals,
                 Total {

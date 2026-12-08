@@ -744,8 +744,10 @@ impl Loader<'_> {
         };
         self.c
             .prepare_cached(
-                "INSERT INTO entry (period, doc, line, dt, ct, amount, qty_dt, qty_ct, org, note, active)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+                "INSERT INTO entry (period, doc, line, dt, ct, amount, qty_dt, qty_ct, org, note, active,
+                     tax_dt, tax_ct, cur_dt, cur_ct, fx_dt, fx_ct, nu_dt, nu_ct)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11,
+                     ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)",
             )?
             .execute(params_from_iter([
                 match get("Period") {
@@ -762,6 +764,14 @@ impl Loader<'_> {
                 get("Организация"),
                 get("Содержание"),
                 get("Active"),
+                get("НалоговоеНазначениеDt"),
+                get("НалоговоеНазначениеCt"),
+                get("ВалютаDt"),
+                get("ВалютаCt"),
+                number("ВалютнаяСуммаDt", 2),
+                number("ВалютнаяСуммаCt", 2),
+                number("СуммаНУDt", 2),
+                number("СуммаНУCt", 2),
             ]))?;
         self.summary.entries += 1;
         Ok(())

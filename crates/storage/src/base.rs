@@ -71,6 +71,13 @@ const MIGRATIONS: &[&str] = &[
     "CREATE TABLE policy_log (id INTEGER PRIMARY KEY, entry TEXT NOT NULL);",
     // підсумований облік: обліковий період у місяцях; 0 — звичайний облік
     "ALTER TABLE regime ADD COLUMN period INTEGER NOT NULL DEFAULT 0;",
+    // валюта, валютна та податкова суми сторін проводки
+    "ALTER TABLE entry ADD COLUMN cur_dt BLOB;
+     ALTER TABLE entry ADD COLUMN cur_ct BLOB;
+     ALTER TABLE entry ADD COLUMN fx_dt INTEGER;
+     ALTER TABLE entry ADD COLUMN fx_ct INTEGER;
+     ALTER TABLE entry ADD COLUMN nu_dt INTEGER;
+     ALTER TABLE entry ADD COLUMN nu_ct INTEGER;",
 ];
 
 fn pragma(c: &Connection, name: &str) -> Result<i64> {
