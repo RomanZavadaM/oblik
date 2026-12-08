@@ -311,7 +311,12 @@ fn compose(
         put_ref(table, &mut entry, &tax, &line.tax[side])?;
         let quantity = book.plain(&format!("Количество{suffix}"))?;
         if present(table, &entry, &quantity) {
-            put_number(table, &mut entry, &quantity, line.quantity[side].unwrap_or(0))?;
+            put_number(
+                table,
+                &mut entry,
+                &quantity,
+                line.quantity[side].unwrap_or(0),
+            )?;
         }
         // валютних і податкових сум Oblik не веде
         for name in ["ВалютнаяСумма", "СуммаНУ"] {
@@ -531,8 +536,7 @@ impl Database {
                     continue;
                 };
                 let when = get(table, real, "_PERIOD")?;
-                let (mut entry, sides) =
-                    compose(base, &book, &samples, sample, &line, &id, when)?;
+                let (mut entry, sides) = compose(base, &book, &samples, sample, &line, &id, when)?;
                 let kind = get(table, real, "_RECORDERTREF")?;
                 set(table, &mut entry, "_RECORDERTREF", kind)?;
                 checked.entries += 1;
@@ -941,10 +945,16 @@ impl Database {
                 let mut row = sample.clone();
                 set(table, &mut row, "_PERIOD", &posting.when)?;
                 set(table, &mut row, "_RECORDERRREF", &posting.id)?;
-                set(table, &mut row, "_RECORDERTREF", &posting.kind.to_be_bytes())?;
+                set(
+                    table,
+                    &mut row,
+                    "_RECORDERTREF",
+                    &posting.kind.to_be_bytes(),
+                )?;
                 self.overlay_row(base, table, &mut row, &movement)?;
                 // «вид номер»: вид лишається зі зразка, номер — цього ордера
-                if let Ok(name) = field(&names, "НомерПлатежногоДокумента") {
+                if let Ok(name) = field(&names, "НомерПлатежногоДокумента")
+                {
                     let was = text_of(table, &sample, &name);
                     if let Some((kind, _)) = was.rsplit_once(' ') {
                         if !posting.order.is_empty() {
