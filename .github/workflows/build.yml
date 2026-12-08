@@ -85,6 +85,7 @@ jobs:
             target/release/examples/export.exe
             target/release/examples/import.exe
             target/release/examples/bench.exe
+            target/release/examples/make.exe
           if-no-files-found: error
           retention-days: 14
       # Передача в завдання release; постійне місце збірок — Releases
