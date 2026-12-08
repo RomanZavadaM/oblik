@@ -62,3 +62,10 @@ fn a_new_totals_row_starts_from_zero() {
     assert_eq!(numeric(&table, &row, "_TURNOVERDT2").unwrap(), 0);
     assert_eq!(numeric(&table, &row, "_SPLITTER").unwrap(), 7);
 }
+
+#[test]
+fn a_key_takes_the_width_of_the_totals_field() {
+    assert_eq!(fitted(&[7, 8], 2), [7, 8]);
+    assert_eq!(fitted(&[7, 8], 3), [1, 7, 8]);
+    assert_eq!(fitted(&[1, 7, 8], 2), [7, 8]);
+}

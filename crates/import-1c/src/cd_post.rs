@@ -143,6 +143,16 @@ fn clear_amounts(table: &Table, row: &mut [u8]) -> io::Result<()> {
     Ok(())
 }
 
+/// Значення потрібної довжини: з позначкою «заповнено» або без неї.
+fn fitted(value: &[u8], size: usize) -> Vec<u8> {
+    if value.len() >= size {
+        return value[value.len() - size..].to_vec();
+    }
+    let mut out = vec![1; size - value.len()];
+    out.extend_from_slice(value);
+    out
+}
+
 /// Поле `.1CD` за назвою реквізиту.
 fn field(source: &Source, name: &str) -> io::Result<String> {
     source
@@ -1218,7 +1228,12 @@ impl Database {
                     // суми й обороти чужого рядка не переносяться
                     clear_amounts(table, &mut row)?;
                     for (name, key) in &total.keys {
-                        set(table, &mut row, name, key)?;
+                        // у підсумках поле може мати позначку NULL, якої немає в русі, і навпаки
+                        let field = table
+                            .field(name)
+                            .ok_or_else(|| refuse("немає поля підсумків"))?;
+                        let key = fitted(key, table.fields[field].size());
+                        set(table, &mut row, name, &key)?;
                     }
                     for (name, delta) in &total.deltas {
                         put_number(table, &mut row, name, *delta)?;
