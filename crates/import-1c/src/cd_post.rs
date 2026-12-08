@@ -553,9 +553,13 @@ impl Database {
                         }
                         let amount = self.income(base, &posting.own, n)?;
                         put_number(table, &mut row, "_FLD6711", amount)?;
-                        if !posting.order.is_empty() {
-                            let text = format!("ПКО {}", posting.order);
-                            put_text(table, &mut row, "_FLD6712", &text)?;
+                        // «вид номер»: вид лишається зі зразка, номер — цього ордера
+                        let sample = text_of(table, &row, "_FLD6712");
+                        if let Some((kind, _)) = sample.rsplit_once(' ') {
+                            if !posting.order.is_empty() {
+                                let text = format!("{kind} {}", posting.order);
+                                put_text(table, &mut row, "_FLD6712", &text)?;
+                            }
                         }
                         let turnovers = tables
                             .iter()
