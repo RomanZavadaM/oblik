@@ -43,7 +43,12 @@ fn prune(file: &Path, keep: usize) -> io::Result<()> {
     let mut copies: Vec<(u64, PathBuf)> = std::fs::read_dir(folder)?
         .filter_map(|entry| {
             let entry = entry.ok()?;
-            let seconds = entry.file_name().to_str()?.strip_prefix(&prefix)?.parse().ok()?;
+            let seconds = entry
+                .file_name()
+                .to_str()?
+                .strip_prefix(&prefix)?
+                .parse()
+                .ok()?;
             Some((seconds, entry.path()))
         })
         .collect();
