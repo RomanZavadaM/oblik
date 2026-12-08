@@ -804,7 +804,7 @@ impl Database {
                     )?;
                 }
             }
-            doomed.push((table, number as u64));
+            doomed.push((table, number));
         }
         doomed.extend(analytics.iter().map(|(i, _)| (dims, *i)));
 
