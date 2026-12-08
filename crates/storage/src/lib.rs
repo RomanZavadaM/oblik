@@ -2,7 +2,7 @@
 mod base;
 mod registry;
 
-pub use base::{backup, create, open, verify, objects, ACCOUNTS};
+pub use base::{backup, create, objects, open, verify, ACCOUNTS};
 pub use registry::{portable_dir, Entry, Registry};
 pub use rusqlite;
 
