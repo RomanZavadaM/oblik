@@ -79,17 +79,24 @@ pub(super) fn leaf_entries(page: &[u8], length: usize) -> io::Result<Vec<(Vec<u8
 
 /// Та сама сторінка з іншими елементами; помилка, якщо вони не вміщаються.
 fn leaf_page(old: &[u8], entries: &[(Vec<u8>, u32)], length: usize) -> io::Result<Vec<u8>> {
-    let mask = u32_at(old, 14);
+    let mut mask = u32_at(old, 14);
     let (left_mask, right_mask) = (usize::from(u16_at(old, 18)), usize::from(u16_at(old, 20)));
-    let (record_bits, left_bits) = (u16_at(old, 22), u16_at(old, 24));
-    let size = usize::from(u16_at(old, 28));
+    let (mut record_bits, left_bits) = (u16_at(old, 22), u16_at(old, 24));
+    let mut size = usize::from(u16_at(old, 28));
+    // номер не вміщається: елементи сторінки ширшають на байт, як це робить 1С
+    let top = entries.iter().map(|(_, n)| *n).max().unwrap_or(0);
+    while top > mask {
+        if record_bits >= 32 || size >= 8 {
+            return Err(unsupported("номер запису не вміщається в індекс"));
+        }
+        record_bits = (record_bits + 8).min(32);
+        size += 1;
+        mask = u32::MAX >> (32 - record_bits);
+    }
     let mut table = Vec::new();
     let mut tail: Vec<&[u8]> = Vec::new();
     let mut previous: Option<&[u8]> = None;
     for (key, record) in entries {
-        if *record > mask {
-            return Err(unsupported("номер запису не вміщається в індекс"));
-        }
         let zeros = key.iter().rev().take_while(|b| **b == 0).count();
         let right = zeros.min(right_mask);
         let left = previous.map_or(0, |p| {
@@ -110,6 +117,9 @@ fn leaf_page(old: &[u8], entries: &[(Vec<u8>, u32)], length: usize) -> io::Resul
     let mut page = old[..LEAF_HEADER].to_vec();
     page[2..4].copy_from_slice(&(entries.len() as u16).to_le_bytes());
     page[12..14].copy_from_slice(&(spare as u16).to_le_bytes());
+    page[14..18].copy_from_slice(&mask.to_le_bytes());
+    page[22..24].copy_from_slice(&record_bits.to_le_bytes());
+    page[28..30].copy_from_slice(&(size as u16).to_le_bytes());
     page.extend(table);
     page.resize(page.len() + spare, 0);
     for key in tail.iter().rev() {

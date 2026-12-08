@@ -29,7 +29,7 @@ fn main() {
         let mut id = source;
         for (b, x) in id[..4]
             .iter_mut()
-            .zip((seed.wrapping_add(i) | 1).to_be_bytes())
+            .zip((seed | 1).wrapping_add(2 * i).to_be_bytes())
         {
             *b ^= x;
         }
@@ -41,7 +41,7 @@ fn main() {
         match db.clone_document(&a[1], &source, &new) {
             Ok(rows) => println!("{}: {rows:?}", new.number),
             Err(e) => {
-                println!("ПОМИЛКА: {e}");
+                println!("ПОМИЛКА: {e}. Цю копію бази далі не використовувати.");
                 std::process::exit(1);
             }
         }

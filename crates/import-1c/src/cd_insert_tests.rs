@@ -184,15 +184,17 @@ fn refuses_before_writing_anything() {
     let table = db.tables().unwrap().remove(0);
     assert!(db.insert_record(&table, &record(200, "AB-1")).is_err());
     assert_eq!(std::fs::read(&path).unwrap(), before);
-    // номер запису не вміщається в індекс
+}
+
+#[test]
+fn a_narrow_page_gets_wider_entries() {
     let (_dir, path) = file(50);
-    let before = std::fs::read(&path).unwrap();
     let mut db = Database::open_rw(&path).unwrap();
     let table = db.tables().unwrap().remove(0);
-    assert!(db
-        .insert_record(&table, &record(200, "тр000000999"))
-        .is_err());
-    assert_eq!(std::fs::read(&path).unwrap(), before);
+    db.insert_record(&table, &record(200, "тр000000999"))
+        .unwrap();
+    let (numbers, _) = read_index(&mut db, &table, 0, 16);
+    assert_eq!(numbers, [1, 105]);
 }
 
 #[test]
