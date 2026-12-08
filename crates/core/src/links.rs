@@ -6,7 +6,7 @@ use oblik_storage::{Error, Result};
 use serde::Serialize;
 
 /// Номер «таблиці» для рахунків плану: вони лежать окремо від перенесених таблиць.
-pub(crate) const ACCOUNTS: i64 = 0;
+pub(crate) const ACCOUNTS: i64 = oblik_storage::ACCOUNTS;
 
 /// Де об'єкт згадано: реквізит `column` таблиці `table`.
 #[derive(Debug, Serialize)]
@@ -28,40 +28,7 @@ pub struct Usages {
 
 /// Перелік усіх об'єктів («що це за посилання») складається один раз для бази.
 pub(crate) fn ensure(c: &Connection) -> Result<()> {
-    let built: Option<String> = c
-        .query_row(
-            "SELECT value FROM settings WHERE key = 'objects'",
-            [],
-            |r| r.get(0),
-        )
-        .optional()?;
-    if built.is_some() {
-        return Ok(());
-    }
-    let tables: Vec<(i64, i64)> = c
-        .prepare(
-            "SELECT t.id, k.pos FROM src_table t JOIN src_column k ON k.table_id = t.id
-             WHERE k.field = 'ID' AND instr(t.sql_name, '.') = 0",
-        )?
-        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
-        .collect::<std::result::Result<_, _>>()?;
-    let tx = c.unchecked_transaction()?;
-    tx.execute(
-        "INSERT OR IGNORE INTO object SELECT id, ?1 FROM account",
-        [ACCOUNTS],
-    )?;
-    for (table, pos) in tables {
-        tx.execute(
-            &format!(
-                "INSERT OR IGNORE INTO object SELECT c{pos}, ?1 FROM t{table}
-                 WHERE typeof(c{pos}) = 'blob'"
-            ),
-            [table],
-        )?;
-    }
-    tx.execute("INSERT INTO settings VALUES ('objects', '1')", [])?;
-    tx.commit()?;
-    Ok(())
+    oblik_storage::objects(c)
 }
 
 /// Таблиця, в якій лежить об'єкт.

@@ -307,6 +307,7 @@ impl Database {
             .map_err(sql)?
             .collect::<Result<_, _>>()
             .map_err(sql)?;
+        oblik_storage::objects(base).map_err(|e| io::Error::other(e.to_string()))?;
         let tables = self.tables()?;
         let mut done = Vec::new();
         for document in own {

@@ -173,6 +173,45 @@ pub fn backup(source: &Path, target: &Path) -> Result<()> {
     copy_into(&open_own(source)?, target)
 }
 
+/// Умовний номер «таблиці» для рахунків плану в переліку об'єктів.
+pub const ACCOUNTS: i64 = 0;
+
+/// Перелік усіх об'єктів («що це за посилання») складається один раз для бази.
+pub fn objects(c: &Connection) -> Result<()> {
+    let built: i64 = c.query_row(
+        "SELECT count(*) FROM settings WHERE key = 'objects'",
+        [],
+        |r| r.get(0),
+    )?;
+    if built > 0 {
+        return Ok(());
+    }
+    let tables: Vec<(i64, i64)> = c
+        .prepare(
+            "SELECT t.id, k.pos FROM src_table t JOIN src_column k ON k.table_id = t.id
+             WHERE k.field = 'ID' AND instr(t.sql_name, '.') = 0",
+        )?
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<std::result::Result<_, _>>()?;
+    let tx = c.unchecked_transaction()?;
+    tx.execute(
+        "INSERT OR IGNORE INTO object SELECT id, ?1 FROM account",
+        [ACCOUNTS],
+    )?;
+    for (table, pos) in tables {
+        tx.execute(
+            &format!(
+                "INSERT OR IGNORE INTO object SELECT c{pos}, ?1 FROM t{table}
+                 WHERE typeof(c{pos}) = 'blob'"
+            ),
+            [table],
+        )?;
+    }
+    tx.execute("INSERT INTO settings VALUES ('objects', '1')", [])?;
+    tx.commit()?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

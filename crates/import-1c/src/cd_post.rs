@@ -300,6 +300,17 @@ fn book<'a>(base: &Connection, tables: &'a [Table]) -> io::Result<Book<'a>> {
 /// Рядок проводки та рядки аналітики її дебету й кредиту.
 type Composed = (Vec<u8>, [Vec<Vec<u8>>; 2]);
 
+/// Перелік об'єктів та покажчики за документом: без них не відомо, з якого довідника
+/// значення аналітики.
+fn prepare(base: &Connection) -> io::Result<()> {
+    oblik_storage::objects(base).map_err(|e| io::Error::other(e.to_string()))?;
+    base.execute_batch(
+        "CREATE INDEX IF NOT EXISTS entry_by_doc ON entry (doc);
+         CREATE INDEX IF NOT EXISTS entry_dim_by_doc ON entry_dim (doc);",
+    )
+    .map_err(sql)
+}
+
 /// Рядки проводки та її аналітики з даних Oblik поверх зразка.
 fn compose(
     base: &Connection,
@@ -497,6 +508,7 @@ impl Database {
     /// Масова перевірка без запису: проводки останніх `last` документів складаються з даних
     /// Oblik за зразком ІНШОГО документа й порівнюються з тим, що лежить у файлі.
     pub fn check_posting(&mut self, base: &Connection, last: usize) -> io::Result<Checked> {
+        prepare(base)?;
         let tables = self.tables()?;
         let book = book(base, &tables)?;
         let samples = self.samples(&book)?;
@@ -602,6 +614,7 @@ impl Database {
             .map_err(sql)?
             .collect::<Result<_, _>>()
             .map_err(sql)?;
+        prepare(base)?;
         let tables = self.tables()?;
         let book = book(base, &tables)?;
         let samples = self.samples(&book)?;
