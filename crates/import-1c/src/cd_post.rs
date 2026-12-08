@@ -934,9 +934,19 @@ impl Database {
             if table.field("_RECORDKIND").is_some() {
                 return Err(refuse("регістри залишків ще не вміємо"));
             }
-            let mut sample = None;
-            self.scan(table, &mut |_, r| sample = Some(r.to_vec()))?;
-            let sample = sample.ok_or_else(|| refuse("регістр ще порожній"))?;
+            // зразок — найсвіжіший рух документа того самого виду
+            let kind = posting.kind.to_be_bytes();
+            let mut sample: Option<Vec<u8>> = None;
+            self.scan(table, &mut |_, r| {
+                if value(table, r, "_RECORDERTREF") == Some(&kind[..])
+                    && sample
+                        .as_ref()
+                        .is_none_or(|s| value(table, s, "_PERIOD") <= value(table, r, "_PERIOD"))
+                {
+                    sample = Some(r.to_vec());
+                }
+            })?;
+            let sample = sample.ok_or_else(|| refuse("такий вид ще не писав у цей регістр"))?;
             let fields: HashSet<&str> = table.fields.iter().map(|f| f.name.as_str()).collect();
             let turnovers = tables
                 .iter()
