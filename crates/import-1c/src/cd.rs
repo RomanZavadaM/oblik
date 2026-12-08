@@ -98,9 +98,9 @@ impl Database {
     pub fn open_rw(path: &Path) -> io::Result<Self> {
         let mut options = std::fs::OpenOptions::new();
         options.read(true).write(true);
-        // під Windows — лише коли файл ніким не відкритий (зокрема 1С)
+        // під Windows — лише коли ніхто інший не пише у файл (відкрита 1С пише); читати можна
         #[cfg(windows)]
-        std::os::windows::fs::OpenOptionsExt::share_mode(&mut options, 0);
+        std::os::windows::fs::OpenOptionsExt::share_mode(&mut options, 1);
         let file = options
             .open(path)
             .map_err(|e| io::Error::new(e.kind(), format!("Файл зайнятий або недоступний: {e}")))?;
