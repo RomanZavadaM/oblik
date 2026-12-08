@@ -328,43 +328,61 @@ fn book<'a>(base: &Connection, tables: &'a [Table]) -> io::Result<Book<'a>> {
 /// Рядок проводки та рядки аналітики її дебету й кредиту.
 type Composed = (Vec<u8>, [Vec<Vec<u8>>; 2]);
 
-/// Внесок руху регістру накопичення в місячні обороти (`sign` -1 — відняти).
-fn turnover(tables: &[Table], register: &Table, row: &[u8], sign: i64) -> io::Result<Total> {
+/// Внесок руху регістру накопичення в підсумки (`sign` -1 — відняти). Регістр залишків
+/// (з видом руху) веде поточний залишок, регістр оборотів — місячні обороти; регістр без
+/// таблиці підсумків їх не має.
+fn movement_total(
+    tables: &[Table],
+    register: &Table,
+    row: &[u8],
+    sign: i64,
+) -> io::Result<Option<Total>> {
     let fields: HashSet<&str> = register.fields.iter().map(|f| f.name.as_str()).collect();
-    let turnovers = tables
-        .iter()
-        .find(|t| {
-            t.name.starts_with("_ACCUMRGTN")
-                && t.fields
-                    .iter()
-                    .filter(|f| f.name.starts_with("_FLD"))
-                    .all(|f| fields.contains(f.name.as_str()))
-        })
-        .ok_or_else(|| refuse("немає оборотів регістру"))?;
-    let mut month: Vec<u8> = get(register, row, "_PERIOD")?.to_vec();
-    if month.len() == 7 {
-        month[3] = 1;
-        month[4..].fill(0);
-    }
-    let mut keys = vec![("_PERIOD".to_string(), month)];
+    let balance = register.field("_RECORDKIND").is_some();
+    let table = tables.iter().find(|t| {
+        t.name.starts_with("_ACCUMRGT")
+            && t.name.starts_with("_ACCUMRGTN") != balance
+            && t.fields
+                .iter()
+                .filter(|f| f.name.starts_with("_FLD"))
+                .all(|f| fields.contains(f.name.as_str()))
+            && t.fields.iter().any(|f| f.precision > 0)
+    });
+    let Some(table) = table else {
+        if balance {
+            return Err(refuse("немає залишків регістру"));
+        }
+        return Ok(None);
+    };
+    let (period, sign) = if balance {
+        // вид руху: 0 — прихід, 1 — видаток
+        let expense = numeric(register, row, "_RECORDKIND")? != 0;
+        (CURRENT.to_vec(), if expense { -sign } else { sign })
+    } else {
+        let mut month = get(register, row, "_PERIOD")?.to_vec();
+        if month.len() == 7 {
+            month[3] = 1;
+            month[4..].fill(0);
+        }
+        (month, sign)
+    };
+    let mut keys = vec![("_PERIOD".to_string(), period)];
     let mut deltas = Vec::new();
-    for f in turnovers
-        .fields
-        .iter()
-        .filter(|f| f.name.starts_with("_FLD"))
-    {
-        // ресурс — дробове число, вимір — посилання
-        if f.name.ends_with("RREF") {
+    for f in table.fields.iter().filter(|f| f.name.starts_with("_FLD")) {
+        // ресурс — дробове число, вимір — решта
+        if f.kind == FieldType::Number && f.precision > 0 {
+            if present(register, row, &f.name) {
+                deltas.push((f.name.clone(), sign * numeric(register, row, &f.name)?));
+            }
+        } else {
             keys.push((f.name.clone(), get(register, row, &f.name)?.to_vec()));
-        } else if f.precision > 0 {
-            deltas.push((f.name.clone(), sign * numeric(register, row, &f.name)?));
         }
     }
-    Ok(Total {
-        table: turnovers.name.clone(),
+    Ok(Some(Total {
+        table: table.name.clone(),
         keys,
         deltas,
-    })
+    }))
 }
 
 /// Перелік об'єктів та покажчики за документом: без них не відомо, з якого довідника
@@ -831,13 +849,14 @@ impl Database {
                 && t.field("_RECORDERRREF").is_some()
         }) {
             let rows = self.located(register, "_RECORDERRREF", &id)?;
-            if register.name.starts_with("_ACCUMRG") && !rows.is_empty() {
-                if register.field("_RECORDKIND").is_some() {
-                    return Err(refuse("регістри залишків ще не вміємо"));
-                }
+            if register.name.starts_with("_ACCUMRG") {
                 for (_, row) in &rows {
-                    let total = turnover(tables, register, row, -1)?;
-                    add(&mut totals, total);
+                    if get(register, row, "_ACTIVE")? == [0] {
+                        continue;
+                    }
+                    if let Some(total) = movement_total(tables, register, row, -1)? {
+                        add(&mut totals, total);
+                    }
                 }
             }
             doomed.extend(rows.into_iter().map(|(i, _)| (register, i)));
@@ -1067,10 +1086,8 @@ impl Database {
                 .map(|f| text_of(document, &record, &f))
                 .unwrap_or_default(),
         };
+        // відомості та деякі інші документи проводок не мають, лише регістри
         let lines = lines(base, own)?;
-        if lines.is_empty() {
-            return Err(refuse("в Oblik немає проводок"));
-        }
         let table = book.book;
         let recorder = posting.kind.to_be_bytes();
         let mut inserts: Rows = Vec::new();
@@ -1107,28 +1124,32 @@ impl Database {
         // межа підсумків: раніші дати потребували б зміни місячних залишків
         let balances = totals
             .iter()
-            .find(|t| t.table.starts_with("_ACCRGAT"))
-            .and_then(|t| find(&t.table))
-            .ok_or_else(|| refuse("немає таблиці підсумків"))?;
-        let at = balances
-            .field("_PERIOD")
-            .map(|i| balances.fields[i].offset)
-            .ok_or_else(|| refuse("немає періоду підсумків"))?;
-        let mut boundary = [0; 7];
-        self.scan(balances, &mut |_, r| {
-            let period: [u8; 7] = r[at..at + 7].try_into().unwrap_or(CURRENT);
-            if period != CURRENT {
-                boundary = boundary.max(period);
+            .find(|t| t.table.starts_with("_ACCRGAT") || !t.table.starts_with("_ACCUMRGTN"))
+            .and_then(|t| find(&t.table));
+        if let Some(balances) = balances {
+            let at = balances
+                .field("_PERIOD")
+                .map(|i| balances.fields[i].offset)
+                .ok_or_else(|| refuse("немає періоду підсумків"))?;
+            let mut boundary = [0; 7];
+            self.scan(balances, &mut |_, r| {
+                let period: [u8; 7] = r[at..at + 7].try_into().unwrap_or(CURRENT);
+                if period != CURRENT {
+                    boundary = boundary.max(period);
+                }
+            })?;
+            if posting.when < boundary {
+                return Err(refuse("дата раніша за межу підсумків"));
             }
-        })?;
-        if posting.when < boundary {
-            return Err(refuse("дата раніша за межу підсумків"));
         }
 
         // пошук рядків підсумків — ще до першого запису
         let changed = self.apply_totals(tables, &totals, &mut inserts)?;
 
         let rows = inserts.len();
+        if rows == 0 {
+            return Err(refuse("в Oblik немає рухів документа"));
+        }
         for (table, row) in &inserts {
             self.can_insert(table, row)?;
         }
@@ -1237,8 +1258,8 @@ impl Database {
             while let Some(r) = found.next().map_err(sql)? {
                 let mut row = BTreeMap::new();
                 for (i, column) in names.columns.iter().enumerate() {
-                    // реєстратор і період пишуться окремо
-                    if matches!(column.name.as_str(), "Recorder" | "Period") {
+                    // реєстратор пишеться окремо
+                    if column.name == "Recorder" {
                         continue;
                     }
                     row.insert(
@@ -1255,9 +1276,6 @@ impl Database {
                 .iter()
                 .find(|t| t.name == names.target)
                 .ok_or_else(|| refuse("немає регістру"))?;
-            if table.field("_RECORDKIND").is_some() {
-                return Err(refuse("регістри залишків ще не вміємо"));
-            }
             // зразок — найсвіжіший рух документа того самого виду
             let kind = posting.kind.to_be_bytes();
             let mut sample: Option<Vec<u8>> = None;
@@ -1294,7 +1312,9 @@ impl Database {
                     }
                 }
                 if turnovers {
-                    add(totals, turnover(tables, table, &row, 1)?);
+                    if let Some(total) = movement_total(tables, table, &row, 1)? {
+                        add(totals, total);
+                    }
                 }
                 inserts.push((table, row));
             }
