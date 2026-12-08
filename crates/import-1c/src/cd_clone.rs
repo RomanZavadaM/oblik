@@ -167,6 +167,9 @@ impl Database {
                 rows.push((table, row));
             }
         }
+        for (table, row) in &rows {
+            self.can_insert(table, row)?;
+        }
         rows.into_iter()
             .map(|(table, row)| Ok((table.name.clone(), self.insert_record(table, &row)?)))
             .collect()

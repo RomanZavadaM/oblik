@@ -21,6 +21,9 @@ fn be_at(data: &[u8], at: usize) -> u32 {
     u32::from_be_bytes([data[at], data[at + 1], data[at + 2], data[at + 3]])
 }
 
+/// Ключ порожнього тексту.
+const BLANK: [u8; 2] = [0x01, 0x00];
+
 /// Порожнє посилання на сусідню сторінку.
 const NONE: u32 = u32::MAX;
 
@@ -31,6 +34,9 @@ fn number_key(field: &[u8]) -> io::Result<Vec<u8>> {
         .map(|p| u16::from_le_bytes([p[0], p[1]]))
         .collect();
     let text = String::from_utf16_lossy(&units);
+    if text.trim().is_empty() {
+        return Ok(BLANK.to_vec());
+    }
     let tail = text
         .trim_end()
         .strip_prefix("тр")
@@ -231,6 +237,27 @@ impl Database {
         Ok(new)
     }
 
+    /// Чи вдасться додати запис: ключі всіх індексів складаються. Нічого не пише.
+    pub(super) fn can_insert(&mut self, table: &Table, record: &[u8]) -> io::Result<()> {
+        if record.len() != table.record || record[0] != 0 || table.data == 0 {
+            return Err(unsupported("запис не підходить до таблиці"));
+        }
+        if table.indexes.is_empty() {
+            return Ok(());
+        }
+        let number = u32::try_from(self.object(table.data)?.length / table.record as u64)
+            .map_err(|_| unsupported("забагато записів"))?;
+        let object = self.object(table.index)?;
+        let mut heads = vec![0; 4 + 4 * table.indexes.len()];
+        self.read(&object, 0, &mut heads)?;
+        let mut end = object.length;
+        for (i, fields) in table.indexes.iter().enumerate() {
+            let head = u64::from(u32_at(&heads, 4 + 4 * i));
+            self.index_changes(table, &object, head, fields, record, number, &mut end)?;
+        }
+        Ok(())
+    }
+
     /// Додає запис (разом із байтом «живий») і всі його ключі. Повертає номер запису.
     pub fn insert_record(&mut self, table: &Table, record: &[u8]) -> io::Result<u32> {
         if !self.writable {
@@ -307,6 +334,10 @@ impl Database {
             let bytes = &record[field.offset..field.offset + field.size()];
             match field.kind {
                 FieldType::Fixed if !field.nullable => key.extend(number_key(bytes)?),
+                // порожній текст змінної довжини
+                FieldType::Varying if !field.nullable && bytes.starts_with(&[0, 0]) => {
+                    key.extend(BLANK)
+                }
                 FieldType::Fixed | FieldType::Varying | FieldType::Text => {
                     return Err(unsupported("такий текст в індексі кодувати ще не вміємо"))
                 }

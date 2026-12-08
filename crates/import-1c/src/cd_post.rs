@@ -495,6 +495,9 @@ impl Database {
         }
 
         let rows = inserts.len();
+        for (table, row) in &inserts {
+            self.can_insert(table, row)?;
+        }
         for (table, row) in inserts {
             self.insert_record(table, &row)?;
         }

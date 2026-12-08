@@ -430,6 +430,9 @@ impl Database {
             }
         }
         let count = rows.len();
+        for (table, row) in &rows {
+            self.can_insert(table, row)?;
+        }
         for (table, row) in rows {
             self.insert_record(table, &row)?;
         }
