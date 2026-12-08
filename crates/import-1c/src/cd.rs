@@ -918,6 +918,10 @@ mod insert;
 mod clone;
 pub use clone::NewDocument;
 
+#[path = "cd_export.rs"]
+mod export;
+pub use export::Moved;
+
 #[cfg(test)]
 #[path = "cd_tests.rs"]
 mod tests;

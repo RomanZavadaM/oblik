@@ -1,0 +1,498 @@
+//! Перенесення документів, введених в Oblik, у КОПІЮ файла `.1CD`. Основою кожного рядка
+//! служить наявний документ-зразок, поверх нього пишуться значення з Oblik. Порожнє в
+//! Oblik поле лишається як у зразку. Новий документ непроведений: проводить його 1С.
+use super::clone::{drop_blobs, number_text, refuse, set, value};
+use super::{encode_number, encode_text, Database, FieldType, Table};
+use oblik_storage::rusqlite::{types::Value, Connection};
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::io;
+
+/// Позначка типу «посилання» у складеному полі.
+const REFERENCE: u8 = 8;
+
+fn sql(e: oblik_storage::rusqlite::Error) -> io::Error {
+    io::Error::other(e.to_string())
+}
+
+/// Посилання в порядку байтів файла `.1CD` (зворотне до того, що робить імпорт).
+fn stored(id: &[u8]) -> Option<[u8; 16]> {
+    let id: [u8; 16] = id.try_into().ok()?;
+    let mut out = [0; 16];
+    for i in 0..8 {
+        out[i] = id[8 + i];
+        out[15 - i] = id[i];
+    }
+    Some(out)
+}
+
+/// `2026-12-08 12:00:00` → сім байтів двійково-десяткової дати.
+fn date(text: &str) -> Option<[u8; 7]> {
+    let mut digits: Vec<u8> = text
+        .bytes()
+        .filter(u8::is_ascii_digit)
+        .map(|b| b - b'0')
+        .collect();
+    if digits.len() == 8 {
+        digits.resize(14, 0);
+    }
+    (digits.len() == 14).then(|| std::array::from_fn(|i| digits[2 * i] << 4 | digits[2 * i + 1]))
+}
+
+struct Column {
+    field: String,
+    name: String,
+}
+
+/// Таблиця бази Oblik разом з відповідною таблицею `.1CD`.
+struct Source {
+    id: i64,
+    columns: Vec<Column>,
+    target: String,
+}
+
+/// Значення рядка за назвами реквізитів.
+type Row = BTreeMap<String, (String, Value)>;
+
+impl Source {
+    fn rows(&self, base: &Connection, wanted: &HashSet<Vec<u8>>) -> io::Result<HashMap<Vec<u8>, Vec<Row>>> {
+        let mut query = base
+            .prepare(&format!("SELECT * FROM t{}", self.id))
+            .map_err(sql)?;
+        let mut found: HashMap<Vec<u8>, Vec<Row>> = HashMap::new();
+        let mut rows = query.query([]).map_err(sql)?;
+        while let Some(r) = rows.next().map_err(sql)? {
+            let Value::Blob(key) = r.get::<_, Value>(0).map_err(sql)? else {
+                continue;
+            };
+            if !wanted.contains(&key) {
+                continue;
+            }
+            let mut row = Row::new();
+            for (i, column) in self.columns.iter().enumerate() {
+                let cell = r.get::<_, Value>(i).map_err(sql)?;
+                row.insert(column.name.clone(), (column.field.clone(), cell));
+            }
+            found.entry(key).or_default().push(row);
+        }
+        Ok(found)
+    }
+}
+
+fn sources(base: &Connection, pattern: &str) -> io::Result<Vec<Source>> {
+    let mut query = base
+        .prepare("SELECT id, sql_name FROM src_table WHERE sql_name GLOB ?1 ORDER BY id")
+        .map_err(sql)?;
+    let tables: Vec<(i64, String)> = query
+        .query_map([pattern], |r| Ok((r.get(0)?, r.get(1)?)))
+        .map_err(sql)?
+        .collect::<Result<_, _>>()
+        .map_err(sql)?;
+    tables
+        .into_iter()
+        .map(|(id, name)| {
+            let columns = base
+                .prepare("SELECT field, name FROM src_column WHERE table_id = ?1 ORDER BY pos")
+                .map_err(sql)?
+                .query_map([id], |r| {
+                    Ok(Column {
+                        field: r.get(0)?,
+                        name: r.get(1)?,
+                    })
+                })
+                .map_err(sql)?
+                .collect::<Result<_, _>>()
+                .map_err(sql)?;
+            Ok(Source {
+                id,
+                columns,
+                target: format!("_{}", name.to_uppercase().replace('.', "_")),
+            })
+        })
+        .collect()
+}
+
+/// Номер таблиці 1С, у якій лежить об'єкт.
+fn table_number(base: &Connection, id: &[u8]) -> Option<u32> {
+    let name: String = base
+        .query_row(
+            "SELECT s.sql_name FROM object o JOIN src_table s ON s.id = o.table_id WHERE o.id = ?1",
+            [id],
+            |r| r.get(0),
+        )
+        .ok()?;
+    name.trim_start_matches(|c: char| !c.is_ascii_digit())
+        .parse()
+        .ok()
+}
+
+/// Пише одне значення Oblik у запис `.1CD`; чого не знає, те не чіпає.
+fn put(
+    base: &Connection,
+    table: &Table,
+    record: &mut [u8],
+    field: &str,
+    cell: &Value,
+) -> io::Result<()> {
+    let name = match field {
+        "ID" | "Document" | "_Owner" => return Ok(()),
+        other => format!("_{}", other.to_uppercase()),
+    };
+    if *cell == Value::Null {
+        return Ok(());
+    }
+    // складене поле: вид значення, номер таблиці, посилання
+    if table.field(&format!("{name}_RRREF")).is_some() {
+        let Value::Blob(id) = cell else {
+            return Ok(());
+        };
+        let Some(reference) = stored(id) else {
+            return Ok(());
+        };
+        set(table, record, &format!("{name}_RRREF"), &reference)?;
+        if table.field(&format!("{name}_TYPE")).is_some() {
+            set(table, record, &format!("{name}_TYPE"), &[REFERENCE])?;
+        }
+        if let Some(number) = table_number(base, id) {
+            set(table, record, &format!("{name}_RTREF"), &number.to_be_bytes())?;
+        }
+        return Ok(());
+    }
+    let reference = format!("{name}RREF");
+    let name = if table.field(&reference).is_some() {
+        reference
+    } else {
+        name
+    };
+    let Some(i) = table.field(&name) else {
+        return Ok(());
+    };
+    let f = &table.fields[i];
+    let flag = usize::from(f.nullable);
+    let bytes = match (f.kind, cell) {
+        (FieldType::Bool, Value::Integer(n)) => {
+            let mut out = vec![1; flag];
+            out.push(u8::from(*n != 0));
+            out
+        }
+        (FieldType::Number, Value::Integer(n)) => encode_number(f, *n)?,
+        (FieldType::Fixed | FieldType::Varying, Value::Text(s)) => encode_text(f, s)?,
+        (FieldType::Date, Value::Text(s)) => {
+            let Some(d) = date(s) else {
+                return Ok(());
+            };
+            let mut out = vec![1; flag];
+            out.extend(d);
+            out
+        }
+        (FieldType::Binary, Value::Blob(id)) => match stored(id) {
+            Some(r) => {
+                let mut out = vec![1; flag];
+                out.extend(r);
+                out
+            }
+            None => return Ok(()),
+        },
+        _ => return Ok(()),
+    };
+    set(table, record, &name, &bytes)
+}
+
+fn overlay(base: &Connection, table: &Table, record: &mut [u8], row: &Row) -> io::Result<()> {
+    for (field, cell) in row.values() {
+        put(base, table, record, field, cell)?;
+    }
+    Ok(())
+}
+
+/// Значення журналу беруться з шапки документа за назвами реквізитів.
+fn journal_row(journal: &Source, header: &Row) -> Row {
+    let mut row = Row::new();
+    for column in &journal.columns {
+        let from = match column.name.as_str() {
+            "Валюта" => "ВалютаДокумента",
+            "Доход" | "Расход" => "СуммаДокумента",
+            "Posted" | "Marked" => continue,
+            other => other,
+        };
+        if let Some((_, cell)) = header.get(from) {
+            row.insert(column.name.clone(), (column.field.clone(), cell.clone()));
+        }
+    }
+    row
+}
+
+/// Прибирає з рядка журналу суму того боку, якого в зразку немає.
+fn one_side(table: &Table, template: &[u8], journal: &Source, row: &mut Row) {
+    for name in ["Доход", "Расход"] {
+        let Some(column) = journal.columns.iter().find(|c| c.name == name) else {
+            continue;
+        };
+        let field = format!("_{}", column.field.to_uppercase());
+        let empty = value(table, template, &field)
+            .is_none_or(|b| b.iter().skip(1).all(|x| *x == 0) || b.first() == Some(&0));
+        if empty {
+            row.remove(name);
+        }
+    }
+}
+
+/// Підсумок перенесення одного документа.
+pub struct Moved {
+    pub number: String,
+    pub result: Result<usize, String>,
+}
+
+struct Own {
+    id: Vec<u8>,
+    source: String,
+}
+
+fn hex_bytes(text: &str) -> Option<Vec<u8>> {
+    (text.len() == 32)
+        .then(|| {
+            (0..16)
+                .map(|i| u8::from_str_radix(text.get(2 * i..2 * i + 2)?, 16).ok())
+                .collect()
+        })
+        .flatten()
+}
+
+/// Значення рядка `"source":"…"` у записаному вводі.
+fn source_of(input: &str) -> String {
+    input
+        .split_once("\"source\":\"")
+        .and_then(|(_, rest)| rest.split('"').next())
+        .unwrap_or_default()
+        .to_string()
+}
+
+impl Database {
+    /// Переносить усі введені в Oblik документи, яких у копії ще немає.
+    /// Переносяться лише копії наявних документів (відомий зразок).
+    pub fn export_documents(&mut self, base: &Connection) -> io::Result<Vec<Moved>> {
+        let mut query = base
+            .prepare("SELECT id, input FROM own_doc ORDER BY saved, rowid")
+            .map_err(sql)?;
+        let own: Vec<Own> = query
+            .query_map([], |r| {
+                Ok(Own {
+                    id: r.get(0)?,
+                    source: source_of(&r.get::<_, String>(1)?),
+                })
+            })
+            .map_err(sql)?
+            .collect::<Result<_, _>>()
+            .map_err(sql)?;
+        let tables = self.tables()?;
+        let mut done = Vec::new();
+        for document in own {
+            let number = document.id.iter().take(4).map(|b| format!("{b:02x}")).collect();
+            match self.export_one(base, &tables, &document) {
+                Ok((number, rows)) => done.push(Moved {
+                    number,
+                    result: Ok(rows),
+                }),
+                Err(e) => done.push(Moved {
+                    number,
+                    result: Err(e.to_string()),
+                }),
+            }
+        }
+        Ok(done)
+    }
+
+    fn export_one(
+        &mut self,
+        base: &Connection,
+        tables: &[Table],
+        own: &Own,
+    ) -> io::Result<(String, usize)> {
+        let kind = table_number(base, &own.id).ok_or_else(|| refuse("вид документа невідомий"))?;
+        let header = sources(base, &format!("Document{kind}"))?
+            .pop()
+            .ok_or_else(|| refuse("це не документ"))?;
+        let find = |name: &str| tables.iter().find(|t| t.name == name);
+        let table = find(&header.target).ok_or_else(|| refuse("такої таблиці в копії немає"))?;
+        let wanted = HashSet::from([own.id.clone()]);
+        let row = header
+            .rows(base, &wanted)?
+            .remove(&own.id)
+            .and_then(|mut r| r.pop())
+            .ok_or_else(|| refuse("документ порожній"))?;
+        let id = stored(&own.id).ok_or_else(|| refuse("неправильне посилання"))?;
+        if !self.matching(table, "_IDRREF", &id)?.is_empty() {
+            return Err(refuse("уже перенесений"));
+        }
+        let source = hex_bytes(&own.source)
+            .and_then(|b| stored(&b))
+            .ok_or_else(|| refuse("переносяться лише копії наявних документів"))?;
+        let template = self
+            .matching(table, "_IDRREF", &source)?
+            .pop()
+            .ok_or_else(|| refuse("зразка в копії 1С немає"))?;
+
+        let mut record = template.clone();
+        drop_blobs(table, &mut record);
+        overlay(base, table, &mut record, &row)?;
+        set(table, &mut record, "_IDRREF", &id)?;
+        set(table, &mut record, "_POSTED", &[0])?;
+        set(table, &mut record, "_MARKED", &[0])?;
+        self.next_version(table, &mut record)?;
+        let number = number_text(table, &record);
+        let prefix = value(table, &record, "_NUMBERPREFIX").map(<[u8]>::to_vec);
+        let mut taken = false;
+        self.records(table, &mut |_, r, _| {
+            taken |= number_text(table, r) == number
+                && value(table, r, "_NUMBERPREFIX").map(<[u8]>::to_vec) == prefix;
+            Ok(())
+        })?;
+        if taken {
+            return Err(refuse("такий номер у копії 1С уже є"));
+        }
+        let mut rows: Vec<(&Table, Vec<u8>)> = vec![(table, record)];
+
+        let owner = format!("{}_IDRREF", header.target);
+        for part in sources(base, &format!("Document{kind}.*"))? {
+            let Some(table) = find(&part.target) else {
+                continue;
+            };
+            let mut lines = part.rows(base, &wanted)?.remove(&own.id).unwrap_or_default();
+            lines.sort_by_key(|l| match l.get("LineNo") {
+                Some((_, Value::Integer(n))) => *n,
+                _ => 0,
+            });
+            if lines.is_empty() {
+                continue;
+            }
+            let templates = self.matching(table, &owner, &source)?;
+            if templates.is_empty() {
+                return Err(refuse("у зразка немає такої табличної частини"));
+            }
+            for (i, line) in lines.iter().enumerate() {
+                let mut record = templates[i.min(templates.len() - 1)].clone();
+                drop_blobs(table, &mut record);
+                overlay(base, table, &mut record, line)?;
+                set(table, &mut record, &owner, &id)?;
+                if i >= templates.len() {
+                    if let Some(key) = value(table, &record, "_KEYFIELD") {
+                        let mut key = key.to_vec();
+                        if let Some(last) = key.last_mut() {
+                            *last = last.wrapping_add((i + 1 - templates.len()) as u8);
+                        }
+                        set(table, &mut record, "_KEYFIELD", &key)?;
+                    }
+                }
+                self.next_version(table, &mut record)?;
+                rows.push((table, record));
+            }
+        }
+
+        for journal in sources(base, "DocumentJournal*")? {
+            let Some(table) = find(&journal.target) else {
+                continue;
+            };
+            for template in self.matching(table, "_DOCUMENTRREF", &source)? {
+                let mut record = template.clone();
+                drop_blobs(table, &mut record);
+                let mut values = journal_row(&journal, &row);
+                one_side(table, &template, &journal, &mut values);
+                overlay(base, table, &mut record, &values)?;
+                set(table, &mut record, "_DOCUMENTRREF", &id)?;
+                set(table, &mut record, "_POSTED", &[0])?;
+                set(table, &mut record, "_MARKED", &[0])?;
+                self.next_version(table, &mut record)?;
+                rows.push((table, record));
+            }
+        }
+        let count = rows.len();
+        for (table, row) in rows {
+            self.insert_record(table, &row)?;
+        }
+        Ok((number, count))
+    }
+
+    /// Самоперевірка кодування: значення з Oblik накладаються на ті самі записи `.1CD`,
+    /// з яких їх імпортовано. Повертає (перевірено рядків, поле → скільки разів змінилось).
+    pub fn check_export(
+        &mut self,
+        base: &Connection,
+        pattern: &str,
+        last: usize,
+    ) -> io::Result<(usize, BTreeMap<String, usize>)> {
+        let tables = self.tables()?;
+        let mut checked = 0;
+        let mut changed = BTreeMap::new();
+        for source in sources(base, pattern)? {
+            let Some(table) = tables.iter().find(|t| t.name == source.target) else {
+                continue;
+            };
+            let key = [
+                format!("{}_IDRREF", source.target.split("_VT").next().unwrap_or("")),
+                "_IDRREF".to_string(),
+                "_DOCUMENTRREF".to_string(),
+            ]
+            .into_iter()
+            .find(|k| table.field(k).is_some())
+            .ok_or_else(|| refuse("немає поля посилання"))?;
+            let mut records = Vec::new();
+            self.records(table, &mut |_, r, _| {
+                records.push(r.to_vec());
+                Ok(())
+            })?;
+            let records = &records[records.len().saturating_sub(last)..];
+            let id = |r: &[u8]| {
+                // імпорт переставляє байти посилання; зворотна перестановка — те саме
+                let s = value(table, r, &key).unwrap_or(&[]);
+                let mut out = vec![0; 16];
+                if s.len() == 16 {
+                    for i in 0..8 {
+                        out[i] = s[15 - i];
+                        out[8 + i] = s[i];
+                    }
+                }
+                out
+            };
+            let wanted = records.iter().map(|r| id(r)).collect();
+            let rows = source.rows(base, &wanted)?;
+            let mut seen: HashMap<Vec<u8>, usize> = HashMap::new();
+            let mut ordered: Vec<&Vec<u8>> = records.iter().collect();
+            let line = table
+                .fields
+                .iter()
+                .find(|f| f.name.starts_with("_LINENO"))
+                .map(|f| f.name.clone());
+            if let Some(line) = &line {
+                ordered.sort_by_key(|r| value(table, r, line).map(<[u8]>::to_vec));
+            }
+            for record in ordered {
+                let key = id(record);
+                let n = seen.entry(key.clone()).or_default();
+                let mut lines: Vec<&Row> = rows.get(&key).into_iter().flatten().collect();
+                lines.sort_by_key(|l| match l.get("LineNo") {
+                    Some((_, Value::Integer(n))) => *n,
+                    _ => 0,
+                });
+                let Some(row) = lines.get(*n) else {
+                    continue;
+                };
+                *n += 1;
+                let mut new = record.clone();
+                overlay(base, table, &mut new, row)?;
+                checked += 1;
+                for f in &table.fields {
+                    let at = f.offset..f.offset + f.size();
+                    if new[at.clone()] != record[at] {
+                        *changed
+                            .entry(format!("{}.{}", table.name, f.name))
+                            .or_default() += 1;
+                    }
+                }
+            }
+        }
+        Ok((checked, changed))
+    }
+}
+
+#[cfg(test)]
+#[path = "cd_export_tests.rs"]
+mod tests;

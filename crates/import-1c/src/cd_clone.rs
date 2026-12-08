@@ -12,17 +12,17 @@ pub struct NewDocument {
     pub date: [u8; 7],
 }
 
-fn refuse(text: &str) -> io::Error {
+pub(super) fn refuse(text: &str) -> io::Error {
     io::Error::new(io::ErrorKind::Unsupported, text.to_string())
 }
 
-fn value<'a>(table: &Table, record: &'a [u8], name: &str) -> Option<&'a [u8]> {
+pub(super) fn value<'a>(table: &Table, record: &'a [u8], name: &str) -> Option<&'a [u8]> {
     let field = &table.fields[table.field(name)?];
     Some(&record[field.offset..field.offset + field.size()])
 }
 
 /// Записує значення поля, якщо воно в таблиці є.
-fn set(table: &Table, record: &mut [u8], name: &str, bytes: &[u8]) -> io::Result<()> {
+pub(super) fn set(table: &Table, record: &mut [u8], name: &str, bytes: &[u8]) -> io::Result<()> {
     if let Some(i) = table.field(name) {
         let field = &table.fields[i];
         if bytes.len() != field.size() {
@@ -33,7 +33,7 @@ fn set(table: &Table, record: &mut [u8], name: &str, bytes: &[u8]) -> io::Result
     Ok(())
 }
 
-fn number_text(table: &Table, record: &[u8]) -> String {
+pub(super) fn number_text(table: &Table, record: &[u8]) -> String {
     let units: Vec<u16> = value(table, record, "_NUMBER")
         .unwrap_or(&[])
         .as_chunks::<2>()
@@ -45,7 +45,7 @@ fn number_text(table: &Table, record: &[u8]) -> String {
 }
 
 /// Тексти BLOB стають порожніми: два записи не ділять один блоб.
-fn drop_blobs(table: &Table, record: &mut [u8]) {
+pub(super) fn drop_blobs(table: &Table, record: &mut [u8]) {
     for field in &table.fields {
         if matches!(field.kind, FieldType::Text | FieldType::Image) {
             let end = field.offset + field.size();
@@ -56,7 +56,7 @@ fn drop_blobs(table: &Table, record: &mut [u8]) {
 
 impl Database {
     /// Наступна версія запису: у таблиці вони не повторюються.
-    fn next_version(&mut self, table: &Table, record: &mut [u8]) -> io::Result<()> {
+    pub(super) fn next_version(&mut self, table: &Table, record: &mut [u8]) -> io::Result<()> {
         let Some(field) = table.fields.iter().find(|f| f.kind == FieldType::Version) else {
             return Ok(());
         };
@@ -74,7 +74,7 @@ impl Database {
     }
 
     /// Рядки таблиці, у яких поле `name` дорівнює `wanted`.
-    fn matching(&mut self, table: &Table, name: &str, wanted: &[u8]) -> io::Result<Vec<Vec<u8>>> {
+    pub(super) fn matching(&mut self, table: &Table, name: &str, wanted: &[u8]) -> io::Result<Vec<Vec<u8>>> {
         let mut found = Vec::new();
         self.records(table, &mut |_, r, _| {
             if value(table, r, name) == Some(wanted) {
