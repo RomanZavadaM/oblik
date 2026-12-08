@@ -540,7 +540,8 @@ impl Database {
                 && table.field("_RECORDERRREF").is_some();
             let sequence = table.name.starts_with("_SEQ") && table.field("_RECORDERRREF").is_some();
             // номери аркушів касової книги
-            let cash = table.name.starts_with("_INFORG") && table.field("_FLD10554_RRREF").is_some();
+            let cash =
+                table.name.starts_with("_INFORG") && table.field("_FLD10554_RRREF").is_some();
             if accumulation || sequence {
                 let samples = self.matching(table, "_RECORDERRREF", &posting.source)?;
                 for (n, mut row) in samples.into_iter().enumerate() {
