@@ -922,6 +922,9 @@ pub use clone::NewDocument;
 mod export;
 pub use export::Moved;
 
+#[path = "cd_post.rs"]
+mod post;
+
 #[cfg(test)]
 #[path = "cd_tests.rs"]
 mod tests;

@@ -10,12 +10,12 @@ use std::io;
 /// Позначка типу «посилання» у складеному полі.
 const REFERENCE: u8 = 8;
 
-fn sql(e: oblik_storage::rusqlite::Error) -> io::Error {
+pub(super) fn sql(e: oblik_storage::rusqlite::Error) -> io::Error {
     io::Error::other(e.to_string())
 }
 
 /// Посилання в порядку байтів файла `.1CD` (зворотне до того, що робить імпорт).
-fn stored(id: &[u8]) -> Option<[u8; 16]> {
+pub(super) fn stored(id: &[u8]) -> Option<[u8; 16]> {
     let id: [u8; 16] = id.try_into().ok()?;
     let mut out = [0; 16];
     for i in 0..8 {
@@ -116,7 +116,7 @@ fn sources(base: &Connection, pattern: &str) -> io::Result<Vec<Source>> {
 }
 
 /// Номер таблиці 1С, у якій лежить об'єкт.
-fn table_number(base: &Connection, id: &[u8]) -> Option<u32> {
+pub(super) fn table_number(base: &Connection, id: &[u8]) -> Option<u32> {
     let name: String = base
         .query_row(
             "SELECT s.sql_name FROM object o JOIN src_table s ON s.id = o.table_id WHERE o.id = ?1",
@@ -264,7 +264,7 @@ struct Own {
     source: String,
 }
 
-fn hex_bytes(text: &str) -> Option<Vec<u8>> {
+pub(super) fn hex_bytes(text: &str) -> Option<Vec<u8>> {
     (text.len() == 32)
         .then(|| {
             (0..16)
@@ -275,7 +275,7 @@ fn hex_bytes(text: &str) -> Option<Vec<u8>> {
 }
 
 /// Значення рядка `"source":"…"` у записаному вводі.
-fn source_of(input: &str) -> String {
+pub(super) fn source_of(input: &str) -> String {
     input
         .split_once("\"source\":\"")
         .and_then(|(_, rest)| rest.split('"').next())
