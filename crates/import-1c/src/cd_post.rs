@@ -117,6 +117,19 @@ fn same(field: Option<&[u8]>, key: &[u8]) -> bool {
     field.is_some_and(|f| f.len() >= key.len() && &f[f.len() - key.len()..] == key)
 }
 
+/// Номер первинного документа: порожній, якщо в зразка порожній; інакше номер ордера
+/// або номер документа без префікса та нулів.
+fn primary_number(sample: &str, order: &str, number: &str) -> String {
+    if sample.is_empty() {
+        return String::new();
+    }
+    if !order.is_empty() {
+        return order.to_string();
+    }
+    let digits = number.rsplit('-').next().unwrap_or(number);
+    digits.trim_start_matches('0').to_string()
+}
+
 /// Поле `.1CD` за назвою реквізиту.
 fn field(source: &Source, name: &str) -> io::Result<String> {
     source
@@ -1076,10 +1089,7 @@ impl Database {
                 inserts.push((table, row));
             }
         }
-        // номери аркушів касової книги: лише для касових ордерів
-        if posting.order.is_empty() {
-            return Ok(());
-        }
+        // дані первинного документа (зокрема касова книга): як у зразка того самого виду
         for names in sources(base, "InfoRg[0-9]*")? {
             let (Ok(document), Ok(number), Ok(date), Ok(registered), Ok(registrar)) = (
                 field(&names, "Документ"),
@@ -1106,8 +1116,19 @@ impl Database {
             })?;
             if let Some(mut row) = sample {
                 set(table, &mut row, &format!("{document}_RRREF"), &posting.id)?;
-                put_text(table, &mut row, &number, &posting.order)?;
-                set(table, &mut row, &date, &posting.when)?;
+                let primary = primary_number(
+                    &text_of(table, &row, &number),
+                    &posting.order,
+                    &posting.number,
+                );
+                put_text(table, &mut row, &number, &primary)?;
+                // без номера первинного документа немає і його дати
+                let when = if primary.is_empty() {
+                    [0; 7]
+                } else {
+                    posting.when
+                };
+                set(table, &mut row, &date, &when)?;
                 set(table, &mut row, &registered, &posting.when)?;
                 put_text(table, &mut row, &registrar, &posting.number)?;
                 inserts.push((table, row));

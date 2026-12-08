@@ -296,18 +296,35 @@ fn take(batches: &mut [Batch], quantity: i64) -> Option<Vec<(Value, i64, i64)>> 
 }
 
 /// Реквізити з останнього рядка такої самої номенклатури: одиниця, податкове призначення тощо.
-fn like_item(c: &Connection, part: &Table, item: &Value) -> Result<HashMap<String, Value>> {
-    Ok(part.rows(c, ITEMS, item)?.pop().unwrap_or_default())
+fn like_item(
+    c: &Connection,
+    part: &Table,
+    item: &Value,
+    source: &Value,
+) -> Result<HashMap<String, Value>> {
+    Ok(choose(part.rows(c, ITEMS, item)?, source))
+}
+
+/// Рядок документа-зразка, якщо копіюється документ; інакше останній знайдений.
+fn choose(mut rows: Vec<HashMap<String, Value>>, source: &Value) -> HashMap<String, Value> {
+    let own = rows
+        .iter()
+        .position(|r| *source != Value::Null && r.get("_Owner") == Some(source));
+    match own {
+        Some(i) => rows.swap_remove(i),
+        None => rows.pop().unwrap_or_default(),
+    }
 }
 
 fn add_part<'a>(
     c: &Connection,
     part: &Table,
     item: &Value,
+    source: &Value,
     inherit: &[&'a str],
     mut values: Vec<(&'a str, Value)>,
 ) -> Result<()> {
-    let old = like_item(c, part, item)?;
+    let old = like_item(c, part, item, source)?;
     for name in inherit {
         if let Some(v) = old.get(*name) {
             values.push((name, v.clone()));
@@ -328,12 +345,20 @@ fn inherited(tax: &Value) -> Vec<&'static str> {
 const TAX: &str = "НалоговоеНазначение";
 
 /// Податкове призначення рядка.
-fn tax_of(c: &Connection, part: &Option<Table>, item: &Value, row: &Row) -> Result<Value> {
+fn tax_of(
+    c: &Connection,
+    part: &Option<Table>,
+    item: &Value,
+    row: &Row,
+    source: &Value,
+) -> Result<Value> {
     if !row.tax.is_empty() {
         return unkey(&row.tax);
     }
     Ok(match part {
-        Some(part) => like_item(c, part, item)?.remove(TAX).unwrap_or(Value::Null),
+        Some(part) => like_item(c, part, item, source)?
+            .remove(TAX)
+            .unwrap_or(Value::Null),
         None => Value::Null,
     })
 }
@@ -356,6 +381,10 @@ pub(crate) fn post<'a>(
     }
     let doc = Value::Blob(id.to_vec());
     let organization = usual(c, table, "Организация")?;
+    let source = match input.source.as_str() {
+        "" => Value::Null,
+        s => Value::Blob(unhex(s)?),
+    };
     let operation = match input.operation.as_str() {
         "" => Value::Null,
         o => Value::Blob(unhex(o)?),
@@ -394,7 +423,7 @@ pub(crate) fn post<'a>(
                 let item = reference(&row.item, "номенклатуру")?;
                 let from = posting(c, &row.account, &[(ITEMS, &item), (STORES, &warehouse)])?;
                 let by_store = sums_by_store(c, &from.account)?;
-                let tax = tax_of(c, &goods_part, &item, row)?;
+                let tax = tax_of(c, &goods_part, &item, row, &source)?;
                 let tax_key = format!("{tax:?}");
                 let cache = (row.account.clone(), row.item.clone(), tax_key.clone());
                 if !stock.contains_key(&cache) {
@@ -403,7 +432,7 @@ pub(crate) fn post<'a>(
                     for other in &goods.rows {
                         if other.account == row.account && !other.item.is_empty() {
                             let item = unkey(&other.item)?;
-                            if format!("{:?}", tax_of(c, &goods_part, &item, other)?) == tax_key {
+                            if format!("{:?}", tax_of(c, &goods_part, &item, other, &source)?) == tax_key {
                                 keys.push(&other.item);
                             }
                         }
@@ -474,7 +503,7 @@ pub(crate) fn post<'a>(
                     if tax != Value::Null {
                         values.push((TAX, tax.clone()));
                     }
-                    add_part(c, table, &item, &inherited(&tax), values)?;
+                    add_part(c, table, &item, &source, &inherited(&tax), values)?;
                 }
             }
             Scheme::Purchase | Scheme::Sale => {
@@ -504,7 +533,7 @@ pub(crate) fn post<'a>(
                     }
                     let mut p = posting(c, &row.account, &[(ITEMS, &item), (STORES, &warehouse)])?;
                     p.quantity = Some(quantity);
-                    p.tax = tax_of(c, &goods_part, &item, row)?;
+                    p.tax = tax_of(c, &goods_part, &item, row, &source)?;
                     // нова партія — сам документ надходження
                     if let Some(at) = document_dim(&p) {
                         p.dims[at].1 = doc.clone();
@@ -582,7 +611,7 @@ pub(crate) fn post<'a>(
                     if tax != Value::Null {
                         values.push((TAX, tax.clone()));
                     }
-                    add_part(c, table, &item, &inherited(&tax), values)?;
+                    add_part(c, table, &item, &source, &inherited(&tax), values)?;
                 }
             }
             Scheme::Money | Scheme::Manual | Scheme::Salary | Scheme::Sheet => {
@@ -815,4 +844,24 @@ pub(crate) fn blank(
     goods.rows = vec![row];
     let titles = titles(c, &goods)?;
     Ok((goods, titles))
+}
+
+#[cfg(test)]
+mod choose_tests {
+    use super::*;
+
+    #[test]
+    fn a_copy_takes_the_line_of_its_source() {
+        let row = |owner: u8, rate: i64| -> HashMap<String, Value> {
+            [
+                ("_Owner".to_string(), Value::Blob(vec![owner])),
+                ("rate".to_string(), Value::Integer(rate)),
+            ]
+            .into()
+        };
+        let rows = || vec![row(1, 0), row(2, 20)];
+        let source = Value::Blob(vec![1]);
+        assert_eq!(choose(rows(), &source)["rate"], Value::Integer(0));
+        assert_eq!(choose(rows(), &Value::Null)["rate"], Value::Integer(20));
+    }
 }

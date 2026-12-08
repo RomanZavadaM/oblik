@@ -36,3 +36,10 @@ fn equal_totals_are_summed() {
     assert!(same(Some(&[1, 2, 3]), &[2, 3]));
     assert!(!same(Some(&[3]), &[2, 3]));
 }
+
+#[test]
+fn the_primary_number_follows_the_sample() {
+    assert_eq!(primary_number("", "5", "tr00-000007"), "");
+    assert_eq!(primary_number("4", "5", "tr00-000007"), "5");
+    assert_eq!(primary_number("4", "", "tr00-000056"), "56");
+}
