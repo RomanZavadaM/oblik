@@ -826,6 +826,7 @@ impl Database {
 
         for register in tables.iter().filter(|t| {
             (t.name.starts_with("_ACCUMRG") && !t.name.starts_with("_ACCUMRGT")
+                || t.name.starts_with("_INFORG")
                 || t.name.starts_with("_SEQ"))
                 && t.field("_RECORDERRREF").is_some()
         }) {
@@ -1111,7 +1112,7 @@ impl Database {
             inserts.push((table, entry));
         }
 
-        self.accumulations(base, tables, &posting, &mut inserts, &mut totals)?;
+        self.registers(base, tables, &posting, &mut inserts, &mut totals)?;
         self.services(base, tables, &posting, &mut inserts)?;
 
         // межа підсумків: раніші дати потребували б зміни місячних залишків
@@ -1205,8 +1206,9 @@ impl Database {
         Ok(rows)
     }
 
-    /// Регістри накопичення, рухи яких Oblik записав для документа, та їхні обороти.
-    fn accumulations<'a>(
+    /// Регістри накопичення (з оборотами) та відомостей, рухи яких Oblik записав для
+    /// документа.
+    fn registers<'a>(
         &mut self,
         base: &Connection,
         tables: &'a [Table],
@@ -1214,7 +1216,10 @@ impl Database {
         inserts: &mut Rows<'a>,
         totals: &mut Vec<Total>,
     ) -> io::Result<()> {
-        for names in sources(base, "AccumRg[0-9]*")? {
+        let mut registers = sources(base, "AccumRg[0-9]*")?;
+        registers.extend(sources(base, "InfoRg[0-9]*")?);
+        for names in registers {
+            let turnovers = names.target.starts_with("_ACCUMRG");
             let Some(position) = names.columns.iter().position(|c| c.name == "Recorder") else {
                 continue;
             };
@@ -1246,7 +1251,7 @@ impl Database {
             let table = tables
                 .iter()
                 .find(|t| t.name == names.target)
-                .ok_or_else(|| refuse("немає регістру накопичення"))?;
+                .ok_or_else(|| refuse("немає регістру"))?;
             if table.field("_RECORDKIND").is_some() {
                 return Err(refuse("регістри залишків ще не вміємо"));
             }
@@ -1285,7 +1290,9 @@ impl Database {
                         }
                     }
                 }
-                add(totals, turnover(tables, table, &row, 1)?);
+                if turnovers {
+                    add(totals, turnover(tables, table, &row, 1)?);
+                }
                 inserts.push((table, row));
             }
         }
