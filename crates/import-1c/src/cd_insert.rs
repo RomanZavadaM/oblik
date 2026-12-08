@@ -273,6 +273,7 @@ impl Database {
     }
 
     /// Що треба змінити в одному індексі, щоб у ньому з'явився запис.
+    #[allow(clippy::too_many_arguments)]
     fn index_changes(
         &mut self,
         table: &Table,

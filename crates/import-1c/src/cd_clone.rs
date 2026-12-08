@@ -36,8 +36,10 @@ fn set(table: &Table, record: &mut [u8], name: &str, bytes: &[u8]) -> io::Result
 fn number_text(table: &Table, record: &[u8]) -> String {
     let units: Vec<u16> = value(table, record, "_NUMBER")
         .unwrap_or(&[])
-        .chunks_exact(2)
-        .map(|p| u16::from_le_bytes([p[0], p[1]]))
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|p| u16::from_le_bytes(*p))
         .collect();
     String::from_utf16_lossy(&units).trim_end().to_string()
 }
