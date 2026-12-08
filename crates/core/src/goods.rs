@@ -495,7 +495,17 @@ pub(crate) fn post<'a>(
                     };
                     line += 1;
                     total += sum;
-                    entry(c, period, id, line, &dt, &ct, sum, &organization, content(form.scheme, false))?;
+                    entry(
+                        c,
+                        period,
+                        id,
+                        line,
+                        &dt,
+                        &ct,
+                        sum,
+                        &organization,
+                        content(form.scheme, false),
+                    )?;
                 }
                 if let Some(table) = &goods_part {
                     let mut values = vec![
@@ -581,7 +591,17 @@ pub(crate) fn post<'a>(
                     }
                     let (dt, ct) = if sale { (&s, &o) } else { (&o, &s) };
                     line += 1;
-                    entry(c, period, id, line, dt, ct, sum, &organization, content(form.scheme, row.service))?;
+                    entry(
+                        c,
+                        period,
+                        id,
+                        line,
+                        dt,
+                        ct,
+                        sum,
+                        &organization,
+                        content(form.scheme, row.service),
+                    )?;
                 }
                 total += amount;
                 let target = if row.service {

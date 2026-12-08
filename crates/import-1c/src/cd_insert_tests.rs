@@ -295,7 +295,12 @@ fn deletes_records_and_their_keys() {
         let head = u64::from(u32_at(&heads, 4 + 4 * i));
         let mut root = [0; 4];
         db.read(&object, head, &mut root).unwrap();
-        let all = walk(&mut db, &object, u64::from(u32::from_le_bytes(root)), length);
+        let all = walk(
+            &mut db,
+            &object,
+            u64::from(u32::from_le_bytes(root)),
+            length,
+        );
         // у вигаданому файлі в індексі був один давній ключ і 500 нових
         assert_eq!(all.len(), 501);
         assert!(all.windows(2).all(|w| w[0] < w[1]), "порядок ключів");

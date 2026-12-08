@@ -792,7 +792,16 @@ impl Database {
                     .cloned()
                     .collect();
                 if active {
-                    self.account_totals(base, tables, book, &entry, side, &rows, &line, &mut totals)?;
+                    self.account_totals(
+                        base,
+                        tables,
+                        book,
+                        &entry,
+                        side,
+                        &rows,
+                        &line,
+                        &mut totals,
+                    )?;
                 }
             }
             doomed.push((table, number as u64));

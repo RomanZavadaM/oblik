@@ -407,7 +407,12 @@ impl Database {
                 overlay(base, table, &mut record, line)?;
                 set(table, &mut record, &owner, &id)?;
                 // номер рядка в межах документа, як нумерує 1С
-                set(table, &mut record, "_KEYFIELD", &(i as u32 + 1).to_be_bytes())?;
+                set(
+                    table,
+                    &mut record,
+                    "_KEYFIELD",
+                    &(i as u32 + 1).to_be_bytes(),
+                )?;
                 self.next_version(table, &mut record)?;
                 rows.push((table, record));
             }
