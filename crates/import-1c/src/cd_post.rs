@@ -153,6 +153,15 @@ fn fitted(value: &[u8], size: usize) -> Vec<u8> {
     out
 }
 
+/// Дехто (нарахування зарплати) стає в послідовність кінцем дня, а не часом документа.
+fn sequence_time(sample: &[u8], mut when: [u8; 7]) -> [u8; 7] {
+    const END: [u8; 3] = [0x23, 0x59, 0x59];
+    if sample.len() == 7 && sample[4..] == END {
+        when[4..].copy_from_slice(&END);
+    }
+    when
+}
+
 /// Поле `.1CD` за назвою реквізиту.
 fn field(source: &Source, name: &str) -> io::Result<String> {
     source
@@ -1362,7 +1371,8 @@ impl Database {
                 }
             })?;
             if let Some(mut row) = sample {
-                set(table, &mut row, "_PERIOD", &posting.when)?;
+                let period = sequence_time(get(table, &row, "_PERIOD")?, posting.when);
+                set(table, &mut row, "_PERIOD", &period)?;
                 set(table, &mut row, "_RECORDERRREF", &posting.id)?;
                 inserts.push((table, row));
             }

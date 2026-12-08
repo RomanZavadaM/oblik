@@ -69,3 +69,11 @@ fn a_key_takes_the_width_of_the_totals_field() {
     assert_eq!(fitted(&[7, 8], 3), [1, 7, 8]);
     assert_eq!(fitted(&[1, 7, 8], 2), [7, 8]);
 }
+
+#[test]
+fn a_sequence_keeps_the_end_of_day_of_its_sample() {
+    let when = [0x20, 0x26, 0x11, 0x30, 0x12, 0, 0];
+    let end = [0x20, 0x26, 0x10, 0x31, 0x23, 0x59, 0x59];
+    assert_eq!(sequence_time(&end, when)[4..], [0x23, 0x59, 0x59]);
+    assert_eq!(sequence_time(&when, when), when);
+}
