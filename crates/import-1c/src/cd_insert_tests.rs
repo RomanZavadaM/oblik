@@ -188,7 +188,7 @@ fn refuses_before_writing_anything() {
 
 #[test]
 fn a_narrow_page_gets_wider_entries() {
-    let (_dir, path) = file(50);
+    let (_dir, path) = file(63);
     let mut db = Database::open_rw(&path).unwrap();
     let table = db.tables().unwrap().remove(0);
     db.insert_record(&table, &record(200, "тр000000999"))
