@@ -137,6 +137,7 @@ async function toOneC(undo) {
     shown.push(T("Копія файла 1С до запису: {}", backup));
     $("report").replaceChildren(...shown.map(line => el("li", line)));
     $("report").hidden = false;
+    $("report").scrollIntoView({ block: "end" });
   } finally {
     document.body.classList.remove("busy");
   }

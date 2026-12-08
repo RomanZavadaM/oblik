@@ -60,6 +60,16 @@
     <div class="scroll" id="balance-table"></div>
   </section>
 
+  <section id="cash" hidden>
+    <form class="bar" id="cash-form">
+      <label>з <input type="date" id="cash-from" required></label>
+      <label>по <input type="date" id="cash-to" required></label>
+      <button class="primary" value="book">Касова книга (КО-4)</button>
+      <button value="journal">Журнал ордерів (КО-3)</button>
+    </form>
+    <p class="hint">Аркуш книги — один на кожен день із рухом готівки; нумерація щороку з першого.</p>
+  </section>
+
   <section id="journal" hidden>
     <form class="bar" id="journal-form">
       <label>з <input type="date" id="journal-from" required></label>

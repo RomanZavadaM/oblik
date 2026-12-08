@@ -29,7 +29,29 @@ fn backup_of(file: &Path) -> io::Result<PathBuf> {
     name.push(format!(".before-oblik-{seconds}"));
     let target = PathBuf::from(name);
     std::fs::copy(file, &target)?;
+    prune(file, 2)?;
     Ok(target)
+}
+
+/// Прибирає давніші копії цього файла, зроблені тут же; чужих файлів не чіпає.
+fn prune(file: &Path, keep: usize) -> io::Result<()> {
+    let (Some(folder), Some(name)) = (file.parent(), file.file_name().and_then(|n| n.to_str()))
+    else {
+        return Ok(());
+    };
+    let prefix = format!("{name}.before-oblik-");
+    let mut copies: Vec<(u64, PathBuf)> = std::fs::read_dir(folder)?
+        .filter_map(|entry| {
+            let entry = entry.ok()?;
+            let seconds = entry.file_name().to_str()?.strip_prefix(&prefix)?.parse().ok()?;
+            Some((seconds, entry.path()))
+        })
+        .collect();
+    copies.sort_by(|a, b| b.cmp(a));
+    for (_, old) in copies.into_iter().skip(keep) {
+        std::fs::remove_file(old)?;
+    }
+    Ok(())
 }
 
 /// `undo` — скасувати проведення; інакше записати й провести.
@@ -65,6 +87,38 @@ pub fn apply(file: &Path, base: &Path, undo: bool) -> io::Result<Applied> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_two_latest_copies_remain() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("1Cv8.1CD");
+        for name in [
+            "1Cv8.1CD",
+            "1Cv8.1CD.before-oblik-100",
+            "1Cv8.1CD.before-oblik-200",
+            "1Cv8.1CD.before-oblik-300",
+            "1Cv8.1CD.before-oblik-my",
+            "other.before-oblik-1",
+        ] {
+            std::fs::write(dir.path().join(name), name).unwrap();
+        }
+        prune(&file, 2).unwrap();
+        let mut left: Vec<String> = std::fs::read_dir(dir.path())
+            .unwrap()
+            .map(|e| e.unwrap().file_name().into_string().unwrap())
+            .collect();
+        left.sort();
+        assert_eq!(
+            left,
+            [
+                "1Cv8.1CD",
+                "1Cv8.1CD.before-oblik-200",
+                "1Cv8.1CD.before-oblik-300",
+                "1Cv8.1CD.before-oblik-my",
+                "other.before-oblik-1"
+            ]
+        );
+    }
 
     #[test]
     fn nothing_to_write_means_no_backup_and_no_access_to_the_file() {

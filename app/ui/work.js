@@ -1,7 +1,7 @@
 // Вікна відкритої бази. Лише показ: усі суми й відбори рахує ядро.
 // Усі значення вставляються тільки як текст: вони походять із завантаженого файлу.
 const PAGE = 200;
-const SECTIONS = ["balance", "journal", "card", "analytics", "document", "form", "data", "policy", "timesheet", "orders"];
+const SECTIONS = ["cash", "balance", "journal", "card", "analytics", "document", "form", "data", "policy", "timesheet", "orders"];
 const view = { base: null, session: 0 };
 
 function reset(name) {
@@ -130,6 +130,7 @@ function renderFlow() {
 function tabList() {
   const own = {
     "Зарплата і кадри": [{ key: "orders", title: T("Накази"), run: openOrders }, { key: "timesheet", title: T("Табель"), run: openTimesheet }],
+    "Банк і каса": [{ key: "cash", title: T("Касова книга"), run: openCash }],
     "Операції": [{ key: "journal", title: T("Журнал проводок"), run: openJournal }],
     "Звітність": [{ key: "balance", title: T("Відомість"), run: () => tab("balance") }],
   };
@@ -282,6 +283,29 @@ async function showBalance() {
 }
 
 // журнал проводок: спершу за період відомості, далі за власний відбір
+// касова книга й журнал ордерів відкриваються одразу як друковані форми
+function openCash() {
+  tab("cash");
+  if (!$("cash-from").value) $("cash-from").value = periodStart() || (view.first ?? $("from").value);
+  if (!$("cash-to").value) $("cash-to").value = $("to").value;
+}
+
+$("cash-form").onsubmit = async e => {
+  e.preventDefault();
+  const which = e.submitter?.value === "journal" ? "journal" : "book";
+  const forms = await load("cash_forms", { from: $("cash-from").value, to: $("cash-to").value });
+  if (!forms) return;
+  Object.assign(sheet, { id: null, form: null, before: null, edited: false, changed: false });
+  $("paper").innerHTML = forms[which];
+  $("print-own").hidden = true;
+  $("print-error").textContent = "";
+  printState();
+  // правки бланка тут не зберігаються: форма щоразу складається з проводок
+  $("print-edit").hidden = true;
+  $("print").hidden = false;
+  document.body.classList.add("printing");
+};
+
 async function openJournal() {
   tab("journal");
   if (view.journal) return;

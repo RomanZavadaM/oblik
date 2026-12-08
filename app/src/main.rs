@@ -240,6 +240,7 @@ fn main() {
             backup_base,
             transfer_own,
             to_1c,
+            data::cash_forms,
             data::import_base,
             data::data_period,
             data::document_counts,

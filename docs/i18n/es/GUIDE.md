@@ -80,5 +80,9 @@ El botón de arriba a la derecha fija la fecha hasta la que (inclusive) no se pe
 
 En la lista de bases, «Contabilizar en la base 1C…» y «Anular en la base 1C…» escriben los documentos introducidos aquí directamente en un archivo `1Cv8.1CD` y los contabilizan o anulan. Elija solo una **copia**; 1C debe estar cerrado. Antes de escribir se guarda una copia del archivo (`…before-oblik-…`). De momento solo se transfieren copias de documentos existentes; los de nómina no.
 
+## Libro de caja
+
+En «Banco y caja», la pestaña «Libro de caja» forma el libro de caja (KO-4) y el registro de órdenes (KO-3) del período a partir de los asientos de la cuenta de caja y los abre para imprimir. Una hoja por día con movimiento; la numeración reinicia cada año. Coteje el formato con el modelo vigente.
+
 ## Copias
 «Copia…» en la lista de bases guarda un archivo aparte. «Quitar de la lista» no borra el archivo.

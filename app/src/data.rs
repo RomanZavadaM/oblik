@@ -290,6 +290,16 @@ pub async fn print_reset(s: State<'_, Bases>, name: String, id: String, form: St
     query(s, name, move |c| oblik_core::reset_print(c, &id, &form)).await
 }
 
+#[tauri::command]
+pub async fn cash_forms(
+    s: State<'_, Bases>,
+    name: String,
+    from: String,
+    to: String,
+) -> R<oblik_core::CashForms> {
+    query(s, name, move |c| oblik_core::cash_forms(c, &from, &to)).await
+}
+
 /// Системний друк вікна; звідти ж можна зберегти у PDF.
 #[tauri::command]
 pub fn print_window(window: tauri::WebviewWindow) -> R<()> {

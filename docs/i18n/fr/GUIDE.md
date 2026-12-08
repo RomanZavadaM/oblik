@@ -80,5 +80,9 @@ Le bouton en haut à droite fixe la date jusqu’à laquelle (incluse) les modif
 
 Dans la liste des bases, « Valider dans la base 1C… » et « Annuler dans la base 1C… » écrivent les documents saisis ici directement dans un fichier `1Cv8.1CD` et les valident ou annulent la validation. Choisissez uniquement une **copie** ; 1C doit être fermé. Une copie du fichier est faite avant l’écriture (`…before-oblik-…`). Pour l’instant seules les copies de documents existants sont transférées ; pas la paie.
 
+## Livre de caisse
+
+Dans « Banque et caisse », l’onglet « Livre de caisse » établit pour la période le livre de caisse (KO-4) et le registre des pièces (KO-3) à partir des écritures du compte de caisse et les ouvre pour impression. Une feuille par jour avec mouvement ; la numérotation repart chaque année. Vérifiez le modèle officiel en vigueur.
+
 ## Sauvegardes
 « Sauvegarde… » dans la liste des bases enregistre un fichier distinct. « Retirer de la liste » ne supprime pas le fichier.

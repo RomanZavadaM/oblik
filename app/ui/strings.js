@@ -756,5 +756,11 @@ const STRINGS = [
   ["Файл бази 1С", "1C base file", "1C-Datenbankdatei", "Archivo de base 1C", "Fichier de base 1C", "1C 데이터베이스 파일", "1Cデータベースファイル", "1C数据库文件"],
   ["У цій базі немає введених тут документів.", "This base has no documents entered here.", "Diese Basis enthält keine hier erfassten Belege.", "Esta base no tiene documentos introducidos aquí.", "Cette base ne contient aucun document saisi ici.", "이 데이터베이스에는 여기에서 입력한 문서가 없습니다.", "このデータベースには、ここで入力した伝票がありません。", "该数据库中没有在此录入的单据。"],
   ["Копія файла 1С до запису: {}", "Copy of the 1C file before writing: {}", "Kopie der 1C-Datei vor dem Schreiben: {}", "Copia del archivo 1C antes de escribir: {}", "Copie du fichier 1C avant écriture : {}", "기록 전 1C 파일 사본: {}", "書き込み前の1Cファイルのコピー: {}", "写入前的1C文件副本：{}"],
-  ["Готово.", "Done.", "Fertig.", "Listo.", "Terminé.", "완료.", "完了。", "完成。"]
+  ["Готово.", "Done.", "Fertig.", "Listo.", "Terminé.", "완료.", "完了。", "完成。"],
+  ["Касова книга", "Cash book", "Kassenbuch", "Libro de caja", "Livre de caisse", "현금출납장", "現金出納帳", "现金日记账"],
+  ["Касова книга (КО-4)", "Cash book (KO-4)", "Kassenbuch (KO-4)", "Libro de caja (KO-4)", "Livre de caisse (KO-4)", "현금출납장 (KO-4)", "現金出納帳 (KO-4)", "现金日记账 (KO-4)"],
+  ["Журнал ордерів (КО-3)", "Cash order register (KO-3)", "Journal der Kassenbelege (KO-3)", "Registro de órdenes de caja (KO-3)", "Registre des pièces de caisse (KO-3)", "현금전표 대장 (KO-3)", "現金伝票台帳 (KO-3)", "现金单据登记簿 (KO-3)"],
+  ["Аркуш книги — один на кожен день із рухом готівки; нумерація щороку з першого.", "One sheet of the book per day with cash movement; numbering restarts every year.", "Ein Blatt je Tag mit Kassenbewegung; die Nummerierung beginnt jedes Jahr neu.", "Una hoja por cada día con movimiento de efectivo; la numeración reinicia cada año.", "Une feuille par jour avec mouvement d’espèces ; la numérotation repart chaque année.", "현금 이동이 있는 날마다 한 장씩; 번호는 매년 1부터 시작합니다.", "現金の動きがある日ごとに1枚。番号は毎年1から始まります。", "每个有现金收支的日期一页；每年从1开始编号。"],
+  ["У плані рахунків немає рахунку готівки.", "The chart of accounts has no cash account.", "Der Kontenplan enthält kein Kassenkonto.", "El plan de cuentas no tiene cuenta de caja.", "Le plan comptable n’a pas de compte de caisse.", "계정과목표에 현금 계정이 없습니다.", "勘定科目表に現金勘定がありません。", "会计科目表中没有现金科目。"],
+  ["За цей період руху готівки немає.", "There is no cash movement in this period.", "In diesem Zeitraum gibt es keine Kassenbewegung.", "No hay movimiento de efectivo en este período.", "Aucun mouvement d’espèces sur cette période.", "이 기간에는 현금 이동이 없습니다.", "この期間に現金の動きはありません。", "该期间没有现金收支。"]
 ];

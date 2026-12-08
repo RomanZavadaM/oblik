@@ -3,6 +3,7 @@ mod analytics;
 mod balance;
 mod browse;
 mod calendar;
+mod cash;
 mod card;
 mod document;
 mod goods;
@@ -35,6 +36,7 @@ pub use card::{
     account_card, journal, journal_correspondence, journal_csv, journal_groups, journal_problems,
     Card, CardRow, Correspondence, Journal, JournalFilter, JournalGroup, Link, Only,
 };
+pub use cash::{cash_days, cash_forms, CashDay, CashForms, CashLine};
 pub use document::{document, Document, Section};
 pub use goods::{Goods, Row};
 pub use input::{

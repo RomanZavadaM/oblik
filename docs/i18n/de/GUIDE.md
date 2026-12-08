@@ -80,5 +80,9 @@ Die Schaltfläche oben rechts legt das Datum fest, bis zu dem (einschließlich) 
 
 In der Basisliste schreiben „In der 1C-Basis buchen…“ und „In der 1C-Basis stornieren…“ die hier erfassten Belege direkt in eine Datei `1Cv8.1CD` und buchen sie bzw. heben die Buchung auf. Wählen Sie nur eine **Kopie**; 1C muss geschlossen sein. Vorher wird daneben eine Kopie der Datei angelegt (`…before-oblik-…`). Derzeit werden nur Kopien vorhandener Belege übertragen; Lohnbelege nicht.
 
+## Kassenbuch
+
+Unter „Bank und Kasse“ erstellt der Reiter „Kassenbuch“ für einen Zeitraum das Kassenbuch (KO-4) und das Belegjournal (KO-3) aus den Buchungen des Kassenkontos und öffnet sie zum Druck. Ein Blatt je Tag mit Bewegung; die Nummerierung beginnt jedes Jahr neu. Prüfen Sie das Formular gegen das geltende Muster.
+
 ## Sicherungen
 „Sicherung…“ in der Datenbankliste speichert eine eigene Datenbankdatei. „Aus Liste entfernen“ löscht die Datei nicht.
