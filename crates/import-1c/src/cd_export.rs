@@ -162,9 +162,16 @@ fn put(
         let Some(reference) = stored(id) else {
             return Ok(());
         };
+        let number = table_number(base, id);
+        // невідомо звідки значення, а в зразку посилання немає: поле лишається порожнім
+        let filled = value(table, record, &format!("{name}_TYPE"))
+            .is_none_or(|t| t.last() == Some(&REFERENCE));
+        if number.is_none() && !filled {
+            return Ok(());
+        }
         flagged(table, record, &format!("{name}_RRREF"), &reference)?;
         flagged(table, record, &format!("{name}_TYPE"), &[REFERENCE])?;
-        if let Some(number) = table_number(base, id) {
+        if let Some(number) = number {
             flagged(
                 table,
                 record,

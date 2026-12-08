@@ -49,3 +49,23 @@ fn journal_takes_values_by_requisite_names() {
     assert_eq!(row["Валюта"].0, "Fld2");
     assert!(!row.contains_key("Posted"));
 }
+
+#[test]
+fn an_unknown_value_does_not_fill_an_empty_composite_field() {
+    let table = super::super::describe(
+        r#"{"_DOCUMENT1",0,{"Fields",{"_FLD1_TYPE","B",0,1,0,"CS"},{"_FLD1_RTREF","B",0,4,0,"CS"},{"_FLD1_RRREF","B",0,16,0,"CS"}},{"Files",1,0,0}}"#,
+    )
+    .unwrap();
+    let base = Connection::open_in_memory().unwrap();
+    // порожнє складене значення: вид «невизначено»
+    let mut record = vec![0; 22];
+    record[1] = 1;
+    let before = record.clone();
+    let value = Value::Blob(vec![7; 16]);
+    put(&base, &table, &mut record, "Fld1", &value).unwrap();
+    assert_eq!(record, before);
+    // там, де в зразку вже посилання, нове значення записується
+    record[1] = REFERENCE;
+    put(&base, &table, &mut record, "Fld1", &value).unwrap();
+    assert_eq!(&record[6..22], &[7; 16]);
+}
