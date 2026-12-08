@@ -924,6 +924,7 @@ pub use export::Moved;
 
 #[path = "cd_post.rs"]
 mod post;
+pub use post::Checked;
 
 #[cfg(test)]
 #[path = "cd_tests.rs"]

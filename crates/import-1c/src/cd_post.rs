@@ -1,12 +1,13 @@
-//! Проведення грошового документа прямо в КОПІЇ файла `.1CD`: проводки з аналітикою,
-//! підсумки рахунків, книга доходів з місячним підсумком, службові регістри, ознака
-//! «проведений». Структуру рухів задає проведений документ-зразок, суми й значення
-//! аналітики — проводки Oblik. Усе незнайоме відхиляється до першого запису.
+//! Проведення прямо в КОПІЇ файла `.1CD`: проводки з аналітикою, підсумки рахунків,
+//! регістри накопичення з місячними оборотами, службові рухи, ознака «проведений».
+//! Рухи беруться з бази Oblik; назви таблиць і полів — з опису самої бази. Позначки NULL
+//! і контрольне число виводяться з недавньої проводки з тими самими рахунками.
+//! Усе незнайоме відхиляється до першого запису.
 use super::clone::{number_text, refuse, set, value};
-use super::export::{hex_bytes, source_of, sql, stored, table_number};
+use super::export::{sources, sql, stored, table_number, Source};
 use super::{encode_number, encode_text, number, Database, Table};
-use oblik_storage::rusqlite::Connection;
-use std::collections::BTreeMap;
+use oblik_storage::rusqlite::{types::Value, Connection};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io;
 
 /// Позначка поточних підсумків: період, до якого входять усі рухи.
@@ -50,6 +51,14 @@ fn numeric(table: &Table, record: &[u8], name: &str) -> io::Result<i64> {
     number(data, field.length.min(2 * data.len() - 1)).ok_or_else(|| refuse("завелике число"))
 }
 
+/// Чи заповнене поле: у необов'язкового перший байт — ознака.
+fn present(table: &Table, record: &[u8], name: &str) -> bool {
+    table.field(name).is_some_and(|i| {
+        let field = &table.fields[i];
+        !field.nullable || record[field.offset] != 0
+    })
+}
+
 fn put_number(table: &Table, record: &mut [u8], name: &str, n: i64) -> io::Result<()> {
     let i = table
         .field(name)
@@ -64,6 +73,19 @@ fn put_text(table: &Table, record: &mut [u8], name: &str, text: &str) -> io::Res
         set(table, record, name, &bytes)?;
     }
     Ok(())
+}
+
+/// Посилання в поле, яке в зразку заповнене (з ознакою NULL, якщо вона є).
+fn put_ref(table: &Table, record: &mut [u8], name: &str, id: &[u8; 16]) -> io::Result<()> {
+    let Some(i) = table.field(name) else {
+        return Ok(());
+    };
+    if !present(table, record, name) {
+        return Ok(());
+    }
+    let mut bytes = vec![1; usize::from(table.fields[i].nullable)];
+    bytes.extend_from_slice(id);
+    set(table, record, name, &bytes)
 }
 
 /// Текст поля змінної довжини.
@@ -92,21 +114,66 @@ fn same(field: Option<&[u8]>, key: &[u8]) -> bool {
     field.is_some_and(|f| f.len() >= key.len() && &f[f.len() - key.len()..] == key)
 }
 
+/// Поле `.1CD` за назвою реквізиту.
+fn field(source: &Source, name: &str) -> io::Result<String> {
+    source
+        .columns
+        .iter()
+        .find(|c| c.name == name)
+        .map(|c| format!("_{}", c.field.to_uppercase()))
+        .ok_or_else(|| refuse(&format!("в описі бази немає реквізиту {name}")))
+}
+
+/// Регістр бухгалтерії та його аналітика за описом бази.
+struct Book<'a> {
+    names: Source,
+    book: &'a Table,
+    dims: &'a Table,
+}
+
+impl Book<'_> {
+    fn plain(&self, name: &str) -> io::Result<String> {
+        field(&self.names, name)
+    }
+
+    fn reference(&self, name: &str) -> io::Result<String> {
+        Ok(format!("{}RREF", field(&self.names, name)?))
+    }
+}
+
 struct Line {
     line: i64,
     accounts: [[u8; 16]; 2],
     amount: i64,
+    quantity: [Option<i64>; 2],
+    organization: [u8; 16],
+    tax: [[u8; 16]; 2],
     note: String,
+    active: bool,
     /// (сторона, вид) → значення
     dims: BTreeMap<(i64, [u8; 16]), Vec<u8>>,
 }
 
-/// Зміна суми в рядку підсумків: чим його знайти й що додати.
+/// Недавня проводка з тими самими рахунками.
+struct Sample {
+    recorder: Vec<u8>,
+    row: Vec<u8>,
+    dims: Vec<Vec<u8>>,
+}
+
+#[derive(Default)]
+struct Samples {
+    /// (рахунки) → до двох проводок різних документів, новіші першими
+    found: HashMap<[[u8; 16]; 2], Vec<Sample>>,
+    /// вид аналітики → (тип, таблиця) порожнього значення
+    empty: HashMap<Vec<u8>, (Vec<u8>, Vec<u8>)>,
+}
+
+/// Зміна сум у рядку підсумків: чим його знайти й що додати.
 struct Total {
     table: String,
     keys: Vec<(String, Vec<u8>)>,
-    resource: String,
-    delta: i64,
+    deltas: Vec<(String, i64)>,
 }
 
 fn add(totals: &mut Vec<Total>, new: Total) {
@@ -114,7 +181,14 @@ fn add(totals: &mut Vec<Total>, new: Total) {
         .iter_mut()
         .find(|t| t.table == new.table && t.keys == new.keys)
     {
-        Some(t) => t.delta += new.delta,
+        Some(t) => {
+            for (name, delta) in new.deltas {
+                match t.deltas.iter_mut().find(|(n, _)| *n == name) {
+                    Some((_, d)) => *d += delta,
+                    None => t.deltas.push((name, delta)),
+                }
+            }
+        }
         None => totals.push(new),
     }
 }
@@ -123,10 +197,185 @@ fn add(totals: &mut Vec<Total>, new: Total) {
 struct Posting {
     own: Vec<u8>,
     id: [u8; 16],
-    source: [u8; 16],
+    kind: u32,
     when: [u8; 7],
     number: String,
     order: String,
+}
+
+type Rows<'a> = Vec<(&'a Table, Vec<u8>)>;
+
+/// Підсумок масової перевірки.
+#[derive(Default)]
+pub struct Checked {
+    pub entries: usize,
+    pub exact: usize,
+    pub skipped: usize,
+    /// поле → у скількох проводках не збіглось
+    pub differ: BTreeMap<String, usize>,
+}
+
+fn lines(base: &Connection, id: &[u8]) -> io::Result<Vec<Line>> {
+    let reference = |v: Option<Vec<u8>>| v.and_then(|v| stored(&v)).unwrap_or([0; 16]);
+    let mut query = base
+        .prepare_cached(
+            "SELECT line, dt, ct, amount, qty_dt, qty_ct, org, tax_dt, tax_ct,
+                    ifnull(note, ''), active
+             FROM entry WHERE doc = ?1 ORDER BY line",
+        )
+        .map_err(sql)?;
+    let mut rows = query.query([id]).map_err(sql)?;
+    let mut lines = Vec::new();
+    while let Some(r) = rows.next().map_err(sql)? {
+        lines.push(Line {
+            line: r.get(0).map_err(sql)?,
+            accounts: [
+                reference(r.get(1).map_err(sql)?),
+                reference(r.get(2).map_err(sql)?),
+            ],
+            amount: r.get(3).map_err(sql)?,
+            quantity: [r.get(4).map_err(sql)?, r.get(5).map_err(sql)?],
+            organization: reference(r.get(6).map_err(sql)?),
+            tax: [
+                reference(r.get(7).map_err(sql)?),
+                reference(r.get(8).map_err(sql)?),
+            ],
+            note: r.get(9).map_err(sql)?,
+            active: r.get(10).map_err(sql)?,
+            dims: BTreeMap::new(),
+        });
+    }
+    let mut query = base
+        .prepare_cached("SELECT line, side, kind, value FROM entry_dim WHERE doc = ?1")
+        .map_err(sql)?;
+    let mut rows = query.query([id]).map_err(sql)?;
+    while let Some(r) = rows.next().map_err(sql)? {
+        let line: i64 = r.get(0).map_err(sql)?;
+        let side: i64 = r.get(1).map_err(sql)?;
+        let kind = reference(r.get(2).map_err(sql)?);
+        let value: Option<Vec<u8>> = r.get::<_, Option<Vec<u8>>>(3).unwrap_or(None);
+        if let (Some(value), Some(l)) = (value, lines.iter_mut().find(|l| l.line == line)) {
+            l.dims.insert((side, kind), value);
+        }
+    }
+    Ok(lines)
+}
+
+fn book<'a>(base: &Connection, tables: &'a [Table]) -> io::Result<Book<'a>> {
+    let find = |n: &str| {
+        tables
+            .iter()
+            .find(|t| t.name == n)
+            .ok_or_else(|| refuse(&format!("немає таблиці {n}")))
+    };
+    let one = |pattern: &str| {
+        let mut found = sources(base, pattern)?;
+        if found.len() != 1 {
+            return Err(refuse("регістр бухгалтерії має бути один"));
+        }
+        found.pop().ok_or_else(|| refuse("немає регістру"))
+    };
+    let names = one("AccRg[0-9]*")?;
+    let dims = one("AccRgED*")?;
+    Ok(Book {
+        book: find(&names.target)?,
+        dims: find(&dims.target)?,
+        names,
+    })
+}
+
+/// Рядки проводки та її аналітики з даних Oblik поверх зразка.
+fn compose(
+    base: &Connection,
+    book: &Book,
+    samples: &Samples,
+    sample: &Sample,
+    line: &Line,
+    id: &[u8; 16],
+    when: &[u8],
+) -> io::Result<(Vec<u8>, [Vec<Vec<u8>>; 2])> {
+    let (table, dims) = (book.book, book.dims);
+    let mut entry = sample.row.clone();
+    set(table, &mut entry, "_PERIOD", when)?;
+    set(table, &mut entry, "_RECORDERRREF", id)?;
+    put_number(table, &mut entry, "_LINENO", line.line)?;
+    set(table, &mut entry, "_ACTIVE", &[u8::from(line.active)])?;
+    let organization = book.reference("Организация")?;
+    put_ref(table, &mut entry, &organization, &line.organization)?;
+    put_number(table, &mut entry, &book.plain("Сумма")?, line.amount)?;
+    put_text(table, &mut entry, &book.plain("Содержание")?, &line.note)?;
+    put_text(table, &mut entry, &book.plain("НомерЖурнала")?, "")?;
+    let mut sides: [Vec<Vec<u8>>; 2] = [Vec::new(), Vec::new()];
+    for (side, suffix) in [(0usize, "Dt"), (1, "Ct")] {
+        let tax = book.reference(&format!("НалоговоеНазначение{suffix}"))?;
+        put_ref(table, &mut entry, &tax, &line.tax[side])?;
+        let quantity = book.plain(&format!("Количество{suffix}"))?;
+        if present(table, &entry, &quantity) {
+            put_number(table, &mut entry, &quantity, line.quantity[side].unwrap_or(0))?;
+        }
+        // валютних і податкових сум Oblik не веде
+        for name in ["ВалютнаяСумма", "СуммаНУ"] {
+            let name = book.plain(&format!("{name}{suffix}"))?;
+            if present(table, &entry, &name) {
+                put_number(table, &mut entry, &name, 0)?;
+            }
+        }
+        let flag = [0x10 | side as u8];
+        let mut rows: Vec<Vec<u8>> = sample
+            .dims
+            .iter()
+            .filter(|d| value(dims, d, "_CORRESPOND") == Some(&flag[..]))
+            .cloned()
+            .collect();
+        rows.sort_by(|a, b| value(dims, a, "_KINDRREF").cmp(&value(dims, b, "_KINDRREF")));
+        let mut changes = Vec::new();
+        for row in &mut rows {
+            let kind: [u8; 16] = get(dims, row, "_KINDRREF")?
+                .try_into()
+                .map_err(|_| refuse("незрозумілий вид аналітики"))?;
+            let was = part(
+                get(dims, row, "_VALUE_RTREF")?,
+                get(dims, row, "_VALUE_RRREF")?,
+            );
+            match line.dims.get(&(side as i64, kind)) {
+                Some(new) => {
+                    let reference =
+                        stored(new).ok_or_else(|| refuse("аналітика не є посиланням"))?;
+                    set(dims, row, "_VALUE_TYPE", &[8])?;
+                    set(dims, row, "_VALUE_RRREF", &reference)?;
+                    if let Some(number) = table_number(base, new) {
+                        set(dims, row, "_VALUE_RTREF", &number.to_be_bytes())?;
+                    }
+                }
+                None => {
+                    // порожнє значення: тип і таблиця, звичні для цього виду
+                    if let Some((kind_type, number)) = samples.empty.get(&kind[..]) {
+                        set(dims, row, "_VALUE_TYPE", kind_type)?;
+                        set(dims, row, "_VALUE_RTREF", number)?;
+                        set(dims, row, "_VALUE_RRREF", &[0; 16])?;
+                    } else if get(dims, row, "_VALUE_RRREF")? != [0; 16] {
+                        set(dims, row, "_VALUE_TYPE", &[1])?;
+                        set(dims, row, "_VALUE_RTREF", &[0; 4])?;
+                        set(dims, row, "_VALUE_RRREF", &[0; 16])?;
+                    }
+                }
+            }
+            let now = part(
+                get(dims, row, "_VALUE_RTREF")?,
+                get(dims, row, "_VALUE_RRREF")?,
+            );
+            changes.push((was, now));
+            set(dims, row, "_PERIOD", when)?;
+            set(dims, row, "_RECORDERRREF", id)?;
+            put_number(dims, row, "_LINENO", line.line)?;
+        }
+        let hash = format!("_EDHASH{}", suffix.to_uppercase());
+        let new = rehash(numeric(table, &sample.row, &hash)?, &changes);
+        put_number(table, &mut entry, &hash, new)?;
+        sides[side] = rows;
+    }
+    // реєстратор іншого виду, ніж у зразка
+    Ok((entry, sides))
 }
 
 impl Database {
@@ -157,22 +406,185 @@ impl Database {
         self.write(&data, index * table.record as u64, record)
     }
 
+    /// Зразки проводок для всіх пар рахунків: один прохід по регістру та аналітиці.
+    fn samples(&mut self, book: &Book) -> io::Result<Samples> {
+        let (table, dims) = (book.book, book.dims);
+        let mut samples = Samples::default();
+        self.scan(table, &mut |_, r| {
+            let account = |n: &str| -> [u8; 16] {
+                value(table, r, n)
+                    .and_then(|v| v.try_into().ok())
+                    .unwrap_or([0; 16])
+            };
+            let pair = [account("_ACCOUNTDTRREF"), account("_ACCOUNTCTRREF")];
+            let recorder = value(table, r, "_RECORDERRREF").unwrap_or(&[]);
+            let period = value(table, r, "_PERIOD").unwrap_or(&[]);
+            let list = samples.found.entry(pair).or_default();
+            let newer = |s: &Sample| value(table, &s.row, "_PERIOD").unwrap_or(&[]) < period;
+            let at = list.iter().position(newer).unwrap_or(list.len());
+            if at < 2 && !list.iter().take(at).any(|s| s.recorder == recorder) {
+                list.insert(
+                    at,
+                    Sample {
+                        recorder: recorder.to_vec(),
+                        row: r.to_vec(),
+                        dims: Vec::new(),
+                    },
+                );
+                let mut seen = HashSet::new();
+                list.retain(|s| seen.insert(s.recorder.clone()));
+                list.truncate(2);
+            }
+        })?;
+        let line_of = |t: &Table, r: &[u8]| {
+            let mut key = value(t, r, "_RECORDERRREF").unwrap_or(&[]).to_vec();
+            key.extend_from_slice(value(t, r, "_LINENO").unwrap_or(&[]));
+            key
+        };
+        let mut wanted: HashMap<Vec<u8>, Vec<Vec<u8>>> = HashMap::new();
+        for sample in samples.found.values().flatten() {
+            wanted.insert(line_of(table, &sample.row), Vec::new());
+        }
+        let mut empty = HashMap::new();
+        self.scan(dims, &mut |_, r| {
+            if let Some(list) = wanted.get_mut(&line_of(dims, r)) {
+                list.push(r.to_vec());
+            }
+            let field = |n: &str| value(dims, r, n).unwrap_or(&[]).to_vec();
+            if value(dims, r, "_VALUE_RRREF") == Some(&[0; 16][..]) {
+                empty.insert(
+                    field("_KINDRREF"),
+                    (field("_VALUE_TYPE"), field("_VALUE_RTREF")),
+                );
+            }
+        })?;
+        for sample in samples.found.values_mut().flatten() {
+            sample.dims = wanted
+                .get(&line_of(table, &sample.row))
+                .cloned()
+                .unwrap_or_default();
+        }
+        samples.empty = empty;
+        Ok(samples)
+    }
+
+    /// Масова перевірка без запису: проводки останніх `last` документів складаються з даних
+    /// Oblik за зразком ІНШОГО документа й порівнюються з тим, що лежить у файлі.
+    pub fn check_posting(&mut self, base: &Connection, last: usize) -> io::Result<Checked> {
+        let tables = self.tables()?;
+        let book = book(base, &tables)?;
+        let samples = self.samples(&book)?;
+        let table = book.book;
+        let mut recent: Vec<(Vec<u8>, Vec<u8>)> = Vec::new();
+        let mut actual: HashMap<(Vec<u8>, i64), Vec<u8>> = HashMap::new();
+        self.scan(table, &mut |_, r| {
+            let period = value(table, r, "_PERIOD").unwrap_or(&[]).to_vec();
+            let recorder = value(table, r, "_RECORDERRREF").unwrap_or(&[]).to_vec();
+            let line = numeric(table, r, "_LINENO").unwrap_or(0);
+            recent.push((period, recorder.clone()));
+            actual.insert((recorder, line), r.to_vec());
+        })?;
+        recent.sort_by(|a, b| b.cmp(a));
+        let mut seen = HashSet::new();
+        let documents: Vec<Vec<u8>> = recent
+            .into_iter()
+            .map(|(_, d)| d)
+            .filter(|d| seen.insert(d.clone()))
+            .take(last)
+            .collect();
+        let mut dims_of: HashMap<(Vec<u8>, i64), Vec<Vec<u8>>> = HashMap::new();
+        let wanted: HashSet<&Vec<u8>> = documents.iter().collect();
+        let dims = book.dims;
+        self.scan(dims, &mut |_, r| {
+            let recorder = value(dims, r, "_RECORDERRREF").unwrap_or(&[]).to_vec();
+            if wanted.contains(&recorder) {
+                let line = numeric(dims, r, "_LINENO").unwrap_or(0);
+                dims_of
+                    .entry((recorder, line))
+                    .or_default()
+                    .push(r.to_vec());
+            }
+        })?;
+        let journal = book.plain("НомерЖурнала")?;
+        let mut checked = Checked::default();
+        for recorder in &documents {
+            let id: [u8; 16] = recorder
+                .as_slice()
+                .try_into()
+                .map_err(|_| refuse("незрозуміле посилання"))?;
+            // Oblik зберігає посилання з переставленими байтами
+            let mut own = vec![0; 16];
+            for i in 0..8 {
+                own[i] = id[15 - i];
+                own[8 + i] = id[i];
+            }
+            for line in lines(base, &own)? {
+                let Some(real) = actual.get(&(recorder.clone(), line.line)) else {
+                    continue;
+                };
+                let Some(sample) = samples
+                    .found
+                    .get(&line.accounts)
+                    .and_then(|l| l.iter().find(|s| s.recorder != *recorder))
+                else {
+                    checked.skipped += 1;
+                    continue;
+                };
+                let when = get(table, real, "_PERIOD")?;
+                let (mut entry, sides) =
+                    compose(base, &book, &samples, sample, &line, &id, when)?;
+                let kind = get(table, real, "_RECORDERTREF")?;
+                set(table, &mut entry, "_RECORDERTREF", kind)?;
+                checked.entries += 1;
+                let mut wrong = Vec::new();
+                for f in &table.fields {
+                    let at = f.offset..f.offset + f.size();
+                    if f.name != journal && entry[at.clone()] != real[at] {
+                        wrong.push(f.name.clone());
+                    }
+                }
+                let mut mine: Vec<Vec<u8>> = sides.into_iter().flatten().collect();
+                for row in &mut mine {
+                    set(dims, row, "_RECORDERTREF", kind)?;
+                }
+                let mut theirs: Vec<Vec<u8>> = dims_of
+                    .get(&(recorder.clone(), line.line))
+                    .cloned()
+                    .unwrap_or_default();
+                mine.sort();
+                theirs.sort();
+                if mine != theirs {
+                    wrong.push("аналітика".to_string());
+                }
+                if wrong.is_empty() {
+                    checked.exact += 1;
+                }
+                for name in wrong {
+                    *checked.differ.entry(name).or_default() += 1;
+                }
+            }
+        }
+        Ok(checked)
+    }
+
     /// Проводить усі перенесені з Oblik непроведені документи.
     pub fn post_documents(&mut self, base: &Connection) -> io::Result<Vec<(String, String)>> {
         let mut query = base
-            .prepare("SELECT id, input FROM own_doc ORDER BY saved, rowid")
+            .prepare("SELECT id FROM own_doc ORDER BY saved, rowid")
             .map_err(sql)?;
-        let own: Vec<(Vec<u8>, String)> = query
-            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+        let own: Vec<Vec<u8>> = query
+            .query_map([], |r| r.get(0))
             .map_err(sql)?
             .collect::<Result<_, _>>()
             .map_err(sql)?;
         let tables = self.tables()?;
+        let book = book(base, &tables)?;
+        let samples = self.samples(&book)?;
         Ok(own
             .into_iter()
-            .map(|(id, input)| {
+            .map(|id| {
                 let name = id.iter().take(4).map(|b| format!("{b:02x}")).collect();
-                let result = match self.post(base, &tables, &id, &source_of(&input)) {
+                let result = match self.post(base, &tables, &book, &samples, &id) {
                     Ok(rows) => format!("проведено, нових рядків руху {rows}"),
                     Err(e) => format!("пропущено — {e}"),
                 };
@@ -181,64 +593,20 @@ impl Database {
             .collect())
     }
 
-    fn lines(&mut self, base: &Connection, id: &[u8]) -> io::Result<Vec<Line>> {
-        let reference = |v: Option<Vec<u8>>| v.and_then(|v| stored(&v)).unwrap_or([0; 16]);
-        let mut query = base
-            .prepare(
-                "SELECT line, dt, ct, amount, ifnull(note, ''),
-                        qty_dt IS NOT NULL OR qty_ct IS NOT NULL
-                 FROM entry WHERE doc = ?1 AND active = 1 ORDER BY line",
-            )
-            .map_err(sql)?;
-        let mut rows = query.query([id]).map_err(sql)?;
-        let mut lines = Vec::new();
-        while let Some(r) = rows.next().map_err(sql)? {
-            if r.get::<_, bool>(5).map_err(sql)? {
-                return Err(refuse("проводки з кількістю ще не вміємо"));
-            }
-            lines.push(Line {
-                line: r.get(0).map_err(sql)?,
-                accounts: [
-                    reference(r.get(1).map_err(sql)?),
-                    reference(r.get(2).map_err(sql)?),
-                ],
-                amount: r.get(3).map_err(sql)?,
-                note: r.get(4).map_err(sql)?,
-                dims: BTreeMap::new(),
-            });
-        }
-        let mut query = base
-            .prepare("SELECT line, side, kind, value FROM entry_dim WHERE doc = ?1")
-            .map_err(sql)?;
-        let mut rows = query.query([id]).map_err(sql)?;
-        while let Some(r) = rows.next().map_err(sql)? {
-            let line: i64 = r.get(0).map_err(sql)?;
-            let side: i64 = r.get(1).map_err(sql)?;
-            let kind = reference(r.get(2).map_err(sql)?);
-            let value: Option<Vec<u8>> = r.get::<_, Option<Vec<u8>>>(3).unwrap_or(None);
-            if let (Some(value), Some(l)) = (value, lines.iter_mut().find(|l| l.line == line)) {
-                l.dims.insert((side, kind), value);
-            }
-        }
-        Ok(lines)
-    }
-
     /// Види аналітики рахунку по порядку та ознака «лише обороти».
-    fn kinds(&mut self, tables: &[Table], account: &[u8]) -> io::Result<Vec<([u8; 16], bool)>> {
+    fn kinds(
+        &mut self,
+        base: &Connection,
+        tables: &[Table],
+        account: &[u8],
+    ) -> io::Result<Vec<([u8; 16], bool)>> {
         let mut found = BTreeMap::new();
-        for table in tables
-            .iter()
-            .filter(|t| t.name.starts_with("_ACC") && t.name.contains("_EXTDIM"))
-        {
-            let Some(owner) = table
-                .fields
-                .iter()
-                .map(|f| f.name.clone())
-                .find(|n| n.starts_with("_ACC") && n.ends_with("_IDRREF"))
-            else {
+        for names in sources(base, "Acc[0-9]*.ExtDim*")? {
+            let Some(table) = tables.iter().find(|t| t.name == names.target) else {
                 continue;
             };
-            for row in self.matching(table, &owner, account)? {
+            let chart = names.target.split("_EXTDIM").next().unwrap_or_default();
+            for row in self.matching(table, &format!("{chart}_IDRREF"), account)? {
                 let kind: [u8; 16] = get(table, &row, "_DIMKINDRREF")?
                     .try_into()
                     .map_err(|_| refuse("незрозумілий вид аналітики"))?;
@@ -249,21 +617,115 @@ impl Database {
         Ok(found.into_values().collect())
     }
 
+    /// Підсумки рахунку для однієї сторони проводки.
+    #[allow(clippy::too_many_arguments)]
+    fn account_totals(
+        &mut self,
+        base: &Connection,
+        tables: &[Table],
+        book: &Book,
+        entry: &[u8],
+        side: usize,
+        rows: &[Vec<u8>],
+        line: &Line,
+        totals: &mut Vec<Total>,
+    ) -> io::Result<()> {
+        let (table, dims) = (book.book, book.dims);
+        let suffix = ["Dt", "Ct"][side];
+        let upper = suffix.to_uppercase();
+        let sign = if side == 0 { 1 } else { -1 };
+        let account = line.accounts[side];
+        let kinds = self.kinds(base, tables, &account)?;
+        if kinds.len() != rows.len() {
+            return Err(refuse("аналітика зразка не збігається з планом рахунків"));
+        }
+        let amount = book.plain("Сумма")?;
+        let organization = book.reference("Организация")?;
+        let mut keys = vec![
+            ("_ACCOUNTRREF".to_string(), account.to_vec()),
+            ("_PERIOD".to_string(), CURRENT.to_vec()),
+            (
+                organization.clone(),
+                get(table, entry, &organization)?.to_vec(),
+            ),
+        ];
+        for name in ["Валюта", "НалоговоеНазначение"] {
+            let from = book.reference(&format!("{name}{suffix}"))?;
+            // у підсумках вимір чи ресурс один на обидві сторони
+            let to = from.replace(&format!("{upper}RREF"), "RREF");
+            keys.push((to, get(table, entry, &from)?.to_vec()));
+        }
+        let quantity = book.plain(&format!("Количество{suffix}"))?;
+        let counted = present(table, entry, &quantity);
+        let total_quantity = quantity.trim_end_matches(&upper).to_string();
+        let mut levels = vec![0];
+        if !kinds.is_empty() {
+            levels.push(kinds.len());
+        }
+        for level in levels {
+            let prefix = format!("_ACCRGAT{level}");
+            let totals_table = tables
+                .iter()
+                .find(|t| t.name.starts_with(&prefix) && t.field(&amount).is_some())
+                .ok_or_else(|| refuse("немає таблиці підсумків"))?;
+            let mut keys = keys.clone();
+            for (i, (kind, turnover)) in kinds.iter().enumerate().take(level) {
+                let dim = rows
+                    .iter()
+                    .find(|r| value(dims, r, "_KINDRREF") == Some(&kind[..]))
+                    .ok_or_else(|| refuse("немає значення виду аналітики"))?;
+                for piece in ["TYPE", "RTREF", "RRREF"] {
+                    let name = format!("_VALUE{}_{piece}", i + 1);
+                    let at = totals_table
+                        .field(&name)
+                        .ok_or_else(|| refuse("немає поля підсумків"))?;
+                    let size = totals_table.fields[at].size();
+                    // оборотна аналітика в залишках порожня (NULL)
+                    let bytes = if *turnover {
+                        vec![0; size]
+                    } else {
+                        let from = get(dims, dim, &format!("_VALUE_{piece}"))?;
+                        let mut bytes = vec![1; size.saturating_sub(from.len())];
+                        bytes.extend_from_slice(from);
+                        bytes
+                    };
+                    keys.push((name, bytes));
+                }
+            }
+            // чого немає в ключі цієї таблиці, те не порівнюється
+            keys.retain(|(name, _)| totals_table.field(name).is_some());
+            let mut deltas = vec![(amount.clone(), sign * line.amount)];
+            if counted && totals_table.field(&total_quantity).is_some() {
+                let quantity = sign * line.quantity[side].unwrap_or(0);
+                deltas.push((total_quantity.clone(), quantity));
+            }
+            add(
+                totals,
+                Total {
+                    table: totals_table.name.clone(),
+                    keys,
+                    deltas,
+                },
+            );
+        }
+        Ok(())
+    }
+
     fn post(
         &mut self,
         base: &Connection,
         tables: &[Table],
+        book: &Book,
+        samples: &Samples,
         own: &[u8],
-        source: &str,
     ) -> io::Result<usize> {
         let id = stored(own).ok_or_else(|| refuse("неправильне посилання"))?;
         let kind = table_number(base, own).ok_or_else(|| refuse("вид документа невідомий"))?;
-        let name = format!("_DOCUMENT{kind}");
+        let header = sources(base, &format!("Document{kind}"))?
+            .pop()
+            .ok_or_else(|| refuse("це не документ"))?;
         let find = |n: &str| tables.iter().find(|t| t.name == n);
-        let document = find(&name).ok_or_else(|| refuse("такої таблиці немає"))?;
-        let source = hex_bytes(source)
-            .and_then(|b| stored(&b))
-            .ok_or_else(|| refuse("немає документа-зразка"))?;
+        let document = find(&header.target).ok_or_else(|| refuse("такої таблиці немає"))?;
         let mut position = None;
         self.scan(document, &mut |i, r| {
             if value(document, r, "_IDRREF") == Some(&id[..]) {
@@ -278,167 +740,51 @@ impl Database {
         let posting = Posting {
             own: own.to_vec(),
             id,
-            source,
+            kind,
             when: get(document, &record, "_DATE_TIME")?
                 .try_into()
                 .map_err(|_| refuse("незрозуміла дата"))?,
             number: number_text(document, &record),
-            // номер касового ордера
-            order: text_of(document, &record, "_FLD4599"),
+            order: field(&header, "НомерОрдера")
+                .map(|f| text_of(document, &record, &f))
+                .unwrap_or_default(),
         };
-        let lines = self.lines(base, own)?;
+        let lines = lines(base, own)?;
         if lines.is_empty() {
             return Err(refuse("в Oblik немає проводок"));
         }
-
-        // зразок: проводки й аналітика проведеного документа
-        let book = tables
-            .iter()
-            .find(|t| t.name.starts_with("_ACCRG") && t.field("_ACCOUNTDTRREF").is_some())
-            .ok_or_else(|| refuse("немає регістру бухгалтерії"))?;
-        let dims = tables
-            .iter()
-            .find(|t| t.name.starts_with("_ACCRGED") && t.field("_CORRESPOND").is_some())
-            .ok_or_else(|| refuse("немає аналітики проводок"))?;
-        let samples = self.matching(book, "_RECORDERRREF", &source)?;
-        let sample_dims = self.matching(dims, "_RECORDERRREF", &source)?;
-        if samples.is_empty() {
-            return Err(refuse("зразок не проведений"));
-        }
-        let mut inserts: Vec<(&Table, Vec<u8>)> = Vec::new();
+        let table = book.book;
+        let recorder = posting.kind.to_be_bytes();
+        let mut inserts: Rows = Vec::new();
         let mut totals: Vec<Total> = Vec::new();
-        for (n, line) in lines.iter().enumerate() {
+        for line in &lines {
             let sample = samples
-                .iter()
-                .find(|s| {
-                    value(book, s, "_ACCOUNTDTRREF") == Some(&line.accounts[0][..])
-                        && value(book, s, "_ACCOUNTCTRREF") == Some(&line.accounts[1][..])
-                })
-                .ok_or_else(|| refuse("у зразка немає проводки з такими рахунками"))?;
-            for name in ["_FLD8296DT", "_FLD8296CT", "_FLD6995DT", "_FLD6995CT"] {
-                if book.field(name).is_some() && numeric(book, sample, name)? != 0 {
-                    return Err(refuse("податкові суми й кількість ще не вміємо"));
+                .found
+                .get(&line.accounts)
+                .and_then(|l| l.first())
+                .ok_or_else(|| refuse("у базі ще не було проводки з такими рахунками"))?;
+            let (mut entry, mut sides) = compose(
+                base,
+                book,
+                samples,
+                sample,
+                line,
+                &posting.id,
+                &posting.when,
+            )?;
+            set(table, &mut entry, "_RECORDERTREF", &recorder)?;
+            for (side, rows) in sides.iter_mut().enumerate() {
+                for row in rows.iter_mut() {
+                    set(book.dims, row, "_RECORDERTREF", &recorder)?;
                 }
+                self.account_totals(base, tables, book, &entry, side, rows, line, &mut totals)?;
             }
-            let line_number = n as i64 + 1;
-            let mut entry = sample.clone();
-            set(book, &mut entry, "_PERIOD", &posting.when)?;
-            set(book, &mut entry, "_RECORDERRREF", &id)?;
-            put_number(book, &mut entry, "_LINENO", line_number)?;
-            put_number(book, &mut entry, "_FLD6993", line.amount)?;
-            put_text(book, &mut entry, "_FLD6996", &line.note)?;
-            let sample_line = get(book, sample, "_LINENO")?.to_vec();
-            for (side, suffix) in [(0i64, "DT"), (1, "CT")] {
-                let account = line.accounts[side as usize];
-                let mut side_rows: Vec<Vec<u8>> = sample_dims
-                    .iter()
-                    .filter(|d| {
-                        value(dims, d, "_LINENO") == Some(&sample_line[..])
-                            && value(dims, d, "_CORRESPOND") == Some(&[0x10 | side as u8][..])
-                    })
-                    .cloned()
-                    .collect();
-                side_rows
-                    .sort_by(|a, b| value(dims, a, "_KINDRREF").cmp(&value(dims, b, "_KINDRREF")));
-                let mut changes = Vec::new();
-                for row in &mut side_rows {
-                    let kind: [u8; 16] = get(dims, row, "_KINDRREF")?
-                        .try_into()
-                        .map_err(|_| refuse("незрозумілий вид аналітики"))?;
-                    let was = part(
-                        get(dims, row, "_VALUE_RTREF")?,
-                        get(dims, row, "_VALUE_RRREF")?,
-                    );
-                    if let Some(new) = line.dims.get(&(side, kind)) {
-                        let reference =
-                            stored(new).ok_or_else(|| refuse("аналітика не є посиланням"))?;
-                        set(dims, row, "_VALUE_RRREF", &reference)?;
-                        if let Some(table) = table_number(base, new) {
-                            set(dims, row, "_VALUE_RTREF", &table.to_be_bytes())?;
-                        }
-                    }
-                    let now = part(
-                        get(dims, row, "_VALUE_RTREF")?,
-                        get(dims, row, "_VALUE_RRREF")?,
-                    );
-                    changes.push((was, now));
-                    set(dims, row, "_PERIOD", &posting.when)?;
-                    set(dims, row, "_RECORDERRREF", &id)?;
-                    put_number(dims, row, "_LINENO", line_number)?;
-                }
-                let hash = format!("_EDHASH{suffix}");
-                let new = rehash(numeric(book, sample, &hash)?, &changes);
-                put_number(book, &mut entry, &hash, new)?;
-
-                // підсумки: разом по рахунку та в розрізі аналітики
-                let sign = if side == 0 { 1 } else { -1 };
-                let kinds = self.kinds(tables, &account)?;
-                if kinds.len() != side_rows.len() {
-                    return Err(refuse("аналітика зразка не збігається з планом рахунків"));
-                }
-                let mut keys = vec![
-                    ("_ACCOUNTRREF".to_string(), account.to_vec()),
-                    ("_PERIOD".to_string(), CURRENT.to_vec()),
-                    (
-                        "_FLD6991RREF".to_string(),
-                        get(book, sample, "_FLD6991RREF")?.to_vec(),
-                    ),
-                ];
-                for field in ["_FLD6992", "_FLD8295"] {
-                    let from = get(book, sample, &format!("{field}{suffix}RREF"))?;
-                    keys.push((format!("{field}RREF"), from.to_vec()));
-                }
-                let mut levels = vec![0];
-                if !kinds.is_empty() {
-                    levels.push(kinds.len());
-                }
-                for level in levels {
-                    let table = tables
-                        .iter()
-                        .find(|t| t.name.starts_with(&format!("_ACCRGAT{level}")))
-                        .ok_or_else(|| refuse("немає таблиці підсумків"))?;
-                    let mut keys = keys.clone();
-                    for (i, (kind, turnover)) in kinds.iter().enumerate().take(level) {
-                        let dim = side_rows
-                            .iter()
-                            .find(|r| value(dims, r, "_KINDRREF") == Some(&kind[..]))
-                            .ok_or_else(|| refuse("немає значення виду аналітики"))?;
-                        for piece in ["TYPE", "RTREF", "RRREF"] {
-                            let name = format!("_VALUE{}_{piece}", i + 1);
-                            let field = table
-                                .field(&name)
-                                .ok_or_else(|| refuse("немає поля підсумків"))?;
-                            let size = table.fields[field].size();
-                            // оборотна аналітика в залишках порожня (NULL)
-                            let bytes = if *turnover {
-                                vec![0; size]
-                            } else {
-                                let from = get(dims, dim, &format!("_VALUE_{piece}"))?;
-                                let mut bytes = vec![1; size.saturating_sub(from.len())];
-                                bytes.extend_from_slice(from);
-                                bytes
-                            };
-                            keys.push((name, bytes));
-                        }
-                    }
-                    // чого немає в ключі цієї таблиці, те не порівнюється
-                    keys.retain(|(name, _)| table.field(name).is_some());
-                    add(
-                        &mut totals,
-                        Total {
-                            table: table.name.clone(),
-                            keys,
-                            resource: "_FLD6993".to_string(),
-                            delta: sign * line.amount,
-                        },
-                    );
-                }
-                inserts.extend(side_rows.into_iter().map(|row| (dims, row)));
-            }
-            inserts.push((book, entry));
+            inserts.extend(sides.into_iter().flatten().map(|r| (book.dims, r)));
+            inserts.push((table, entry));
         }
 
-        self.other_movements(base, tables, &posting, &mut inserts, &mut totals)?;
+        self.accumulations(base, tables, &posting, &mut inserts, &mut totals)?;
+        self.services(base, tables, &posting, &mut inserts)?;
 
         // межа підсумків: раніші дати потребували б зміни місячних залишків
         let balances = totals
@@ -446,10 +792,10 @@ impl Database {
             .find(|t| t.table.starts_with("_ACCRGAT"))
             .and_then(|t| find(&t.table))
             .ok_or_else(|| refuse("немає таблиці підсумків"))?;
-        let field = balances
+        let at = balances
             .field("_PERIOD")
+            .map(|i| balances.fields[i].offset)
             .ok_or_else(|| refuse("немає періоду підсумків"))?;
-        let at = balances.fields[field].offset;
         let mut boundary = [0; 7];
         self.scan(balances, &mut |_, r| {
             let period: [u8; 7] = r[at..at + 7].try_into().unwrap_or(CURRENT);
@@ -479,8 +825,10 @@ impl Database {
             })?;
             match found {
                 Some((i, mut row)) => {
-                    let sum = numeric(table, &row, &total.resource)? + total.delta;
-                    put_number(table, &mut row, &total.resource, sum)?;
+                    for (name, delta) in &total.deltas {
+                        let sum = numeric(table, &row, name)? + delta;
+                        put_number(table, &mut row, name, sum)?;
+                    }
                     changed.push((table, i, row));
                 }
                 None => {
@@ -488,7 +836,9 @@ impl Database {
                     for (name, key) in &total.keys {
                         set(table, &mut row, name, key)?;
                     }
-                    put_number(table, &mut row, &total.resource, total.delta)?;
+                    for (name, delta) in &total.deltas {
+                        put_number(table, &mut row, name, *delta)?;
+                    }
                     inserts.push((table, row));
                 }
             }
@@ -513,7 +863,7 @@ impl Database {
         {
             let mut journal = Vec::new();
             self.scan(table, &mut |i, r| {
-                if value(table, r, "_DOCUMENTRREF") == Some(&id[..]) {
+                if value(table, r, "_DOCUMENTRREF") == Some(&posting.id[..]) {
                     journal.push((i, r.to_vec()));
                 }
             })?;
@@ -525,111 +875,180 @@ impl Database {
         Ok(rows)
     }
 
-    /// Книга доходів, послідовність проведення та номери касової книги.
-    fn other_movements<'a>(
+    /// Регістри накопичення, рухи яких Oblik записав для документа, та їхні обороти.
+    fn accumulations<'a>(
         &mut self,
         base: &Connection,
         tables: &'a [Table],
         posting: &Posting,
-        inserts: &mut Vec<(&'a Table, Vec<u8>)>,
+        inserts: &mut Rows<'a>,
         totals: &mut Vec<Total>,
     ) -> io::Result<()> {
         let mut month = posting.when;
         month[3] = 1;
         month[4..].fill(0);
-        for table in tables {
-            let accumulation = table.name.starts_with("_ACCUMRG")
-                && !table.name.starts_with("_ACCUMRGT")
-                && table.field("_RECORDERRREF").is_some();
-            let sequence = table.name.starts_with("_SEQ") && table.field("_RECORDERRREF").is_some();
-            // номери аркушів касової книги
-            let cash =
-                table.name.starts_with("_INFORG") && table.field("_FLD10554_RRREF").is_some();
-            if accumulation || sequence {
-                let samples = self.matching(table, "_RECORDERRREF", &posting.source)?;
-                for (n, mut row) in samples.into_iter().enumerate() {
-                    set(table, &mut row, "_PERIOD", &posting.when)?;
-                    set(table, &mut row, "_RECORDERRREF", &posting.id)?;
-                    if accumulation {
-                        if table.field("_FLD6711").is_none() {
-                            return Err(refuse("такий регістр накопичення ще не вміємо"));
-                        }
-                        let amount = self.income(base, &posting.own, n)?;
-                        put_number(table, &mut row, "_FLD6711", amount)?;
-                        // «вид номер»: вид лишається зі зразка, номер — цього ордера
-                        let sample = text_of(table, &row, "_FLD6712");
-                        if let Some((kind, _)) = sample.rsplit_once(' ') {
-                            if !posting.order.is_empty() {
-                                let text = format!("{kind} {}", posting.order);
-                                put_text(table, &mut row, "_FLD6712", &text)?;
-                            }
-                        }
-                        let turnovers = tables
-                            .iter()
-                            .find(|t| {
-                                t.name.starts_with("_ACCUMRGT")
-                                    && t.field("_FLD6711").is_some()
-                                    && t.field("_FLD6710RREF").is_some()
-                            })
-                            .ok_or_else(|| refuse("немає підсумків регістру"))?;
-                        let mut keys = vec![("_PERIOD".to_string(), month.to_vec())];
-                        for name in ["_FLD6709RREF", "_FLD6710RREF"] {
-                            keys.push((name.to_string(), get(table, &row, name)?.to_vec()));
-                        }
-                        add(
-                            totals,
-                            Total {
-                                table: turnovers.name.clone(),
-                                keys,
-                                resource: "_FLD6711".to_string(),
-                                delta: amount,
-                            },
-                        );
+        for names in sources(base, "AccumRg[0-9]*")? {
+            let Some(position) = names.columns.iter().position(|c| c.name == "Recorder") else {
+                continue;
+            };
+            let mut query = base
+                .prepare(&format!(
+                    "SELECT * FROM t{} WHERE c{position} = ?1",
+                    names.id
+                ))
+                .map_err(sql)?;
+            let mut found = query.query([&posting.own]).map_err(sql)?;
+            let mut movements = Vec::new();
+            while let Some(r) = found.next().map_err(sql)? {
+                let mut row = BTreeMap::new();
+                for (i, column) in names.columns.iter().enumerate() {
+                    // реєстратор і період пишуться окремо
+                    if matches!(column.name.as_str(), "Recorder" | "Period") {
+                        continue;
                     }
-                    inserts.push((table, row));
+                    row.insert(
+                        column.name.clone(),
+                        (column.field.clone(), r.get::<_, Value>(i).map_err(sql)?),
+                    );
                 }
-            } else if cash {
-                for mut row in self.matching(table, "_FLD10554_RRREF", &posting.source)? {
-                    set(table, &mut row, "_FLD10554_RRREF", &posting.id)?;
-                    put_text(table, &mut row, "_FLD10555", &posting.order)?;
-                    set(table, &mut row, "_FLD10556", &posting.when)?;
-                    set(table, &mut row, "_FLD10557", &posting.when)?;
-                    put_text(table, &mut row, "_FLD10558", &posting.number)?;
-                    inserts.push((table, row));
+                movements.push(row);
+            }
+            if movements.is_empty() {
+                continue;
+            }
+            let table = tables
+                .iter()
+                .find(|t| t.name == names.target)
+                .ok_or_else(|| refuse("немає регістру накопичення"))?;
+            if table.field("_RECORDKIND").is_some() {
+                return Err(refuse("регістри залишків ще не вміємо"));
+            }
+            let mut sample = None;
+            self.scan(table, &mut |_, r| sample = Some(r.to_vec()))?;
+            let sample = sample.ok_or_else(|| refuse("регістр ще порожній"))?;
+            let fields: HashSet<&str> = table.fields.iter().map(|f| f.name.as_str()).collect();
+            let turnovers = tables
+                .iter()
+                .find(|t| {
+                    t.name.starts_with("_ACCUMRGTN")
+                        && t.fields
+                            .iter()
+                            .filter(|f| f.name.starts_with("_FLD"))
+                            .all(|f| fields.contains(f.name.as_str()))
+                })
+                .ok_or_else(|| refuse("немає оборотів регістру"))?;
+            for movement in movements {
+                let mut row = sample.clone();
+                set(table, &mut row, "_PERIOD", &posting.when)?;
+                set(table, &mut row, "_RECORDERRREF", &posting.id)?;
+                set(table, &mut row, "_RECORDERTREF", &posting.kind.to_be_bytes())?;
+                self.overlay_row(base, table, &mut row, &movement)?;
+                // «вид номер»: вид лишається зі зразка, номер — цього ордера
+                if let Ok(name) = field(&names, "НомерПлатежногоДокумента") {
+                    let was = text_of(table, &sample, &name);
+                    if let Some((kind, _)) = was.rsplit_once(' ') {
+                        if !posting.order.is_empty() {
+                            let text = format!("{kind} {}", posting.order);
+                            put_text(table, &mut row, &name, &text)?;
+                        }
+                    }
                 }
+                let mut keys = vec![("_PERIOD".to_string(), month.to_vec())];
+                let mut deltas = Vec::new();
+                for f in turnovers
+                    .fields
+                    .iter()
+                    .filter(|f| f.name.starts_with("_FLD"))
+                {
+                    // ресурс — дробове число, вимір — посилання
+                    if f.name.ends_with("RREF") {
+                        keys.push((f.name.clone(), get(table, &row, &f.name)?.to_vec()));
+                    } else if f.precision > 0 {
+                        deltas.push((f.name.clone(), numeric(table, &row, &f.name)?));
+                    }
+                }
+                add(
+                    totals,
+                    Total {
+                        table: turnovers.name.clone(),
+                        keys,
+                        deltas,
+                    },
+                );
+                inserts.push((table, row));
             }
         }
         Ok(())
     }
 
-    /// Сума рядка книги доходів із бази Oblik.
-    fn income(&mut self, base: &Connection, own: &[u8], line: usize) -> io::Result<i64> {
-        let table: i64 = base
-            .query_row(
-                "SELECT id FROM src_table WHERE sql_name = 'AccumRg6708'",
-                [],
-                |r| r.get(0),
-            )
-            .map_err(sql)?;
-        let column = |name: &str| -> io::Result<i64> {
-            base.query_row(
-                "SELECT pos FROM src_column WHERE table_id = ?1 AND name = ?2",
-                (table, name),
-                |r| r.get(0),
-            )
-            .map_err(sql)
-        };
-        base.query_row(
-            &format!(
-                "SELECT c{} FROM t{table} WHERE c{} = ?1 ORDER BY c{} LIMIT 1 OFFSET ?2",
-                column("Сумма")?,
-                column("Recorder")?,
-                column("LineNo")?
-            ),
-            (own, line as i64),
-            |r| r.get(0),
-        )
-        .map_err(|_| refuse("в Oblik немає рядка книги доходів"))
+    /// Службові рухи (послідовність проведення, касова книга) за зразком останнього
+    /// проведеного документа того самого виду.
+    fn services<'a>(
+        &mut self,
+        base: &Connection,
+        tables: &'a [Table],
+        posting: &Posting,
+        inserts: &mut Rows<'a>,
+    ) -> io::Result<()> {
+        let kind = posting.kind.to_be_bytes();
+        for table in tables
+            .iter()
+            .filter(|t| t.name.starts_with("_SEQ") && t.field("_RECORDERRREF").is_some())
+        {
+            let mut sample: Option<Vec<u8>> = None;
+            self.scan(table, &mut |_, r| {
+                if value(table, r, "_RECORDERTREF") == Some(&kind[..])
+                    && sample
+                        .as_ref()
+                        .is_none_or(|s| value(table, s, "_PERIOD") < value(table, r, "_PERIOD"))
+                {
+                    sample = Some(r.to_vec());
+                }
+            })?;
+            if let Some(mut row) = sample {
+                set(table, &mut row, "_PERIOD", &posting.when)?;
+                set(table, &mut row, "_RECORDERRREF", &posting.id)?;
+                inserts.push((table, row));
+            }
+        }
+        // номери аркушів касової книги: лише для касових ордерів
+        if posting.order.is_empty() {
+            return Ok(());
+        }
+        for names in sources(base, "InfoRg[0-9]*")? {
+            let (Ok(document), Ok(number), Ok(date), Ok(registered), Ok(registrar)) = (
+                field(&names, "Документ"),
+                field(&names, "Номер"),
+                field(&names, "Дата"),
+                field(&names, "ДатаРегистратора"),
+                field(&names, "НомерРегистратора"),
+            ) else {
+                continue;
+            };
+            let Some(table) = tables.iter().find(|t| t.name == names.target) else {
+                continue;
+            };
+            let type_ref = format!("{document}_RTREF");
+            let mut sample: Option<Vec<u8>> = None;
+            self.scan(table, &mut |_, r| {
+                if value(table, r, &type_ref) == Some(&kind[..])
+                    && sample
+                        .as_ref()
+                        .is_none_or(|s| value(table, s, &date) < value(table, r, &date))
+                {
+                    sample = Some(r.to_vec());
+                }
+            })?;
+            if let Some(mut row) = sample {
+                set(table, &mut row, &format!("{document}_RRREF"), &posting.id)?;
+                put_text(table, &mut row, &number, &posting.order)?;
+                set(table, &mut row, &date, &posting.when)?;
+                set(table, &mut row, &registered, &posting.when)?;
+                put_text(table, &mut row, &registrar, &posting.number)?;
+                inserts.push((table, row));
+            }
+        }
+        Ok(())
     }
 }
 
