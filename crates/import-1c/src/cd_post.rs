@@ -5,7 +5,7 @@
 //! Усе незнайоме відхиляється до першого запису.
 use super::clone::{number_text, refuse, set, value};
 use super::export::{sources, sql, stored, table_number, Source};
-use super::{encode_number, encode_text, number, Database, Table};
+use super::{encode_number, encode_text, number, Database, FieldType, Table};
 use oblik_storage::rusqlite::{types::Value, Connection};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io;
@@ -125,6 +125,22 @@ fn primary_number(order: &str, number: &str) -> String {
     }
     let digits = number.rsplit('-').next().unwrap_or(number);
     digits.trim_start_matches('0').to_string()
+}
+
+/// Обнуляє всі суми рядка підсумків (роздільники лишаються).
+fn clear_amounts(table: &Table, row: &mut [u8]) -> io::Result<()> {
+    let names: Vec<String> = table
+        .fields
+        .iter()
+        .filter(|f| f.kind == FieldType::Number && f.precision > 0)
+        .map(|f| f.name.clone())
+        .collect();
+    for name in names {
+        if present(table, row, &name) {
+            put_number(table, row, &name, 0)?;
+        }
+    }
+    Ok(())
 }
 
 /// Поле `.1CD` за назвою реквізиту.
@@ -1145,6 +1161,8 @@ impl Database {
                 }
                 None => {
                     let mut row = any.ok_or_else(|| refuse("таблиця підсумків порожня"))?;
+                    // суми й обороти чужого рядка не переносяться
+                    clear_amounts(table, &mut row)?;
                     for (name, key) in &total.keys {
                         set(table, &mut row, name, key)?;
                     }

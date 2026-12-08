@@ -42,3 +42,23 @@ fn the_primary_number_without_incoming_data() {
     assert_eq!(primary_number("5", "tr00-000007"), "5");
     assert_eq!(primary_number("", "tr00-000056"), "56");
 }
+
+#[test]
+fn a_new_totals_row_starts_from_zero() {
+    let table = super::super::describe(
+        r#"{"_T",0,{"Fields",{"_FLD1","N",1,15,2,"CS"},{"_TURNOVERDT2","N",1,15,2,"CS"},{"_SPLITTER","N",0,10,0,"CS"}},{"Files",1,0,0}}"#,
+    )
+    .unwrap();
+    let mut row = vec![0; 40];
+    put_number(&table, &mut row, "_SPLITTER", 7).unwrap();
+    for name in ["_FLD1", "_TURNOVERDT2"] {
+        let field = table.field(name).unwrap();
+        let at = table.fields[field].offset;
+        row[at] = 1;
+        put_number(&table, &mut row, name, 12345).unwrap();
+    }
+    clear_amounts(&table, &mut row).unwrap();
+    assert_eq!(numeric(&table, &row, "_FLD1").unwrap(), 0);
+    assert_eq!(numeric(&table, &row, "_TURNOVERDT2").unwrap(), 0);
+    assert_eq!(numeric(&table, &row, "_SPLITTER").unwrap(), 7);
+}
