@@ -145,6 +145,9 @@ async fn transfer_own(
         .map_err(err)
 }
 
+/// Копія файла 1С до запису та (документ, що з ним сталося).
+type Written = (String, Vec<(String, String)>);
+
 /// Записує й проводить введені документи в копії бази 1С або скасовує проведення.
 #[tauri::command]
 async fn to_1c(
@@ -154,7 +157,7 @@ async fn to_1c(
     title: String,
     filter: String,
     undo: bool,
-) -> R<Option<(String, Vec<(String, String)>)>> {
+) -> R<Option<Written>> {
     let base = with(&s, |r| Ok(r.get(&name)?.path.clone()))?;
     let Some(file) = app
         .dialog()
