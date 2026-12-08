@@ -101,9 +101,9 @@ impl Database {
         // під Windows — лише коли файл ніким не відкритий (зокрема 1С)
         #[cfg(windows)]
         std::os::windows::fs::OpenOptionsExt::share_mode(&mut options, 0);
-        let file = options.open(path).map_err(|e| {
-            io::Error::new(e.kind(), format!("Файл зайнятий або недоступний: {e}"))
-        })?;
+        let file = options
+            .open(path)
+            .map_err(|e| io::Error::new(e.kind(), format!("Файл зайнятий або недоступний: {e}")))?;
         let mut db = Self::open_file(file)?;
         db.writable = true;
         Ok(db)
