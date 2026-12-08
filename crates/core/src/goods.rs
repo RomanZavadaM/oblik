@@ -432,7 +432,9 @@ pub(crate) fn post<'a>(
                     for other in &goods.rows {
                         if other.account == row.account && !other.item.is_empty() {
                             let item = unkey(&other.item)?;
-                            if format!("{:?}", tax_of(c, &goods_part, &item, other, &source)?) == tax_key {
+                            if format!("{:?}", tax_of(c, &goods_part, &item, other, &source)?)
+                                == tax_key
+                            {
                                 keys.push(&other.item);
                             }
                         }
@@ -607,7 +609,7 @@ pub(crate) fn post<'a>(
                         values.push(("Коэффициент", Value::Integer(1000)));
                         values.push(("СчетУчетаБУ", Value::Blob(unhex(&row.account)?)));
                     }
-                    let tax = tax_of(c, target, &item, row)?;
+                    let tax = tax_of(c, target, &item, row, &source)?;
                     if tax != Value::Null {
                         values.push((TAX, tax.clone()));
                     }
