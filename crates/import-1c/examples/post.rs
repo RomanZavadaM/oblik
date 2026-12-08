@@ -1,10 +1,11 @@
 //! Проводить у КОПІЇ файла `.1CD` перенесені з Oblik документи: `post копія.1CD база.oblik`.
 //! `post файл.1CD база.oblik check 3000` — масова перевірка без запису.
+//! `post копія.1CD база.oblik unpost` — скасувати проведення тих самих документів.
 use oblik_import_1c::cd::Database;
 
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
-    if a.len() != 2 && a.len() != 4 {
+    if a.len() < 2 || a.len() > 4 {
         eprintln!("використання: post файл.1CD база.oblik");
         std::process::exit(2);
     }
@@ -22,7 +23,11 @@ fn main() {
         return;
     }
     let mut db = Database::open_rw(a[0].as_ref()).unwrap();
-    for (name, result) in db.post_documents(&base).unwrap() {
+    let done = match a.get(2).map(String::as_str) {
+        Some("unpost") => db.unpost_documents(&base),
+        _ => db.post_documents(&base),
+    };
+    for (name, result) in done.unwrap() {
         println!("{name}: {result}");
     }
 }

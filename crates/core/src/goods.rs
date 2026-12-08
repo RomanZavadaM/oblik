@@ -363,6 +363,17 @@ fn tax_of(
     })
 }
 
+/// Зміст проводки товарного документа — тими самими словами, що в 1С.
+fn content(scheme: Scheme, service: bool) -> &'static str {
+    match scheme {
+        Scheme::Transfer => "Переміщення ТМЦ",
+        Scheme::WriteOff => "Списані ТМЦ",
+        Scheme::Sale => "Надання послуг",
+        _ if service => "Послуги",
+        _ => "Оприбутковані ТМЦ",
+    }
+}
+
 /// Проводить документ і повертає реквізити його шапки.
 pub(crate) fn post<'a>(
     c: &Connection,
@@ -388,10 +399,6 @@ pub(crate) fn post<'a>(
     let operation = match input.operation.as_str() {
         "" => Value::Null,
         o => Value::Blob(unhex(o)?),
-    };
-    let note = match &operation {
-        Value::Blob(b) => crate::presentation(c, b)?,
-        _ => String::new(),
     };
     let part = |name: &str| meta::table(c, &format!("{}.{name}", form.name), None);
     let (goods_part, services_part) = (part(GOODS)?, part(SERVICES)?);
@@ -488,7 +495,7 @@ pub(crate) fn post<'a>(
                     };
                     line += 1;
                     total += sum;
-                    entry(c, period, id, line, &dt, &ct, sum, &organization, &note)?;
+                    entry(c, period, id, line, &dt, &ct, sum, &organization, content(form.scheme, false))?;
                 }
                 if let Some(table) = &goods_part {
                     let mut values = vec![
@@ -574,7 +581,7 @@ pub(crate) fn post<'a>(
                     }
                     let (dt, ct) = if sale { (&s, &o) } else { (&o, &s) };
                     line += 1;
-                    entry(c, period, id, line, dt, ct, sum, &organization, &note)?;
+                    entry(c, period, id, line, dt, ct, sum, &organization, content(form.scheme, row.service))?;
                 }
                 total += amount;
                 let target = if row.service {

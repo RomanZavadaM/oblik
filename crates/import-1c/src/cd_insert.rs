@@ -164,6 +164,63 @@ fn node_page(head: &[u8], entries: &[(Key, u32)], length: usize) -> Vec<u8> {
     page
 }
 
+/// Прибирає порожню сторінку з ланцюжка сусідів.
+fn unlink(page: &[u8], changes: &mut Vec<Change>) {
+    let (previous, next) = (u32_at(page, 4), u32_at(page, 8));
+    if previous != NONE && previous != 0 {
+        changes.push((u64::from(previous) + 8, next.to_le_bytes().to_vec()));
+    }
+    if next != NONE && next != 0 {
+        changes.push((u64::from(next) + 4, previous.to_le_bytes().to_vec()));
+    }
+}
+
+/// Елементи вузла: (ключ, номер запису), місце дочірньої сторінки.
+fn node_entries(page: &[u8], length: usize) -> Vec<(Key, u32)> {
+    (0..usize::from(u16_at(page, 2)))
+        .map(|i| {
+            let e = 12 + i * (length + 8);
+            let key = page[e..e + length].to_vec();
+            let number = be_at(page, e + length);
+            ((key, number), be_at(page, e + length + 4))
+        })
+        .collect()
+}
+
+/// Ключ запису для одного індексу.
+fn index_key(
+    table: &Table,
+    fields: &[String],
+    record: &[u8],
+    length: usize,
+) -> io::Result<Vec<u8>> {
+    let mut key = Vec::with_capacity(length);
+    for name in fields {
+        let field = table
+            .fields
+            .iter()
+            .find(|f| f.name == *name)
+            .ok_or_else(|| unsupported("індекс за невідомим полем"))?;
+        let bytes = &record[field.offset..field.offset + field.size()];
+        match field.kind {
+            FieldType::Fixed if !field.nullable => key.extend(number_key(bytes)?),
+            // порожній текст змінної довжини
+            FieldType::Varying if !field.nullable && bytes.starts_with(&[0, 0]) => {
+                key.extend(BLANK)
+            }
+            FieldType::Fixed | FieldType::Varying | FieldType::Text => {
+                return Err(unsupported("такий текст в індексі кодувати ще не вміємо"))
+            }
+            _ => key.extend_from_slice(bytes),
+        }
+    }
+    if key.len() > length {
+        return Err(unsupported("ключ довший за індекс"));
+    }
+    key.resize(length, 0);
+    Ok(key)
+}
+
 /// Зв'язує половини поділеної сторінки між собою та з сусідом праворуч.
 fn link(
     left: &mut [u8],
@@ -235,6 +292,135 @@ impl Database {
         self.pages += 1;
         self.put_at(0, 12, &(new + 1).to_le_bytes())?;
         Ok(new)
+    }
+
+    /// Вилучає запис, як це робить 1С: ключі зникають з індексів, а сам запис стає
+    /// в ланцюжок вільних (голова ланцюжка — у нульовому записі).
+    pub fn delete_record(&mut self, table: &Table, number: u32) -> io::Result<()> {
+        if !self.writable {
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "файл відкрито лише для читання",
+            ));
+        }
+        let data = self.object(table.data)?;
+        let at = u64::from(number) * table.record as u64;
+        let mut record = vec![0; table.record];
+        self.read(&data, at, &mut record)?;
+        if number == 0 || record[0] != 0 {
+            return Err(unsupported("такого запису немає"));
+        }
+        let mut changes = Vec::new();
+        let mut index = None;
+        if !table.indexes.is_empty() {
+            let object = self.object(table.index)?;
+            let mut heads = vec![0; 4 + 4 * table.indexes.len()];
+            self.read(&object, 0, &mut heads)?;
+            for (i, fields) in table.indexes.iter().enumerate() {
+                let head = u64::from(u32_at(&heads, 4 + 4 * i));
+                changes.extend(self.index_removal(table, &object, head, fields, &record, number)?);
+            }
+            index = Some(object);
+        }
+        if let Some(object) = index {
+            for (at, bytes) in changes {
+                self.write(&object, at, &bytes)?;
+            }
+        }
+        let mut head = [0; 5];
+        self.read(&data, 0, &mut head)?;
+        let mut free = vec![0; table.record];
+        free[0] = 1;
+        free[1..5].copy_from_slice(&head[1..5]);
+        self.write(&data, at, &free)?;
+        self.write(&data, 1, &number.to_le_bytes())
+    }
+
+    /// Що змінити в одному індексі, щоб з нього зник запис.
+    fn index_removal(
+        &mut self,
+        table: &Table,
+        object: &super::Object,
+        header_at: u64,
+        fields: &[String],
+        record: &[u8],
+        number: u32,
+    ) -> io::Result<Vec<Change>> {
+        let mut header = [0; 6];
+        self.read(object, header_at, &mut header)?;
+        let length = usize::from(u16_at(&header, 4));
+        let key = index_key(table, fields, record, length)?;
+        let step = length + 8;
+        let mut at = u64::from(u32_at(&header, 0));
+        let mut path = Vec::new();
+        let mut page = vec![0; PAGE];
+        loop {
+            self.read(object, at, &mut page)?;
+            if u16_at(&page, 0) & 2 != 0 {
+                break;
+            }
+            let count = usize::from(u16_at(&page, 2));
+            if count == 0 || 12 + count * step > PAGE || path.len() > 16 {
+                return Err(unsupported("незрозуміла сторінка індексу"));
+            }
+            let found = (0..count)
+                .find(|i| {
+                    let e = 12 + i * step;
+                    (&page[e..e + length], be_at(&page, e + length)) >= (&key[..], number)
+                })
+                .unwrap_or(count - 1);
+            let child = u64::from(be_at(&page, 12 + found * step + length + 4));
+            path.push((at, page.clone(), found));
+            at = child;
+        }
+        let mut entries = leaf_entries(&page, length)?;
+        let place = entries
+            .iter()
+            .position(|(k, n)| *n == number && *k == key)
+            .ok_or_else(|| unsupported("ключа запису немає в індексі"))?;
+        entries.remove(place);
+        let mut changes = Vec::new();
+        // що зробити рівнем вище: новий найбільший ключ або прибрати порожню сторінку
+        let mut up = if !entries.is_empty() || path.is_empty() {
+            changes.push((at, leaf_page(&page, &entries, length)?));
+            (place == entries.len() && !entries.is_empty())
+                .then(|| Some(entries[entries.len() - 1].clone()))
+        } else {
+            unlink(&page, &mut changes);
+            Some(None)
+        };
+        while let Some(news) = up.take() {
+            let Some((at, page, found)) = path.pop() else {
+                break;
+            };
+            let mut nodes = node_entries(&page, length);
+            let was_last = found + 1 == nodes.len();
+            match news {
+                Some(top) => {
+                    nodes[found].0 = top;
+                    changes.push((at, node_page(&page, &nodes, length)));
+                    if was_last {
+                        up = Some(Some(nodes[found].0.clone()));
+                    }
+                }
+                None => {
+                    nodes.remove(found);
+                    if !nodes.is_empty() {
+                        changes.push((at, node_page(&page, &nodes, length)));
+                        if was_last {
+                            up = Some(Some(nodes[nodes.len() - 1].0.clone()));
+                        }
+                    } else if path.is_empty() {
+                        // спорожнів корінь: стає порожнім листком
+                        return Err(unsupported("вилучення останнього ключа індексу"));
+                    } else {
+                        unlink(&page, &mut changes);
+                        up = Some(None);
+                    }
+                }
+            }
+        }
+        Ok(changes)
     }
 
     /// Чи вдасться додати запис: ключі всіх індексів складаються. Нічого не пише.
@@ -324,30 +510,7 @@ impl Database {
         let mut header = [0; 6];
         self.read(object, header_at, &mut header)?;
         let length = usize::from(u16_at(&header, 4));
-        let mut key = Vec::with_capacity(length);
-        for name in fields {
-            let field = table
-                .fields
-                .iter()
-                .find(|f| f.name == *name)
-                .ok_or_else(|| unsupported("індекс за невідомим полем"))?;
-            let bytes = &record[field.offset..field.offset + field.size()];
-            match field.kind {
-                FieldType::Fixed if !field.nullable => key.extend(number_key(bytes)?),
-                // порожній текст змінної довжини
-                FieldType::Varying if !field.nullable && bytes.starts_with(&[0, 0]) => {
-                    key.extend(BLANK)
-                }
-                FieldType::Fixed | FieldType::Varying | FieldType::Text => {
-                    return Err(unsupported("такий текст в індексі кодувати ще не вміємо"))
-                }
-                _ => key.extend_from_slice(bytes),
-            }
-        }
-        if key.len() > length {
-            return Err(unsupported("ключ довший за індекс"));
-        }
-        key.resize(length, 0);
+        let key = index_key(table, fields, record, length)?;
 
         let mut at = u64::from(u32_at(&header, 0));
         // шлях донизу: (місце вузла, його вміст, вибраний елемент)
@@ -413,14 +576,7 @@ impl Database {
                 }
                 break;
             };
-            let mut nodes: Vec<(Key, u32)> = (0..usize::from(u16_at(&page, 2)))
-                .map(|i| {
-                    let e = 12 + i * step;
-                    let key = page[e..e + length].to_vec();
-                    let number = be_at(&page, e + length);
-                    ((key, number), be_at(&page, e + length + 4))
-                })
-                .collect();
+            let mut nodes = node_entries(&page, length);
             let was_last = found + 1 == nodes.len();
             match news {
                 Up::Max(top) => {

@@ -406,15 +406,8 @@ impl Database {
                 drop_blobs(table, &mut record);
                 overlay(base, table, &mut record, line)?;
                 set(table, &mut record, &owner, &id)?;
-                if i >= templates.len() {
-                    if let Some(key) = value(table, &record, "_KEYFIELD") {
-                        let mut key = key.to_vec();
-                        if let Some(last) = key.last_mut() {
-                            *last = last.wrapping_add((i + 1 - templates.len()) as u8);
-                        }
-                        set(table, &mut record, "_KEYFIELD", &key)?;
-                    }
-                }
+                // номер рядка в межах документа, як нумерує 1С
+                set(table, &mut record, "_KEYFIELD", &(i as u32 + 1).to_be_bytes())?;
                 self.next_version(table, &mut record)?;
                 rows.push((table, record));
             }

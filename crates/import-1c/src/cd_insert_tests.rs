@@ -262,3 +262,42 @@ fn full_pages_split_up_to_a_new_root() {
         assert!(all.windows(2).all(|w| w[0] < w[1]), "порядок ключів");
     }
 }
+
+#[test]
+fn deletes_records_and_their_keys() {
+    let (_dir, path) = file(0xffff);
+    let mut db = Database::open_rw(&path).unwrap();
+    let table = db.tables().unwrap().remove(0);
+    let record_of = |i: u32| {
+        let mut new = record(0, "тр000000999");
+        new[1..17].copy_from_slice(&i.wrapping_mul(2_654_435_761).to_be_bytes().repeat(4));
+        new
+    };
+    // стільки, щоб дерева стали багаторівневими, а частина листків спорожніла
+    let added: Vec<u32> = (1..=2_000u32)
+        .map(|i| db.insert_record(&table, &record_of(i)).unwrap())
+        .collect();
+    for number in added.iter().take(1_500) {
+        db.delete_record(&table, *number).unwrap();
+    }
+    assert!(db.delete_record(&table, added[0]).is_err());
+    let mut live = 0;
+    db.records(&table, &mut |_, _, _| {
+        live += 1;
+        Ok(())
+    })
+    .unwrap();
+    assert_eq!(live, 104 + 500);
+    let object = db.object(table.index).unwrap();
+    for (i, length) in [16, 51].into_iter().enumerate() {
+        let mut heads = [0; 12];
+        db.read(&object, 0, &mut heads).unwrap();
+        let head = u64::from(u32_at(&heads, 4 + 4 * i));
+        let mut root = [0; 4];
+        db.read(&object, head, &mut root).unwrap();
+        let all = walk(&mut db, &object, u64::from(u32::from_le_bytes(root)), length);
+        // у вигаданому файлі в індексі був один давній ключ і 500 нових
+        assert_eq!(all.len(), 501);
+        assert!(all.windows(2).all(|w| w[0] < w[1]), "порядок ключів");
+    }
+}

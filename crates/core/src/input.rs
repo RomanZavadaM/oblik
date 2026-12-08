@@ -873,15 +873,36 @@ pub(crate) fn usual(c: &Connection, table: &Table, name: &str) -> Result<Value> 
 }
 
 /// Наступний номер за останнім документом.
-fn next_number(c: &Connection, table: &Table) -> Result<String> {
+fn next_number(c: &Connection, table: &Table, period: &str) -> Result<String> {
     let last = match usual(c, table, "Number")? {
         Value::Text(t) => t.trim_end().to_string(),
         _ => String::new(),
     };
     let digits = last.len() - last.trim_end_matches(|c: char| c.is_ascii_digit()).len();
     let (head, tail) = last.split_at(last.len() - digits);
-    let next = tail.parse::<u64>().map_or(1, |n| n + 1);
-    Ok(format!("{head}{next:0>width$}", width = digits.max(1)))
+    let mut top = tail.parse::<u64>().unwrap_or(0);
+    // найбільший номер з тим самим префіксом у році документа
+    let year = period.get(..4).unwrap_or_default();
+    let mut query = c.prepare(&format!(
+        "SELECT {} FROM t{} WHERE substr({}, 1, 4) = ?1",
+        table.sql("Number"),
+        table.id,
+        table.sql("Date_Time")
+    ))?;
+    let mut rows = query.query([year])?;
+    let mut in_year = None;
+    while let Some(r) = rows.next()? {
+        let number: String = r.get::<_, Option<String>>(0)?.unwrap_or_default();
+        if let Some(n) = number.trim_end().strip_prefix(head) {
+            if let Ok(n) = n.parse::<u64>() {
+                in_year = in_year.max(Some(n));
+            }
+        }
+    }
+    if let Some(n) = in_year {
+        top = n;
+    }
+    Ok(format!("{head}{:0>width$}", top + 1, width = digits.max(1)))
 }
 
 /// Додає проводку з аналітикою обох сторін.
@@ -943,7 +964,7 @@ fn write(c: &Connection, input: &Input, id: &[u8]) -> Result<()> {
         Scheme::Transfer | Scheme::WriteOff | Scheme::Purchase | Scheme::Sale
     ) {
         let number = match input.number.trim() {
-            "" => next_number(c, &table)?,
+            "" => next_number(c, &table, &period)?,
             n => n.to_string(),
         };
         let header = goods::post(c, &form, &table, input, id, &period)?;
@@ -951,7 +972,7 @@ fn write(c: &Connection, input: &Input, id: &[u8]) -> Result<()> {
     }
     if form.scheme == Scheme::Salary {
         let number = match input.number.trim() {
-            "" => next_number(c, &table)?,
+            "" => next_number(c, &table, &period)?,
             n => n.to_string(),
         };
         let filled = input
@@ -963,7 +984,7 @@ fn write(c: &Connection, input: &Input, id: &[u8]) -> Result<()> {
     }
     if form.scheme == Scheme::Sheet {
         let number = match input.number.trim() {
-            "" => next_number(c, &table)?,
+            "" => next_number(c, &table, &period)?,
             n => n.to_string(),
         };
         let filled = input
@@ -980,7 +1001,7 @@ fn write(c: &Connection, input: &Input, id: &[u8]) -> Result<()> {
             ));
         }
         let number = match input.number.trim() {
-            "" => next_number(c, &table)?,
+            "" => next_number(c, &table, &period)?,
             n => n.to_string(),
         };
         let operation = match input.operation.as_str() {
@@ -1001,7 +1022,7 @@ fn write(c: &Connection, input: &Input, id: &[u8]) -> Result<()> {
         return Err(Error("Додайте хоча б один рядок.".into()));
     }
     let number = match input.number.trim() {
-        "" => next_number(c, &table)?,
+        "" => next_number(c, &table, &period)?,
         n => n.to_string(),
     };
     let operation = match input.operation.as_str() {
