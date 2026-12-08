@@ -311,12 +311,7 @@ impl Database {
         let tables = self.tables()?;
         let mut done = Vec::new();
         for document in own {
-            let number = document
-                .id
-                .iter()
-                .take(4)
-                .map(|b| format!("{b:02x}"))
-                .collect();
+            let number = super::apply::title(base, &document.id);
             match self.export_one(base, &tables, &document) {
                 Ok((number, rows)) => done.push(Moved {
                     number,

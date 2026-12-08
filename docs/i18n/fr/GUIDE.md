@@ -76,5 +76,9 @@ Les deux mécanismes sont facultatifs. Par défaut, un salarié n’a qu’un ta
 ## Période clôturée
 Le bouton en haut à droite fixe la date jusqu’à laquelle (incluse) les modifications sont interdites. Un champ vide lève le verrou.
 
+## Écriture et validation dans la base 1C
+
+Dans la liste des bases, « Valider dans la base 1C… » et « Annuler dans la base 1C… » écrivent les documents saisis ici directement dans un fichier `1Cv8.1CD` et les valident ou annulent la validation. Choisissez uniquement une **copie** ; 1C doit être fermé. Une copie du fichier est faite avant l’écriture (`…before-oblik-…`). Pour l’instant seules les copies de documents existants sont transférées ; pas la paie.
+
 ## Sauvegardes
 « Sauvegarde… » dans la liste des bases enregistre un fichier distinct. « Retirer de la liste » ne supprime pas le fichier.

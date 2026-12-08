@@ -76,5 +76,9 @@ Both mechanisms are optional. By default an employee has only a rate; night, eve
 ## Closed period
 The button at the top right sets the date through which (inclusive) changes are forbidden. An empty field removes the lock.
 
+## Writing and posting in the 1C base
+
+On the list of bases, “Post to the 1C base…” and “Unpost in the 1C base…” write the documents entered in this program straight into a `1Cv8.1CD` file and post them, or undo the posting. Choose only a **copy** of the base; 1C must be closed. Before writing, the program saves a copy of the file next to it (`…before-oblik-…`). For now only copies of existing documents are transferred; payroll documents are not supported.
+
 ## Backups
 “Backup…” in the database list saves a separate database file. “Remove from list” does not delete the file.

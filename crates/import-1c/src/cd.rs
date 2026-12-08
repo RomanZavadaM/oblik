@@ -96,10 +96,14 @@ fn u32_at(data: &[u8], at: usize) -> u32 {
 impl Database {
     /// Відкриває файл для читання й запису. Лише для копій: оригінал не змінюють.
     pub fn open_rw(path: &Path) -> io::Result<Self> {
-        let file = std::fs::OpenOptions::new()
-            .read(true)
-            .write(true)
-            .open(path)?;
+        let mut options = std::fs::OpenOptions::new();
+        options.read(true).write(true);
+        // під Windows — лише коли файл ніким не відкритий (зокрема 1С)
+        #[cfg(windows)]
+        std::os::windows::fs::OpenOptionsExt::share_mode(&mut options, 0);
+        let file = options.open(path).map_err(|e| {
+            io::Error::new(e.kind(), format!("Файл зайнятий або недоступний: {e}"))
+        })?;
         let mut db = Self::open_file(file)?;
         db.writable = true;
         Ok(db)
@@ -921,6 +925,10 @@ pub use clone::NewDocument;
 #[path = "cd_export.rs"]
 mod export;
 pub use export::Moved;
+
+#[path = "cd_apply.rs"]
+mod apply;
+pub use apply::{apply, Applied};
 
 #[path = "cd_post.rs"]
 mod post;

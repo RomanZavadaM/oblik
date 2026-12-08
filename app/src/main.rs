@@ -145,6 +145,34 @@ async fn transfer_own(
         .map_err(err)
 }
 
+/// Записує й проводить введені документи в копії бази 1С або скасовує проведення.
+#[tauri::command]
+async fn to_1c(
+    app: AppHandle,
+    s: State<'_, Bases>,
+    name: String,
+    title: String,
+    filter: String,
+    undo: bool,
+) -> R<Option<(String, Vec<(String, String)>)>> {
+    let base = with(&s, |r| Ok(r.get(&name)?.path.clone()))?;
+    let Some(file) = app
+        .dialog()
+        .file()
+        .set_title(title)
+        .add_filter(filter, &["1CD", "1cd"])
+        .blocking_pick_file()
+    else {
+        return Ok(None);
+    };
+    let file: PathBuf = file.into_path().map_err(err)?;
+    tauri::async_runtime::spawn_blocking(move || oblik_import_1c::cd::apply(&file, &base, undo))
+        .await
+        .map_err(err)?
+        .map(|done| Some((done.backup, done.lines)))
+        .map_err(err)
+}
+
 fn safe_file_name(name: &str) -> String {
     name.chars()
         .map(|c| {
@@ -208,6 +236,7 @@ fn main() {
             set_title,
             backup_base,
             transfer_own,
+            to_1c,
             data::import_base,
             data::data_period,
             data::document_counts,

@@ -26,7 +26,7 @@ function render() {
   }
   const current = bases.find(b => b.name === selected);
   $("path").textContent = current ? current.path : "";
-  for (const id of ["open", "rename", "backup", "transfer", "remove"]) $(id).disabled = !current;
+  for (const id of ["open", "rename", "backup", "transfer", "post1c", "unpost1c", "remove"]) $(id).disabled = !current;
 }
 
 async function refresh() {
@@ -119,6 +119,30 @@ action("transfer", async () => {
     document.body.classList.remove("busy");
   }
 });
+// введені тут документи — у КОПІЮ файлової бази 1С: записати й провести або скасувати
+async function toOneC(undo) {
+  const question = undo
+    ? T("Скасувати в копії бази 1С проведення документів, введених у базі «{}»? 1С має бути закрита.", selected)
+    : T("Записати й провести в копії бази 1С документи, введені в базі «{}»? Вибирайте лише копію, 1С має бути закрита.", selected);
+  if (!await ask(question)) return;
+  document.body.classList.add("busy");
+  try {
+    say(T("Записую в базу 1С…"));
+    const done = await invoke("to_1c", { name: selected, title: T("Виберіть копію файла 1Cv8.1CD"), filter: T("Файл бази 1С"), undo });
+    if (!done) return say("");
+    const [backup, lines] = done;
+    if (!backup) return say(T("У цій базі немає введених тут документів."));
+    say(T("Готово."));
+    const shown = lines.map(([what, result]) => `${what} — ${result}`);
+    shown.push(T("Копія файла 1С до запису: {}", backup));
+    $("report").replaceChildren(...shown.map(line => el("li", line)));
+    $("report").hidden = false;
+  } finally {
+    document.body.classList.remove("busy");
+  }
+}
+action("post1c", () => toOneC(false));
+action("unpost1c", () => toOneC(true));
 action("backup", async () => {
   const args = { name: selected, title: T("Куди зберегти копію"), file: T("{} копія", selected) };
   if (await invoke("backup_base", args)) say(T("Копію збережено."));

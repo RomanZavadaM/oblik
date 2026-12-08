@@ -76,5 +76,9 @@ Ambos mecanismos son opcionales. Por defecto el empleado solo tiene una tarifa; 
 ## Periodo cerrado
 El botón de arriba a la derecha fija la fecha hasta la que (inclusive) no se permiten cambios. Un campo vacío quita el bloqueo.
 
+## Escritura y contabilización en la base 1C
+
+En la lista de bases, «Contabilizar en la base 1C…» y «Anular en la base 1C…» escriben los documentos introducidos aquí directamente en un archivo `1Cv8.1CD` y los contabilizan o anulan. Elija solo una **copia**; 1C debe estar cerrado. Antes de escribir se guarda una copia del archivo (`…before-oblik-…`). De momento solo se transfieren copias de documentos existentes; los de nómina no.
+
 ## Copias
 «Copia…» en la lista de bases guarda un archivo aparte. «Quitar de la lista» no borra el archivo.

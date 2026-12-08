@@ -688,7 +688,7 @@ impl Database {
         Ok(own
             .into_iter()
             .map(|id| {
-                let name = id.iter().take(4).map(|b| format!("{b:02x}")).collect();
+                let name = super::apply::title(base, &id);
                 let result = match self.post(base, &tables, &book, &samples, &id) {
                     Ok(rows) => format!("проведено, нових рядків руху {rows}"),
                     Err(e) => format!("пропущено — {e}"),
@@ -713,7 +713,7 @@ impl Database {
         Ok(own
             .into_iter()
             .map(|id| {
-                let name = id.iter().take(4).map(|b| format!("{b:02x}")).collect();
+                let name = super::apply::title(base, &id);
                 let result = match self.unpost(base, &tables, &book, &id) {
                     Ok(rows) => format!("проведення скасовано, вилучено рядків {rows}"),
                     Err(e) => format!("пропущено — {e}"),
