@@ -284,6 +284,9 @@ fn book<'a>(base: &Connection, tables: &'a [Table]) -> io::Result<Book<'a>> {
     })
 }
 
+/// Рядок проводки та рядки аналітики її дебету й кредиту.
+type Composed = (Vec<u8>, [Vec<Vec<u8>>; 2]);
+
 /// Рядки проводки та її аналітики з даних Oblik поверх зразка.
 fn compose(
     base: &Connection,
@@ -293,7 +296,7 @@ fn compose(
     line: &Line,
     id: &[u8; 16],
     when: &[u8],
-) -> io::Result<(Vec<u8>, [Vec<Vec<u8>>; 2])> {
+) -> io::Result<Composed> {
     let (table, dims) = (book.book, book.dims);
     let mut entry = sample.row.clone();
     set(table, &mut entry, "_PERIOD", when)?;
@@ -379,7 +382,6 @@ fn compose(
         put_number(table, &mut entry, &hash, new)?;
         sides[side] = rows;
     }
-    // реєстратор іншого виду, ніж у зразка
     Ok((entry, sides))
 }
 
