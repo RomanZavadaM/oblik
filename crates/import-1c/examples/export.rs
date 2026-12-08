@@ -15,7 +15,10 @@ fn main() {
         let (checked, changed) = db
             .check_export(&base, &a[3], a[4].parse().unwrap())
             .unwrap();
-        println!("перевірено рядків: {checked}; полів зі змінами: {}", changed.len());
+        println!(
+            "перевірено рядків: {checked}; полів зі змінами: {}",
+            changed.len()
+        );
         for (field, count) in changed {
             println!("  {field}: {count}");
         }

@@ -74,7 +74,12 @@ impl Database {
     }
 
     /// Рядки таблиці, у яких поле `name` дорівнює `wanted`.
-    pub(super) fn matching(&mut self, table: &Table, name: &str, wanted: &[u8]) -> io::Result<Vec<Vec<u8>>> {
+    pub(super) fn matching(
+        &mut self,
+        table: &Table,
+        name: &str,
+        wanted: &[u8],
+    ) -> io::Result<Vec<Vec<u8>>> {
         let mut found = Vec::new();
         self.records(table, &mut |_, r, _| {
             if value(table, r, name) == Some(wanted) {

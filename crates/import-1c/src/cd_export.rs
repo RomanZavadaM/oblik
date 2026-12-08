@@ -54,7 +54,11 @@ struct Source {
 type Row = BTreeMap<String, (String, Value)>;
 
 impl Source {
-    fn rows(&self, base: &Connection, wanted: &HashSet<Vec<u8>>) -> io::Result<HashMap<Vec<u8>, Vec<Row>>> {
+    fn rows(
+        &self,
+        base: &Connection,
+        wanted: &HashSet<Vec<u8>>,
+    ) -> io::Result<HashMap<Vec<u8>, Vec<Row>>> {
         let mut query = base
             .prepare(&format!("SELECT * FROM t{}", self.id))
             .map_err(sql)?;
@@ -153,7 +157,12 @@ fn put(
             set(table, record, &format!("{name}_TYPE"), &[REFERENCE])?;
         }
         if let Some(number) = table_number(base, id) {
-            set(table, record, &format!("{name}_RTREF"), &number.to_be_bytes())?;
+            set(
+                table,
+                record,
+                &format!("{name}_RTREF"),
+                &number.to_be_bytes(),
+            )?;
         }
         return Ok(());
     }
@@ -286,7 +295,12 @@ impl Database {
         let tables = self.tables()?;
         let mut done = Vec::new();
         for document in own {
-            let number = document.id.iter().take(4).map(|b| format!("{b:02x}")).collect();
+            let number = document
+                .id
+                .iter()
+                .take(4)
+                .map(|b| format!("{b:02x}"))
+                .collect();
             match self.export_one(base, &tables, &document) {
                 Ok((number, rows)) => done.push(Moved {
                     number,
@@ -356,7 +370,10 @@ impl Database {
             let Some(table) = find(&part.target) else {
                 continue;
             };
-            let mut lines = part.rows(base, &wanted)?.remove(&own.id).unwrap_or_default();
+            let mut lines = part
+                .rows(base, &wanted)?
+                .remove(&own.id)
+                .unwrap_or_default();
             lines.sort_by_key(|l| match l.get("LineNo") {
                 Some((_, Value::Integer(n))) => *n,
                 _ => 0,
