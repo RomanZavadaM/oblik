@@ -914,6 +914,10 @@ pub fn logical_table(name: &str) -> Option<String> {
 #[path = "cd_insert.rs"]
 mod insert;
 
+#[path = "cd_clone.rs"]
+mod clone;
+pub use clone::NewDocument;
+
 #[cfg(test)]
 #[path = "cd_tests.rs"]
 mod tests;

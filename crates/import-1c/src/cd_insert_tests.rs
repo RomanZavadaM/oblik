@@ -206,3 +206,47 @@ fn a_packed_leaf_reads_back_the_same_keys() {
     assert_eq!(page.len(), PAGE);
     assert_eq!(leaf_entries(&page, 4).unwrap(), keys);
 }
+
+/// Обходить дерево: повертає всі записи по порядку й перевіряє ключі у вузлах.
+fn walk(db: &mut Database, object: &super::super::Object, at: u64, length: usize) -> Vec<(Vec<u8>, u32)> {
+    let mut page = vec![0; PAGE];
+    db.read(object, at, &mut page).unwrap();
+    if page[0] & 2 != 0 {
+        return leaf_entries(&page, length).unwrap();
+    }
+    let mut out = Vec::new();
+    for i in 0..usize::from(u16_at(&page, 2)) {
+        let e = 12 + i * (length + 8);
+        let child = u64::from(be_at(&page, e + length + 4));
+        let below = walk(db, object, child, length);
+        let top = (page[e..e + length].to_vec(), be_at(&page, e + length));
+        assert_eq!(below.last(), Some(&top), "ключ у вузлі");
+        out.extend(below);
+    }
+    out
+}
+
+#[test]
+fn full_pages_split_up_to_a_new_root() {
+    let (_dir, path) = file(0xffff);
+    let mut db = Database::open_rw(&path).unwrap();
+    let table = db.tables().unwrap().remove(0);
+    for i in 0..13_000u32 {
+        let mut new = record(0, "тр000000999");
+        // посилання в перемішаному порядку, щоб ділились і середні сторінки
+        let id = i.wrapping_mul(2_654_435_761).to_be_bytes().repeat(4);
+        new[1..17].copy_from_slice(&id);
+        db.insert_record(&table, &new).unwrap();
+    }
+    let object = db.object(table.index).unwrap();
+    for (i, length) in [16, 51].into_iter().enumerate() {
+        let mut heads = [0; 12];
+        db.read(&object, 0, &mut heads).unwrap();
+        let head = u64::from(u32_at(&heads, 4 + 4 * i));
+        let mut root = [0; 4];
+        db.read(&object, head, &mut root).unwrap();
+        let all = walk(&mut db, &object, u64::from(u32::from_le_bytes(root)), length);
+        assert_eq!(all.len(), 13_001);
+        assert!(all.windows(2).all(|w| w[0] < w[1]), "порядок ключів");
+    }
+}
