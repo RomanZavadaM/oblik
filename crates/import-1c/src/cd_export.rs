@@ -129,6 +129,16 @@ fn table_number(base: &Connection, id: &[u8]) -> Option<u32> {
         .ok()
 }
 
+/// Записує значення поля, якщо воно є, разом з позначкою «заповнено» там, де вона потрібна.
+fn flagged(table: &Table, record: &mut [u8], name: &str, bytes: &[u8]) -> io::Result<()> {
+    let Some(i) = table.field(name) else {
+        return Ok(());
+    };
+    let mut out = vec![1; usize::from(table.fields[i].nullable)];
+    out.extend_from_slice(bytes);
+    set(table, record, name, &out)
+}
+
 /// Пише одне значення Oblik у запис `.1CD`; чого не знає, те не чіпає.
 fn put(
     base: &Connection,
@@ -152,12 +162,10 @@ fn put(
         let Some(reference) = stored(id) else {
             return Ok(());
         };
-        set(table, record, &format!("{name}_RRREF"), &reference)?;
-        if table.field(&format!("{name}_TYPE")).is_some() {
-            set(table, record, &format!("{name}_TYPE"), &[REFERENCE])?;
-        }
+        flagged(table, record, &format!("{name}_RRREF"), &reference)?;
+        flagged(table, record, &format!("{name}_TYPE"), &[REFERENCE])?;
         if let Some(number) = table_number(base, id) {
-            set(
+            flagged(
                 table,
                 record,
                 &format!("{name}_RTREF"),
