@@ -23,9 +23,11 @@ Comptabilité de bureau écrite en Rust pour Windows et macOS. Sans serveur ; un
 - journal des écritures : filtre par compte, type de document, entreprise, contrepartie et montant ; recherche multi-mots avec `dt:361`, `ct:70`, `>500` ; synthèses, contrôles, CSV pour Excel ;
 - majorations pour heures de nuit, de soirée et supplémentaires et décompte cumulé du temps de travail (facultatif) ;
 - verrouillage des périodes clôturées ; interface en 8 langues.
+- livre de caisse (KO-4) et registre des pièces de caisse (KO-3) ;
+- écriture et validation des documents directement dans une copie de la base 1C (`1Cv8.1CD`), et annulation ;
 
 ## Pas encore disponible
-TVA, indemnités de congés et de maladie, vente de marchandises, états, autres formulaires imprimés, export vers 1C. **Vérifiez sur une copie de vos données.**
+TVA, congés et maladie, vente de marchandises, déclarations, autres formulaires ; seules les copies de documents existants sont écrites dans la base 1C, pas la paie. **Vérifiez sur une copie de vos données.**
 
 📘 [Guide d’utilisation](fr/GUIDE.md)
 

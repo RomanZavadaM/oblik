@@ -23,9 +23,11 @@ Desktop-Buchhaltung in Rust für Windows und macOS. Ohne Server; jedes Unternehm
 - Buchungsjournal: Filter nach Konto, Belegart, Unternehmen, Geschäftspartner und Betrag; Mehrwortsuche mit `soll:361`, `haben:70`, `>500`; Zusammenfassungen, Prüfungen, CSV für Excel;
 - Zuschläge für Nacht-, Abend- und Überstunden und summierte Arbeitszeiterfassung (optional);
 - Sperre abgeschlossener Zeiträume; Oberfläche in 8 Sprachen.
+- Kassenbuch (KO-4) und Journal der Kassenbelege (KO-3);
+- erfasste Belege direkt in eine Kopie der 1C-Basis (`1Cv8.1CD`) schreiben, buchen und Buchung aufheben;
 
-## Noch nicht enthalten
-USt, Urlaubs- und Krankengeld, Warenverkauf, Berichte, weitere Druckformulare, Export nach 1C. **An einer Datenkopie prüfen.**
+## Noch nicht vorhanden
+MwSt., Urlaubs- und Krankengeld, Warenverkauf, gesetzliche Berichte, weitere Formulare; in die 1C-Basis gelangen nur Kopien vorhandener Belege, keine Lohnabrechnungen. **An einer Datenkopie prüfen.**
 
 📘 [Benutzerhandbuch](de/GUIDE.md)
 

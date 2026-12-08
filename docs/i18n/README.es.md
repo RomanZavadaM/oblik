@@ -23,9 +23,11 @@ Contabilidad de escritorio en Rust para Windows y macOS. Sin servidor; cada empr
 - diario de asientos: filtro por cuenta, tipo de documento, empresa, contraparte e importe; búsqueda con varias palabras y `dt:361`, `ct:70`, `>500`; resúmenes, controles, CSV para Excel;
 - recargos por horas nocturnas, de tarde y extraordinarias y cómputo acumulado de la jornada (opcional);
 - bloqueo de periodos cerrados; interfaz en 8 idiomas.
+- libro de caja (KO-4) y registro de órdenes de caja (KO-3);
+- escritura y contabilización de los documentos directamente en una copia de la base 1C (`1Cv8.1CD`) y su anulación;
 
 ## Aún no disponible
-IVA, vacaciones y bajas, venta de mercancías, informes, otros formularios impresos, exportación a 1C. **Compruebe con una copia de sus datos.**
+IVA, vacaciones y bajas, venta de mercancías, informes oficiales, otros formularios; en la base 1C solo se escriben copias de documentos existentes, no nóminas. **Compruebe con una copia de sus datos.**
 
 📘 [Guía de usuario](es/GUIDE.md)
 
