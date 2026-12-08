@@ -21,14 +21,13 @@ fn equal_totals_are_summed() {
     let total = |delta| Total {
         table: "T".into(),
         keys: vec![("K".into(), vec![1])],
-        resource: "R".into(),
-        delta,
+        deltas: vec![("R".into(), delta)],
     };
     let mut totals = Vec::new();
     add(&mut totals, total(5));
     add(&mut totals, total(-2));
     assert_eq!(totals.len(), 1);
-    assert_eq!(totals[0].delta, 3);
+    assert_eq!(totals[0].deltas, [("R".to_string(), 3)]);
     assert!(same(Some(&[1, 2, 3]), &[2, 3]));
     assert!(!same(Some(&[3]), &[2, 3]));
 }

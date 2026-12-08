@@ -38,20 +38,20 @@ fn date(text: &str) -> Option<[u8; 7]> {
     (digits.len() == 14).then(|| std::array::from_fn(|i| digits[2 * i] << 4 | digits[2 * i + 1]))
 }
 
-struct Column {
-    field: String,
-    name: String,
+pub(super) struct Column {
+    pub(super) field: String,
+    pub(super) name: String,
 }
 
 /// Таблиця бази Oblik разом з відповідною таблицею `.1CD`.
-struct Source {
-    id: i64,
-    columns: Vec<Column>,
-    target: String,
+pub(super) struct Source {
+    pub(super) id: i64,
+    pub(super) columns: Vec<Column>,
+    pub(super) target: String,
 }
 
 /// Значення рядка за назвами реквізитів.
-type Row = BTreeMap<String, (String, Value)>;
+pub(super) type Row = BTreeMap<String, (String, Value)>;
 
 impl Source {
     fn rows(
@@ -82,7 +82,7 @@ impl Source {
     }
 }
 
-fn sources(base: &Connection, pattern: &str) -> io::Result<Vec<Source>> {
+pub(super) fn sources(base: &Connection, pattern: &str) -> io::Result<Vec<Source>> {
     let mut query = base
         .prepare("SELECT id, sql_name FROM src_table WHERE sql_name GLOB ?1 ORDER BY id")
         .map_err(sql)?;
@@ -444,6 +444,17 @@ impl Database {
             self.insert_record(table, &row)?;
         }
         Ok((number, count))
+    }
+
+    /// Значення рядка бази Oblik поверх запису `.1CD`.
+    pub(super) fn overlay_row(
+        &mut self,
+        base: &Connection,
+        table: &Table,
+        record: &mut [u8],
+        row: &Row,
+    ) -> io::Result<()> {
+        overlay(base, table, record, row)
     }
 
     /// Самоперевірка кодування: значення з Oblik накладаються на ті самі записи `.1CD`,
