@@ -78,7 +78,7 @@ The button at the top right sets the date through which (inclusive) changes are 
 
 ## Writing and posting in the 1C base
 
-On the list of bases, “Post to the 1C base…” and “Unpost in the 1C base…” write the documents entered in this program straight into a `1Cv8.1CD` file and post them, or undo the posting. Choose only a **copy** of the base; 1C must be closed. Before writing, the program saves a copy of the file next to it (`…before-oblik-…`). For now only copies of existing documents are transferred; payroll documents are not supported.
+On the list of bases, “Post to the 1C base…” and “Unpost in the 1C base…” write the documents entered in this program straight into a `1Cv8.1CD` file and post them, or undo the posting. Choose only a **copy** of the base; 1C must be closed. Before writing, the program saves a copy of the file next to it (`…before-oblik-…`). For now only copies of existing documents are transferred. The writer can already post and unpost payroll accruals and payment sheets, but transferring new ones from the program has not been tested yet.
 
 ## Cash book
 

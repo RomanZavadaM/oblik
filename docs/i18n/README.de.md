@@ -27,7 +27,7 @@ Desktop-Buchhaltung in Rust für Windows und macOS. Ohne Server; jedes Unternehm
 - erfasste Belege direkt in eine Kopie der 1C-Basis (`1Cv8.1CD`) schreiben, buchen und Buchung aufheben;
 
 ## Noch nicht vorhanden
-MwSt., Urlaubs- und Krankengeld, Warenverkauf, gesetzliche Berichte, weitere Formulare; in die 1C-Basis gelangen nur Kopien vorhandener Belege, keine Lohnabrechnungen. **An einer Datenkopie prüfen.**
+MwSt., Urlaubs- und Krankengeld, Warenverkauf, gesetzliche Berichte, weitere Formulare; in die 1C-Basis gelangen nur Kopien vorhandener Belege; die Übertragung neuer Lohnbelege ist noch nicht geprüft. **An einer Datenkopie prüfen.**
 
 📘 [Benutzerhandbuch](de/GUIDE.md)
 

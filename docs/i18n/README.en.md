@@ -27,7 +27,7 @@ Desktop accounting written in Rust for Windows and macOS. No server; each compan
 - writing and posting entered documents straight into a copy of a 1C base (`1Cv8.1CD`), and unposting;
 
 ## Not yet available
-VAT, vacation and sick pay, sales of goods, statutory reports, other printed forms; only copies of existing documents are written into a 1C base, not payroll accruals or payment sheets. **Verify on a copy of your data.**
+VAT, vacation and sick pay, sales of goods, statutory reports, other printed forms; only copies of existing documents are written into a 1C base; transferring new payroll accruals and payment sheets is not tested yet. **Verify on a copy of your data.**
 
 📘 [User guide](en/GUIDE.md)
 

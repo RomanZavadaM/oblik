@@ -78,7 +78,7 @@ El botón de arriba a la derecha fija la fecha hasta la que (inclusive) no se pe
 
 ## Escritura y contabilización en la base 1C
 
-En la lista de bases, «Contabilizar en la base 1C…» y «Anular en la base 1C…» escriben los documentos introducidos aquí directamente en un archivo `1Cv8.1CD` y los contabilizan o anulan. Elija solo una **copia**; 1C debe estar cerrado. Antes de escribir se guarda una copia del archivo (`…before-oblik-…`). De momento solo se transfieren copias de documentos existentes; los de nómina no.
+En la lista de bases, «Contabilizar en la base 1C…» y «Anular en la base 1C…» escriben los documentos introducidos aquí directamente en un archivo `1Cv8.1CD` y los contabilizan o anulan. Elija solo una **copia**; 1C debe estar cerrado. Antes de escribir se guarda una copia del archivo (`…before-oblik-…`). De momento solo se transfieren copias de documentos existentes. Ya se pueden contabilizar y anular las nóminas y las listas de pago, pero la transferencia de documentos nuevos de este tipo desde el programa aún no se ha probado.
 
 ## Libro de caja
 

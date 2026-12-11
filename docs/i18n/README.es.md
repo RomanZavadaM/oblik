@@ -27,7 +27,7 @@ Contabilidad de escritorio en Rust para Windows y macOS. Sin servidor; cada empr
 - escritura y contabilización de los documentos directamente en una copia de la base 1C (`1Cv8.1CD`) y su anulación;
 
 ## Aún no disponible
-IVA, vacaciones y bajas, venta de mercancías, informes oficiales, otros formularios; en la base 1C solo se escriben copias de documentos existentes, no nóminas. **Compruebe con una copia de sus datos.**
+IVA, vacaciones y bajas, venta de mercancías, informes oficiales, otros formularios; en la base 1C solo se escriben copias de documentos existentes; la transferencia de nóminas nuevas aún no está probada. **Compruebe con una copia de sus datos.**
 
 📘 [Guía de usuario](es/GUIDE.md)
 

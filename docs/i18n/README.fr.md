@@ -27,7 +27,7 @@ Comptabilité de bureau écrite en Rust pour Windows et macOS. Sans serveur ; un
 - écriture et validation des documents directement dans une copie de la base 1C (`1Cv8.1CD`), et annulation ;
 
 ## Pas encore disponible
-TVA, congés et maladie, vente de marchandises, déclarations, autres formulaires ; seules les copies de documents existants sont écrites dans la base 1C, pas la paie. **Vérifiez sur une copie de vos données.**
+TVA, congés et maladie, vente de marchandises, déclarations, autres formulaires ; seules les copies de documents existants sont écrites dans la base 1C ; le transfert de nouvelles pièces de paie n’est pas encore testé. **Vérifiez sur une copie de vos données.**
 
 📘 [Guide d’utilisation](fr/GUIDE.md)
 

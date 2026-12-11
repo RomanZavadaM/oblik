@@ -78,7 +78,7 @@ Die Schaltfläche oben rechts legt das Datum fest, bis zu dem (einschließlich) 
 
 ## Schreiben und Buchen in der 1C-Basis
 
-In der Basisliste schreiben „In der 1C-Basis buchen…“ und „In der 1C-Basis stornieren…“ die hier erfassten Belege direkt in eine Datei `1Cv8.1CD` und buchen sie bzw. heben die Buchung auf. Wählen Sie nur eine **Kopie**; 1C muss geschlossen sein. Vorher wird daneben eine Kopie der Datei angelegt (`…before-oblik-…`). Derzeit werden nur Kopien vorhandener Belege übertragen; Lohnbelege nicht.
+In der Basisliste schreiben „In der 1C-Basis buchen…“ und „In der 1C-Basis stornieren…“ die hier erfassten Belege direkt in eine Datei `1Cv8.1CD` und buchen sie bzw. heben die Buchung auf. Wählen Sie nur eine **Kopie**; 1C muss geschlossen sein. Vorher wird daneben eine Kopie der Datei angelegt (`…before-oblik-…`). Derzeit werden nur Kopien vorhandener Belege übertragen. Lohnabrechnungen und Zahlungslisten können bereits gebucht und storniert werden, die Übertragung neuer solcher Belege aus dem Programm ist aber noch nicht geprüft.
 
 ## Kassenbuch
 
