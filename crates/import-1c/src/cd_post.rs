@@ -143,6 +143,18 @@ fn clear_amounts(table: &Table, row: &mut [u8]) -> io::Result<()> {
     Ok(())
 }
 
+/// Таблиці, рядки яких належать документу й зникають при скасуванні проведення.
+/// З регістрів розрахунку — лише самі рухи (`_CRG390`), без реєстрації змін і перерахунку.
+fn holds_movements(name: &str) -> bool {
+    let calculation = name
+        .strip_prefix("_CRG")
+        .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
+    calculation
+        || name.starts_with("_ACCUMRG") && !name.starts_with("_ACCUMRGT")
+        || name.starts_with("_INFORG")
+        || name.starts_with("_SEQ")
+}
+
 /// Значення потрібної довжини: з позначкою «заповнено» або без неї.
 fn fitted(value: &[u8], size: usize) -> Vec<u8> {
     if value.len() >= size {
@@ -861,12 +873,10 @@ impl Database {
         }
         doomed.extend(analytics.iter().map(|(i, _)| (dims, *i)));
 
-        for register in tables.iter().filter(|t| {
-            (t.name.starts_with("_ACCUMRG") && !t.name.starts_with("_ACCUMRGT")
-                || t.name.starts_with("_INFORG")
-                || t.name.starts_with("_SEQ"))
-                && t.field("_RECORDERRREF").is_some()
-        }) {
+        for register in tables
+            .iter()
+            .filter(|t| holds_movements(&t.name) && t.field("_RECORDERRREF").is_some())
+        {
             let rows = self.located(register, "_RECORDERRREF", &id)?;
             if register.name.starts_with("_ACCUMRG") {
                 for (_, row) in &rows {
@@ -1254,8 +1264,8 @@ impl Database {
         Ok(changed)
     }
 
-    /// Регістри накопичення (з оборотами) та відомостей, рухи яких Oblik записав для
-    /// документа.
+    /// Регістри накопичення (з оборотами), відомостей та розрахунку, рухи яких Oblik
+    /// записав для документа.
     fn registers<'a>(
         &mut self,
         base: &Connection,
@@ -1266,7 +1276,9 @@ impl Database {
     ) -> io::Result<()> {
         let mut registers = sources(base, "AccumRg[0-9]*")?;
         registers.extend(sources(base, "InfoRg[0-9]*")?);
+        registers.extend(sources(base, "CRg[0-9]*")?);
         for names in registers {
+            // підсумки мають лише регістри накопичення
             let turnovers = names.target.starts_with("_ACCUMRG");
             let Some(position) = names.columns.iter().position(|c| c.name == "Recorder") else {
                 continue;

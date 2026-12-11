@@ -77,3 +77,19 @@ fn a_sequence_keeps_the_end_of_day_of_its_sample() {
     assert_eq!(sequence_time(&end, when)[4..], [0x23, 0x59, 0x59]);
     assert_eq!(sequence_time(&when, when), when);
 }
+
+#[test]
+fn calculation_movements_go_with_the_document() {
+    for name in ["_CRG390", "_ACCUMRG6708", "_INFORG10552", "_SEQ11439"] {
+        assert!(holds_movements(name), "{name}");
+    }
+    for name in [
+        "_CRGCHNGR410",
+        "_CRGRECALC387",
+        "_CRGRECALCCHNGR413",
+        "_ACCUMRGT6626",
+        "_DOCUMENT134",
+    ] {
+        assert!(!holds_movements(name), "{name}");
+    }
+}
