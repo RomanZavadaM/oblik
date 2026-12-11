@@ -17,6 +17,10 @@ fn main() {
     for amount in &a[3..] {
         let mut input = sample.clone();
         input.date = a[2].clone();
+        // SCRATCH=1: документ без зразка, як створений у програмі з нуля
+        if std::env::var_os("SCRATCH").is_some() {
+            input.source.clear();
+        }
         // у товарних документах рядків із сумою немає: копіюються як є
         if let Some(line) = input.lines.first().cloned() {
             input.lines = vec![line];
