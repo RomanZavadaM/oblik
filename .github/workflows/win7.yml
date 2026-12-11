@@ -1,0 +1,42 @@
+# Пробна збірка для Windows 7 (x64). У релізи не йде, лише артефакт.
+name: win7
+
+on:
+  push:
+    branches: ['win7']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      # без окремого встановлення Visual C++ на старій системі
+      RUSTFLAGS: -C target-feature=+crt-static
+      OBLIK_BUILD: win7.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rust-src
+      - uses: Swatinem/rust-cache@v2
+      - name: Збірка
+        run: cargo build --release --locked -p oblik-app --features custom-protocol --target x86_64-win7-windows-msvc -Z build-std
+      - name: Які функції системи потрібні програмі
+        shell: bash
+        run: |
+          pip install -q pefile
+          python tools/win7_imports.py target/x86_64-win7-windows-msvc/release/oblik.exe | tee imports.txt
+      - name: Пакет
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force portable/Oblik-win7 | Out-Null
+          Copy-Item target/x86_64-win7-windows-msvc/release/oblik.exe, imports.txt portable/Oblik-win7/
+          Set-Content portable/Oblik-win7/oblik.portable "Portable: the base list (bases.json) is kept in this folder."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: win7-portable
+          path: portable
+          if-no-files-found: error
+          retention-days: 14
