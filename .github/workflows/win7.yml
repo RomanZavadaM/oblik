@@ -15,6 +15,7 @@ jobs:
       # без окремого встановлення Visual C++ на старій системі
       RUSTFLAGS: -C target-feature=+crt-static
       OBLIK_BUILD: win7.${{ github.run_number }}
+      PYTHONIOENCODING: utf-8
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@nightly
