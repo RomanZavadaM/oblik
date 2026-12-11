@@ -3,7 +3,7 @@
 //! Oblik поле лишається як у зразку. Новий документ непроведений: проводить його 1С.
 use super::clone::{drop_blobs, number_text, refuse, set, value};
 use super::{encode_number, encode_text, Database, FieldType, Table};
-use oblik_storage::rusqlite::{types::Value, Connection};
+use oblik_storage::rusqlite::{params_from_iter, types::Value, Connection, OptionalExtension};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io;
 
@@ -137,6 +137,69 @@ fn flagged(table: &Table, record: &mut [u8], name: &str, bytes: &[u8]) -> io::Re
     let mut out = vec![1; usize::from(table.fields[i].nullable)];
     out.extend_from_slice(bytes);
     set(table, record, name, &out)
+}
+
+/// Реквізити шапки, яких немає у формі введення: у документа з нуля вони порожні.
+const CARRIED: [&str; 7] = [
+    "ПринятоОт",
+    "Выдать",
+    "Основание",
+    "Приложение",
+    "Ответственный",
+    "СчетОрганизации",
+    "НазначениеДенежныхСредств",
+];
+
+/// Зразок для документа, створеного в Oblik з нуля: найсвіжіший проведений документ
+/// того самого виду й виду операції, який не введений в Oblik.
+fn pattern(base: &Connection, header: &Source, row: &Row, own: &[u8]) -> io::Result<[u8; 16]> {
+    let position = |name: &str| header.columns.iter().position(|c| c.name == name);
+    let date = position("Date_Time").ok_or_else(|| refuse("у документа немає дати"))?;
+    let mut query = format!(
+        "SELECT c0 FROM t{} WHERE c0 <> ?1 AND c0 NOT IN (SELECT id FROM own_doc)",
+        header.id
+    );
+    let mut params = vec![Value::Blob(own.to_vec())];
+    if let Some(posted) = position("Posted") {
+        query += &format!(" AND c{posted} = 1");
+    }
+    if let (Some(kind), Some((_, value))) = (position("ВидОперации"), row.get("ВидОперации"))
+    {
+        query += &format!(" AND c{kind} IS ?2");
+        params.push(value.clone());
+    }
+    query += &format!(" ORDER BY c{date} DESC LIMIT 1");
+    base.query_row(&query, params_from_iter(params), |r| r.get::<_, Vec<u8>>(0))
+        .optional()
+        .map_err(sql)?
+        .and_then(|id| stored(&id))
+        .ok_or_else(|| refuse("у базі немає зразка такого виду операції"))
+}
+
+/// Порожнить реквізити шапки, яких у документа з нуля немає, щоб у ньому не лишилося
+/// чужих даних зі зразка.
+fn blank_carried(
+    base: &Connection,
+    table: &Table,
+    record: &mut [u8],
+    header: &Source,
+) -> io::Result<()> {
+    for column in &header.columns {
+        if !CARRIED.contains(&column.name.as_str()) {
+            continue;
+        }
+        let name = format!("_{}", column.field.to_uppercase());
+        if table.field(&format!("{name}_RRREF")).is_some() {
+            continue;
+        }
+        let empty = if table.field(&format!("{name}RREF")).is_some() {
+            Value::Blob(vec![0; 16])
+        } else {
+            Value::Text(String::new())
+        };
+        put(base, table, record, &column.field, &empty)?;
+    }
+    Ok(())
 }
 
 /// Пише одне значення Oblik у запис `.1CD`; чого не знає, те не чіпає.
@@ -348,9 +411,12 @@ impl Database {
         if !self.matching(table, "_IDRREF", &id)?.is_empty() {
             return Err(refuse("уже перенесений"));
         }
-        let source = hex_bytes(&own.source)
-            .and_then(|b| stored(&b))
-            .ok_or_else(|| refuse("переносяться лише копії наявних документів"))?;
+        // копія наявного документа бере його за зразок, документ з нуля — найсвіжіший того ж виду
+        let copied = hex_bytes(&own.source).and_then(|b| stored(&b));
+        let source = match copied {
+            Some(source) => source,
+            None => pattern(base, &header, &row, &own.id)?,
+        };
         let template = self
             .matching(table, "_IDRREF", &source)?
             .pop()
@@ -358,6 +424,9 @@ impl Database {
 
         let mut record = template.clone();
         drop_blobs(table, &mut record);
+        if copied.is_none() {
+            blank_carried(base, table, &mut record, &header)?;
+        }
         overlay(base, table, &mut record, &row)?;
         set(table, &mut record, "_IDRREF", &id)?;
         set(table, &mut record, "_POSTED", &[0])?;
