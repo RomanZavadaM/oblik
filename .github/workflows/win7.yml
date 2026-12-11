@@ -13,7 +13,8 @@ jobs:
     runs-on: windows-latest
     env:
       # без окремого встановлення Visual C++ на старій системі
-      RUSTFLAGS: -C target-feature=+crt-static
+      # windows_slim_errors: без RoOriginateErrorW, якої немає у Windows 7
+      RUSTFLAGS: -C target-feature=+crt-static --cfg windows_slim_errors
       OBLIK_BUILD: win7.${{ github.run_number }}
       PYTHONIOENCODING: utf-8
     steps:
@@ -28,7 +29,7 @@ jobs:
         shell: bash
         run: |
           pip install -q pefile
-          python tools/win7_imports.py target/x86_64-win7-windows-msvc/release/oblik.exe | tee imports.txt
+          python tools/win7_imports.py --fix target/x86_64-win7-windows-msvc/release/oblik.exe | tee imports.txt
       - name: Пакет
         shell: pwsh
         run: |
