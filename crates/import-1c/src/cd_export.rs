@@ -1,6 +1,5 @@
-//! Перенесення документів, введених в Oblik, у КОПІЮ файла `.1CD`. Основою кожного рядка
-//! служить наявний документ-зразок, поверх нього пишуться значення з Oblik. Порожнє в
-//! Oblik поле лишається як у зразку. Новий документ непроведений: проводить його 1С.
+//! Перенесення документів Oblik у копію файла `.1CD`.
+//! Лише явна підстава дозволяє успадкувати значення попереднього документа.
 use super::clone::{drop_blobs, number_text, refuse, set, value};
 use super::{encode_number, encode_text, Database, FieldType, Table};
 use oblik_storage::rusqlite::{params_from_iter, types::Value, Connection, OptionalExtension};
@@ -139,17 +138,6 @@ fn flagged(table: &Table, record: &mut [u8], name: &str, bytes: &[u8]) -> io::Re
     set(table, record, name, &out)
 }
 
-/// Реквізити шапки, яких немає у формі введення: у документа з нуля вони порожні.
-const CARRIED: [&str; 7] = [
-    "ПринятоОт",
-    "Выдать",
-    "Основание",
-    "Приложение",
-    "Ответственный",
-    "СчетОрганизации",
-    "НазначениеДенежныхСредств",
-];
-
 /// Зразок для документа, створеного в Oblik з нуля: найсвіжіший проведений документ
 /// того самого виду й виду операції, який не введений в Oblik.
 fn pattern(base: &Connection, header: &Source, row: &Row, own: &[u8]) -> io::Result<[u8; 16]> {
@@ -176,28 +164,62 @@ fn pattern(base: &Connection, header: &Source, row: &Row, own: &[u8]) -> io::Res
         .ok_or_else(|| refuse("у базі немає зразка такого виду операції"))
 }
 
-/// Порожнить реквізити шапки, яких у документа з нуля немає, щоб у ньому не лишилося
-/// чужих даних зі зразка.
-fn blank_carried(
-    base: &Connection,
-    table: &Table,
-    record: &mut [u8],
-    header: &Source,
-) -> io::Result<()> {
-    for column in &header.columns {
-        if !CARRIED.contains(&column.name.as_str()) {
+/// Готує шапку, рядок або запис журналу до накладання значень Oblik.
+fn initial(table: &Table, template: &[u8], based: bool) -> io::Result<Vec<u8>> {
+    if based {
+        let mut record = template.to_vec();
+        drop_blobs(table, &mut record);
+        return Ok(record);
+    }
+    let mut record = vec![0; table.record];
+    for field in &table.fields {
+        let name = field.name.as_str();
+        let range = field.offset..field.offset + field.size();
+        let target = &mut record[range.clone()];
+        if name == "_DOCUMENTTREF" {
+            // Тип документа в журналі, без самого посилання.
+            target.copy_from_slice(&template[range]);
             continue;
         }
-        let name = format!("_{}", column.field.to_uppercase());
-        if table.field(&format!("{name}_RRREF")).is_some() {
+        if field.nullable {
             continue;
         }
-        let empty = if table.field(&format!("{name}RREF")).is_some() {
-            Value::Blob(vec![0; 16])
-        } else {
-            Value::Text(String::new())
-        };
-        put(base, table, record, &column.field, &empty)?;
+        match field.kind {
+            FieldType::Number => target.copy_from_slice(&encode_number(field, 0)?),
+            FieldType::Date => target.copy_from_slice(&[0, 1, 1, 1, 0, 0, 0]),
+            FieldType::Fixed => {
+                for unit in target.chunks_exact_mut(2) {
+                    unit[0] = b' ';
+                }
+            }
+            FieldType::Binary
+            | FieldType::Bool
+            | FieldType::Version
+            | FieldType::Varying
+            | FieldType::Text
+            | FieldType::Image => {}
+        }
+    }
+    Ok(record)
+}
+
+/// Для нового документа не можна мовчки втрачати складені значення.
+fn check_parts(base: &Connection, table: &Table, row: &Row) -> io::Result<()> {
+    for (field, cell) in row.values() {
+        let key = format!("_{}", field.to_uppercase());
+        if *cell == Value::Null || table.field(&format!("{key}_TYPE")).is_none() {
+            continue;
+        }
+        if let Value::Blob(id) = cell {
+            if id.len() == 16
+                && table.field(&format!("{key}_RRREF")).is_some()
+                && table.field(&format!("{key}_RTREF")).is_some()
+                && (id.as_slice() == [0; 16] || table_number(base, id).is_some())
+            {
+                continue;
+            }
+        }
+        return Err(refuse("невідоме складене значення нового документа"));
     }
     Ok(())
 }
@@ -355,7 +377,7 @@ pub(super) fn source_of(input: &str) -> String {
 
 impl Database {
     /// Переносить усі введені в Oblik документи, яких у копії ще немає.
-    /// Переносяться лише копії наявних документів (відомий зразок).
+    /// Зразок визначає структуру, а підстава дозволяє копіювати дані.
     pub fn export_documents(&mut self, base: &Connection) -> io::Result<Vec<Moved>> {
         let mut query = base
             .prepare("SELECT id, input FROM own_doc ORDER BY saved, rowid")
@@ -413,6 +435,9 @@ impl Database {
         }
         // копія наявного документа бере його за зразок, документ з нуля — найсвіжіший того ж виду
         let copied = hex_bytes(&own.source).and_then(|b| stored(&b));
+        if copied.is_none() && !own.source.is_empty() {
+            return Err(refuse("неправильне посилання на підставу"));
+        }
         let source = match copied {
             Some(source) => source,
             None => pattern(base, &header, &row, &own.id)?,
@@ -422,12 +447,21 @@ impl Database {
             .pop()
             .ok_or_else(|| refuse("зразка в копії 1С немає"))?;
 
-        let mut record = template.clone();
-        drop_blobs(table, &mut record);
+        let mut record = initial(table, &template, copied.is_some())?;
         if copied.is_none() {
-            blank_carried(base, table, &mut record, &header)?;
+            check_parts(base, table, &row)?;
         }
         overlay(base, table, &mut record, &row)?;
+        if copied.is_none() {
+            let d = value(table, &record, "_DATE_TIME")
+                .filter(|d| d.len() == 7 && d[..2] != [0, 1])
+                .ok_or_else(|| refuse("немає дати нового документа"))?;
+            let year = [d[0], d[1], 1, 1, 0, 0, 0];
+            set(table, &mut record, "_NUMBERPREFIX", &year)?;
+            if number_text(table, &record).trim().is_empty() {
+                return Err(refuse("немає номера нового документа"));
+            }
+        }
         set(table, &mut record, "_IDRREF", &id)?;
         set(table, &mut record, "_POSTED", &[0])?;
         set(table, &mut record, "_MARKED", &[0])?;
@@ -466,8 +500,11 @@ impl Database {
                 return Err(refuse("у зразка немає такої табличної частини"));
             }
             for (i, line) in lines.iter().enumerate() {
-                let mut record = templates[i.min(templates.len() - 1)].clone();
-                drop_blobs(table, &mut record);
+                let sample = &templates[i.min(templates.len() - 1)];
+                let mut record = initial(table, sample, copied.is_some())?;
+                if copied.is_none() {
+                    check_parts(base, table, line)?;
+                }
                 overlay(base, table, &mut record, line)?;
                 set(table, &mut record, &owner, &id)?;
                 // номер рядка в межах документа, як нумерує 1С
@@ -487,10 +524,12 @@ impl Database {
                 continue;
             };
             for template in self.matching(table, "_DOCUMENTRREF", &source)? {
-                let mut record = template.clone();
-                drop_blobs(table, &mut record);
+                let mut record = initial(table, &template, copied.is_some())?;
                 let mut values = journal_row(&journal, &row);
                 one_side(table, &template, &journal, &mut values);
+                if copied.is_none() {
+                    check_parts(base, table, &values)?;
+                }
                 overlay(base, table, &mut record, &values)?;
                 set(table, &mut record, "_DOCUMENTRREF", &id)?;
                 set(table, &mut record, "_POSTED", &[0])?;

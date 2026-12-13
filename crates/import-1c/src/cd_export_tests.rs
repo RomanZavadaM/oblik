@@ -69,3 +69,52 @@ fn an_unknown_value_does_not_fill_an_empty_composite_field() {
     put(&base, &table, &mut record, "Fld1", &value).unwrap();
     assert_eq!(&record[6..22], &[7; 16]);
 }
+
+#[test]
+fn fresh_rows_keep_only_the_document_type() {
+    use super::super::Field;
+
+    let mut offset = 1;
+    let mut fields = Vec::new();
+    for (name, kind, length, nullable) in [
+        ("_DOCUMENTTREF", FieldType::Binary, 4, false),
+        ("_FLD1RREF", FieldType::Binary, 16, false),
+        ("_FLD2_TYPE", FieldType::Binary, 1, false),
+        ("_FLD2_RRREF", FieldType::Binary, 16, true),
+        ("_FLD3", FieldType::Varying, 8, false),
+        ("_FLD4", FieldType::Number, 8, false),
+        ("_FLD5", FieldType::Date, 7, false),
+    ] {
+        let field = Field {
+            name: name.into(),
+            kind,
+            nullable,
+            length,
+            precision: 0,
+            offset,
+        };
+        offset += field.size();
+        fields.push(field);
+    }
+    let table = Table {
+        name: "_DOCUMENTJOURNAL1".into(),
+        fields,
+        record: offset,
+        data: 0,
+        blob: 0,
+        indexed: vec![],
+        index: 0,
+        indexes: vec![],
+    };
+    let sample = vec![0xad; offset];
+    let fresh = initial(&table, &sample, false).unwrap();
+    assert_eq!(&fresh[1..5], &[0xad; 4]);
+    assert!(fresh[5..].iter().all(|b| *b != 0xad));
+    assert_eq!(&fresh[5..21], &[0; 16]);
+    assert_eq!(&fresh[offset - 7..], &[0, 1, 1, 1, 0, 0, 0]);
+    assert_eq!(initial(&table, &sample, true).unwrap(), sample);
+    let base = Connection::open_in_memory().unwrap();
+    let mut row = Row::new();
+    row.insert("X".into(), ("Fld2".into(), Value::Integer(7)));
+    assert!(check_parts(&base, &table, &row).is_err());
+}
