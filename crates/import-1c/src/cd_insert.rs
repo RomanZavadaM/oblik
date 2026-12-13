@@ -61,7 +61,12 @@ pub(super) fn leaf_entries(page: &[u8], length: usize) -> io::Result<Vec<(Vec<u8
     let (left_mask, right_mask) = (u64::from(u16_at(page, 18)), u64::from(u16_at(page, 20)));
     let (record_bits, left_bits) = (u16_at(page, 22), u16_at(page, 24));
     let size = usize::from(u16_at(page, 28));
-    if size == 0 || size > 8 || LEAF_HEADER + count * size > PAGE {
+    if size == 0
+        || size > 8
+        || LEAF_HEADER + count * size > PAGE
+        || u32::from(record_bits) + u32::from(left_bits) >= 64
+        || length > PAGE
+    {
         return Err(bad());
     }
     let mut end = PAGE;
@@ -76,6 +81,9 @@ pub(super) fn leaf_entries(page: &[u8], length: usize) -> io::Result<Vec<(Vec<u8
         let right = ((entry >> (record_bits + left_bits)) & right_mask) as usize;
         let taken = length.checked_sub(left + right).ok_or_else(bad)?;
         end = end.checked_sub(taken).ok_or_else(bad)?;
+        if end < LEAF_HEADER + count * size {
+            return Err(bad());
+        }
         last[left..left + taken].copy_from_slice(&page[end..end + taken]);
         last[length - right..].fill(0);
         out.push((last.clone(), (entry & mask) as u32));

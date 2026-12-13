@@ -820,5 +820,7 @@ const STRINGS = [
   ["Від’ємний залишок каси за {}. Відкрити звіт?", "Negative cash balance on {}. Open the report?", "Negativer Kassenbestand am {}. Bericht öffnen?", "Saldo de caja negativo el {}. ¿Abrir informe?", "Solde de caisse négatif le {}. Ouvrir le rapport ?", "{} 현금 잔액이 음수입니다. 보고서를 열까요?", "{} の現金残高がマイナスです。帳票を開きますか？", "{} 出现负现金余额。打开报表吗？"],
   ["Немає валютної суми проводки.", "Foreign currency amount missing from entry.", "Fremdwährungsbetrag der Buchung fehlt.", "Falta el importe en divisa del asiento.", "Montant en devise absent de l’écriture.", "분개의 외화 금액이 없습니다.", "仕訳の外貨額がありません。", "分录缺少外币金额。"],
   ["Перевірте період і нумерацію аркушів.", "Check the period and sheet numbering.", "Zeitraum und Blattnummerierung prüfen.", "Revise el período y la numeración de las hojas.", "Vérifiez la période et la numérotation des feuilles.", "기간과 장 번호를 확인하세요.", "期間と用紙番号を確認してください。", "请检查期间和页码。"],
-  ["Валюта документа", "Document currency", "Belegwährung", "Moneda del documento", "Devise du document", "문서 통화", "伝票通貨", "单据币种"]
+  ["Валюта документа", "Document currency", "Belegwährung", "Moneda del documento", "Devise du document", "문서 통화", "伝票通貨", "单据币种"],
+  ["Кількість сторінок не відповідає розміру файла.", "Page count does not match file size.", "Seitenzahl und Dateigröße stimmen nicht überein.", "El número de páginas no coincide con el tamaño del archivo.", "Le nombre de pages ne correspond pas à la taille du fichier.", "페이지 수와 파일 크기가 일치하지 않습니다.", "ページ数がファイルサイズと一致しません。", "页数与文件大小不符。"],
+  ["Неповна резервна копія.", "Incomplete backup.", "Unvollständige Sicherung.", "Copia de seguridad incompleta.", "Sauvegarde incomplète.", "백업이 불완전합니다.", "バックアップが不完全です。", "备份不完整。"]
 ];

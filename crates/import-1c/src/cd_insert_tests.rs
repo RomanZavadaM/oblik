@@ -431,3 +431,24 @@ fn scratch_export_round_trip_without_foreign_fields() {
     assert_eq!(value(h, &row, "_FLD2").unwrap(), b"\0\0 \0 \0 \0 \0");
     assert_eq!(crate::cd::clone::number_text(h, &row), "AA000000002");
 }
+
+#[test]
+fn inconsistent_page_counts_stop_writes() {
+    let (_dir, path) = file(0xffff);
+    let original = std::fs::read(&path).unwrap();
+    for mut bytes in [original.clone(), original[..original.len() - 1].to_vec()] {
+        if bytes.len() == original.len() {
+            bytes[12..16].copy_from_slice(&1u32.to_le_bytes());
+        }
+        std::fs::write(&path, &bytes).unwrap();
+        assert!(Database::open_rw(&path).is_err());
+        assert_eq!(std::fs::read(&path).unwrap(), bytes);
+    }
+}
+
+#[test]
+fn refuses_inconsistent_leaf_widths() {
+    let mut page = empty_leaf(0xffff);
+    page[22..24].copy_from_slice(&64u16.to_le_bytes());
+    assert!(leaf_entries(&page, 16).is_err());
+}

@@ -1,4 +1,4 @@
-//! Читання файлової бази `.1CD` (формат 8.2.14, сторінки по 4 КіБ). Тільки читає.
+//! Читання файлової бази `.1CD` (формат 8.2.14, сторінки по 4 КіБ). Запис доступний лише через open_rw.
 use crate::events::broken;
 use crate::rows::{Cell, Kind};
 use std::collections::HashMap;
@@ -105,6 +105,12 @@ impl Database {
             .open(path)
             .map_err(|e| io::Error::new(e.kind(), format!("Файл зайнятий або недоступний: {e}")))?;
         let mut db = Self::open_file(file)?;
+        let header = db.page(0)?;
+        if !db.file.metadata()?.len().is_multiple_of(PAGE as u64)
+            || u64::from(u32_at(&header, 12)) != db.pages
+        {
+            return Err(broken("Кількість сторінок не відповідає розміру файла."));
+        }
         db.writable = true;
         Ok(db)
     }
@@ -163,7 +169,11 @@ impl Database {
             let table = self.page(u32_at(&head, at))?;
             let count = (u32_at(&table, 0) as usize).min(PAGE / 4 - 1);
             for i in 0..count.min(need - pages.len()) {
-                pages.push(u32_at(&table, 4 + i * 4));
+                let page = u32_at(&table, 4 + i * 4);
+                if self.writable && (page < 3 || u64::from(page) >= self.pages) {
+                    return Err(broken("посилання за межі файла"));
+                }
+                pages.push(page);
             }
             at += 4;
         }

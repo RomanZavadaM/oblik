@@ -107,6 +107,8 @@ fn build(tables: Vec<Sample>, blob: &[u8]) -> Vec<u8> {
         root.extend(f.object(text.as_bytes(), None).to_le_bytes());
     }
     f.object(&root, Some(2));
+    let count = f.pages.len() as u32;
+    f.put(0, 12, &count.to_le_bytes());
     f.pages.concat()
 }
 
