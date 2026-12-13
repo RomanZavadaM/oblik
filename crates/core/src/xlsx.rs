@@ -247,7 +247,11 @@ pub fn closing_xlsx(c: &Connection, month: &str, overhead: bool) -> Result<Vec<u
         ));
     }
     let mut sheet = Sheet::new("Перевірка", &[40, 16, 42, 20, 18, 18, 18, 18, 18, 18]);
-    let mode = if overhead { "91 → 791" } else { "91 окремо" };
+    let mode = if overhead {
+        "91 → 791"
+    } else {
+        "91 окремо"
+    };
     sheet.line(
         &["Перед закриттям місяця", month, "Без проведення", mode],
         0..0,
