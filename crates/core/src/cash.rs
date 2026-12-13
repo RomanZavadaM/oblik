@@ -49,6 +49,43 @@ pub struct CashOptions {
     pub first: usize,
     pub limit: usize,
     pub currency: String,
+    #[serde(default)]
+    pub organization: String,
+}
+
+pub fn cash_organizations(c: &Connection) -> Result<Vec<(String, String)>> {
+    let mut query = c.prepare(
+        "SELECT DISTINCT e.org FROM entry e
+         WHERE e.active=1 AND EXISTS (
+             SELECT 1 FROM account a WHERE a.id IN (e.dt,e.ct)
+               AND (a.code='30' OR a.code LIKE '301%' OR a.code LIKE '302%'))",
+    )?;
+    let mut out = Vec::new();
+    for row in query.query_map([], |r| r.get::<_, Option<Vec<u8>>>(0))? {
+        match row? {
+            Some(id) => out.push((crate::hex(&id), presentation(c, &id)?)),
+            None => out.push(("-".into(), String::new())),
+        }
+    }
+    out.sort();
+    Ok(out)
+}
+
+fn cash_org(c: &Connection, options: &CashOptions) -> Result<Option<Vec<u8>>> {
+    let key = if options.organization.is_empty() {
+        let mut list = cash_organizations(c)?;
+        if list.len() > 1 {
+            return Err(Error("Виберіть організацію каси.".into()));
+        }
+        list.pop().map(|v| v.0).unwrap_or_default()
+    } else {
+        options.organization.clone()
+    };
+    if key == "-" || key.is_empty() {
+        Ok(None)
+    } else {
+        Ok(Some(crate::unhex(&key)?))
+    }
 }
 
 pub fn cash_currencies(c: &Connection) -> Result<Vec<(String, String)>> {
@@ -156,6 +193,7 @@ fn collect_days(
     to: &str,
     options: &CashOptions,
 ) -> Result<Vec<CashDay>> {
+    let organization = cash_org(c, options)?;
     let currency = crate::unhex(&options.currency)?;
     let foreign = !currency.is_empty();
     let accounts = cash_accounts(c, foreign)?;
@@ -163,9 +201,9 @@ fn collect_days(
     let mut query = c.prepare(
         "SELECT substr(period, 1, 10), doc, dt, ct, amount,
                 cur_dt, cur_ct, fx_dt, fx_ct FROM entry
-         WHERE active = 1 AND substr(period, 1, 10) <= ?1 ORDER BY period, rowid",
+         WHERE active = 1 AND org IS ?2 AND substr(period, 1, 10) <= ?1 ORDER BY period, rowid",
     )?;
-    let mut rows = query.query([to])?;
+    let mut rows = query.query((to, organization))?;
     let mut balance = 0i64;
     let mut year = String::new();
     let mut sheet = 0usize;
@@ -272,13 +310,6 @@ fn cell(kopecks: i64) -> String {
     } else {
         money(kopecks)
     }
-}
-
-fn organization(c: &Connection) -> Result<String> {
-    Ok(match crate::orders::organization(c)? {
-        Some(id) => presentation(c, &id)?,
-        None => String::new(),
-    })
 }
 
 fn split_sheets(days: &[CashDay], limit: usize) -> Vec<CashDay> {
@@ -444,7 +475,10 @@ pub fn cash_report(
     if days.is_empty() {
         return Err(Error("За цей період руху готівки немає.".into()));
     }
-    let mut org = organization(c)?;
+    let mut org = match cash_org(c, options)? {
+        Some(id) => presentation(c, &id)?,
+        None => String::new(),
+    };
     if !options.currency.is_empty() {
         let name = presentation(c, &crate::unhex(&options.currency)?)?;
         org.push_str(&format!(" — {name}"));
@@ -521,6 +555,7 @@ mod tests {
             first: 9,
             limit: 1,
             currency: String::new(),
+            organization: String::new(),
         };
         let later = collect_days(&c, "2026-01-05", "2026-01-31", &opts).unwrap();
         assert_eq!(later[0].sheet, 11);
@@ -553,5 +588,16 @@ mod tests {
         assert_eq!(foreign[1].closing, 20);
         assert!(shortage(&foreign).is_some());
         assert_eq!(cash_days(&c, "2026-01-01", "2026-01-31").unwrap().len(), 2);
+
+        c.execute_batch("UPDATE entry SET org=x'08' WHERE doc=x'aa'")
+            .unwrap();
+        assert_eq!(cash_organizations(&c).unwrap().len(), 2);
+        assert!(cash_days(&c, "2026-01-01", "2026-01-31").is_err());
+        let separate = CashOptions {
+            organization: "-".into(),
+            ..CashOptions::default()
+        };
+        let own = collect_days(&c, "2026-01-01", "2026-01-31", &separate).unwrap();
+        assert_eq!((own[0].opening, own[0].closing), (0, -800));
     }
 }

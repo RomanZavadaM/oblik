@@ -341,6 +341,11 @@ pub async fn esv_review(
 }
 
 #[tauri::command]
+pub async fn cash_organizations(s: State<'_, Bases>, name: String) -> R<Vec<(String, String)>> {
+    query(s, name, oblik_core::cash_organizations).await
+}
+
+#[tauri::command]
 pub async fn cash_currencies(s: State<'_, Bases>, name: String) -> R<Vec<(String, String)>> {
     query(s, name, oblik_core::cash_currencies).await
 }

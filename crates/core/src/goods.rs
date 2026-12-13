@@ -161,6 +161,7 @@ struct Batch {
 /// Партії товарів на складі на момент `period`, для кожного — у порядку ФІФО.
 /// Залишки з іншим податковим призначенням, ніж `tax`, не беруться.
 /// Рахунок переглядається один раз незалежно від кількості товарів.
+#[allow(clippy::too_many_arguments)]
 fn batches(
     c: &Connection,
     from: &Posting,
@@ -169,6 +170,7 @@ fn batches(
     period: &str,
     by_store: bool,
     tax: &Value,
+    organization: &Value,
 ) -> Result<Vec<Vec<Batch>>> {
     let dim = |name: &str| {
         from.dims
@@ -184,7 +186,7 @@ fn batches(
         .ok_or_else(|| Error("На рахунку немає обліку партій.".into()))?;
     // партія → кількість і сума на складі, сума й кількість усюди (партій бувають тисячі)
     let mut found: Vec<HashMap<Vec<u8>, [i64; 4]>> = vec![HashMap::new(); items.len()];
-    let list: Vec<String> = (0..items.len()).map(|i| format!("?{}", i + 8)).collect();
+    let list: Vec<String> = (0..items.len()).map(|i| format!("?{}", i + 9)).collect();
     for (column, side, quantity, sign) in [("dt", 0, "qty_dt", 1i64), ("ct", 1, "qty_ct", -1)] {
         let here = if store_kind.is_some() {
             "w.value IS ?4"
@@ -204,7 +206,7 @@ fn batches(
              LEFT JOIN entry_dim w ON w.doc = e.doc AND w.line = e.line AND w.side = {side}
                  AND w.kind = ?5
              WHERE e.{column} = ?1 AND e.active = 1 AND e.period <= ?6
-                 AND (?7 IS NULL OR e.tax_{column} IS ?7)
+                 AND e.tax_{column} IS ?7 AND e.org IS ?8
              GROUP BY i.value, b.value",
             list.join(",")
         ))?;
@@ -216,6 +218,7 @@ fn batches(
             store_kind.clone().map_or(Value::Null, Value::Blob),
             Value::Text(period.into()),
             tax.clone(),
+            organization.clone(),
         ];
         let mut rows = q.query(params_from_iter(fixed.iter().chain(items)))?;
         while let Some(r) = rows.next()? {
@@ -451,7 +454,16 @@ pub(crate) fn post<'a>(
                     keys.sort();
                     keys.dedup();
                     let items = keys.iter().map(|k| unkey(k)).collect::<Result<Vec<_>>>()?;
-                    let found = batches(c, &from, &items, &warehouse, period, by_store, &tax)?;
+                    let found = batches(
+                        c,
+                        &from,
+                        &items,
+                        &warehouse,
+                        period,
+                        by_store,
+                        &tax,
+                        &organization,
+                    )?;
                     for (key, list) in keys.into_iter().zip(found) {
                         stock.insert((row.account.clone(), key.clone(), tax_key.clone()), list);
                     }
@@ -570,10 +582,20 @@ pub(crate) fn post<'a>(
                 // Реалізація, як і в 1С, веде борг на самому документі.
                 let split = match document_dim(&settlement) {
                     Some(at) if sale => vec![(Some((at, doc.clone())), amount)],
-                    Some(at) => settle(c, &settlement, at, 1, period, amount, id, &since)?
-                        .into_iter()
-                        .map(|(d, sum)| (Some((at, d)), sum))
-                        .collect(),
+                    Some(at) => settle(
+                        c,
+                        &settlement,
+                        at,
+                        1,
+                        period,
+                        amount,
+                        id,
+                        &since,
+                        &organization,
+                    )?
+                    .into_iter()
+                    .map(|(d, sum)| (Some((at, d)), sum))
+                    .collect(),
                     None => vec![(None, amount)],
                 };
                 let mut done = 0i64;

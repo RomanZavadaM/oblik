@@ -96,3 +96,5 @@ Under Payroll and HR, open Social contribution review, select a month and genera
 ## Excel
 
 Select a month in the timesheet or contribution review and click Excel (.xlsx). The timesheet includes a summary, daily entries with their source and a code list. The workbook reflects saved data at export time. Use the separate P-5 button for printing. Editing the workbook does not change the database. Store employee files securely.
+
+Choose the company before printing a cash book if several companies have entries. Unassigned entries are separate. Stock issues and debt allocation use only the selected company. The tax purpose of the batch must also match.

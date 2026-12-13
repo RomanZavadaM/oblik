@@ -96,3 +96,5 @@ En Nóminas y personal, abra la revisión de cotizaciones, elija un mes y genere
 ## Excel
 
 Elija un mes en el parte de horas o en la revisión de cotizaciones y pulse Excel (.xlsx). El parte incluye resumen, registros diarios con su origen y códigos. Se exportan los datos guardados en ese momento. Para imprimir P-5 use el botón específico. La edición del libro no modifica la base. Proteja los archivos de personal.
+
+Si hay varias empresas, seleccione una antes de imprimir el libro de caja. Los movimientos sin empresa se separan. Las salidas y la aplicación de pagos solo consideran la empresa elegida. También debe coincidir el destino fiscal del lote.

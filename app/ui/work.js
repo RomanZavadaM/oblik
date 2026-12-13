@@ -335,14 +335,25 @@ $("esv-form").onsubmit = async e => {
 
 async function openCash() {
   tab("cash");
+  const org = $("cash-org");
+  const session = view.session;
+  const chosen = org.dataset.session === String(session) ? org.value : "";
+  org.dataset.session = String(session);
+  org.replaceChildren(new Option(T("Виберіть організацію каси."), ""));
   const picker = $("cash-currency");
   const keep = picker.dataset.session === String(view.session) ? picker.value : "";
   picker.dataset.session = String(view.session);
   picker.replaceChildren(new Option(T("Національна валюта"), ""));
   if (!$("cash-from").value) $("cash-from").value = periodStart() || (view.first ?? $("from").value);
   if (!$("cash-to").value) $("cash-to").value = $("to").value;
+  const companies = await load("cash_organizations", {});
+  if (!companies || session !== view.session) return;
+  for (const [key, title] of companies) org.add(new Option(key === "-" ? T("Без організації") : title || key, key));
+  if (companies.length === 1) org.value = companies[0][0];
+  else if (!companies.length) org.replaceChildren(new Option(T("Без організації"), "-"));
+  else if (companies.some(([key]) => key === chosen)) org.value = chosen;
   const currencies = await load("cash_currencies", {});
-  if (!currencies) return;
+  if (!currencies || session !== view.session) return;
   for (const [key, title] of currencies) picker.add(new Option(title, key));
   if (currencies.some(([key]) => key === keep)) picker.value = keep;
 }
@@ -351,7 +362,7 @@ $("cash-form").onsubmit = async e => {
   e.preventDefault();
   const which = e.submitter?.value === "journal" ? "journal" : "book";
   const options = { first: Number($("cash-first").value), limit: Number($("cash-limit").value),
-    currency: $("cash-currency").value };
+    organization: $("cash-org").value, currency: $("cash-currency").value };
   const forms = await load("cash_forms", { from: $("cash-from").value, to: $("cash-to").value, options });
   if (!forms) return;
   if (forms.shortage && !await ask(T("Від’ємний залишок каси за {}. Відкрити звіт?", forms.shortage))) return;

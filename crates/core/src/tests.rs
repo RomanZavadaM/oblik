@@ -2110,3 +2110,37 @@ fn esv_review_keeps_months_companies_and_corrections_separate() {
         .unwrap();
     assert!(esv_review(&c, "2026-02").is_err());
 }
+
+#[test]
+fn stock_and_settlements_are_scoped_to_one_organization() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("stock.oblik");
+    oblik_storage::create(&path).unwrap();
+    let c = oblik_storage::open(&path).unwrap();
+    with_stock(&c);
+    c.execute_batch("UPDATE entry SET org = x'01' WHERE doc = x'a1'")
+        .unwrap();
+    let mut goods = write_off(&["10"]);
+    assert_eq!(preview(&c, &goods, "").unwrap()[0].amount, "200,00");
+    goods.organization = "01".into();
+    assert_eq!(preview(&c, &goods, "").unwrap()[0].amount, "100,00");
+    c.execute_batch("UPDATE entry SET tax_dt=x'aa' WHERE doc=x'a1'")
+        .unwrap();
+    assert!(preview(&c, &goods, "").is_err());
+    goods.goods.as_mut().unwrap().rows[0].tax = "baa".into();
+    assert_eq!(preview(&c, &goods, "").unwrap()[0].amount, "100,00");
+    goods.goods.as_mut().unwrap().rows[0].quantity = "11".into();
+    assert!(preview(&c, &goods, "").is_err());
+
+    let path = dir.path().join("debt.oblik");
+    oblik_storage::create(&path).unwrap();
+    let c = oblik_storage::open(&path).unwrap();
+    with_forms(&c);
+    c.execute_batch("UPDATE entry SET org = x'02'").unwrap();
+    let mut payment = receipt("17");
+    assert_eq!(preview(&c, &payment, "").unwrap().len(), 1);
+    payment.organization = "01".into();
+    assert_eq!(preview(&c, &payment, "").unwrap().len(), 1);
+    payment.organization = "02".into();
+    assert_eq!(preview(&c, &payment, "").unwrap().len(), 3);
+}

@@ -96,3 +96,5 @@ Dans Paie et personnel, ouvrez le contrôle des cotisations, choisissez un mois 
 ## Excel
 
 Dans la feuille de temps ou le contrôle des cotisations, choisissez un mois puis Excel (.xlsx). La feuille de temps comprend une synthèse, les données journalières avec leur origine et les codes. Les données exportées sont celles enregistrées à cet instant. Utilisez le bouton dédié pour imprimer P-5. Modifier le classeur ne change pas la base. Protégez les fichiers du personnel.
+
+S’il y a plusieurs entreprises, choisissez celle du livre de caisse avant impression. Les opérations sans entreprise sont séparées. Les sorties de stock et l’imputation des paiements sont limitées à cette entreprise. L’affectation fiscale du lot doit aussi correspondre.

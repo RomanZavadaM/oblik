@@ -729,6 +729,7 @@ pub(crate) fn settle(
     amount: i64,
     own: &[u8],
     since: &str,
+    organization: &Value,
 ) -> Result<Vec<(Value, i64)>> {
     let own = Value::Blob(own.to_vec());
     let contract = posting.value(CONTRACTS);
@@ -750,7 +751,7 @@ pub(crate) fn settle(
                  AND k.kind = ?2 AND k.value = ?3
              JOIN entry_dim s ON s.doc IS e.doc AND s.line = e.line AND s.side = {dim_side}
                  AND s.kind = ?4
-             WHERE e.{column} = ?1 AND e.active = 1 AND e.period <= ?5
+             WHERE e.{column} = ?1 AND e.active = 1 AND e.period <= ?5 AND e.org IS ?6
              GROUP BY s.value"
         ))?;
         let mut found = q.query((
@@ -759,6 +760,7 @@ pub(crate) fn settle(
             &contract,
             &posting.dims[at].0,
             period,
+            organization,
         ))?;
         while let Some(r) = found.next()? {
             let (value, sum, first): (Value, i64, String) = (r.get(0)?, r.get(1)?, r.get(2)?);
@@ -1088,10 +1090,20 @@ fn write(c: &Connection, input: &Input, id: &[u8]) -> Result<()> {
                 .map(|at| (posting, at, side))
         });
         let split = match auto {
-            Some((posting, at, side)) => settle(c, posting, at, side, &period, amount, id, "")?
-                .into_iter()
-                .map(|(d, sum)| (Some((side, at, d)), sum))
-                .collect(),
+            Some((posting, at, side)) => settle(
+                c,
+                posting,
+                at,
+                side,
+                &period,
+                amount,
+                id,
+                "",
+                &organization,
+            )?
+            .into_iter()
+            .map(|(d, sum)| (Some((side, at, d)), sum))
+            .collect(),
             None => vec![(None, amount)],
         };
         let note = match line.note.trim() {

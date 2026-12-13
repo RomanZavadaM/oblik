@@ -855,5 +855,6 @@ const STRINGS = [
   ["ЄСВ разом", "Total contribution", "Gesamtbeitrag", "Cotización total", "Cotisation totale", "보험료 합계", "保険料合計", "缴费合计"],
   ["Зберегти книгу Excel", "Save Excel workbook", "Excel-Arbeitsmappe speichern", "Guardar libro de Excel", "Enregistrer le classeur Excel", "Excel 통합 문서 저장", "Excel ブックを保存", "保存 Excel 工作簿"],
   ["Книга перевищує межу ZIP.", "Workbook exceeds ZIP size limit.", "Arbeitsmappe überschreitet das ZIP-Größenlimit.", "El libro supera el límite de tamaño ZIP.", "Le classeur dépasse la taille maximale ZIP.", "통합 문서가 ZIP 크기 제한을 초과했습니다.", "ブックが ZIP のサイズ上限を超えています。", "工作簿超过 ZIP 大小限制。"],
-  ["Потрібне розширення .xlsx", "The .xlsx extension is required", "Die Dateiendung .xlsx ist erforderlich", "Se requiere la extensión .xlsx", "L’extension .xlsx est requise", ".xlsx 확장자가 필요합니다", "拡張子 .xlsx が必要です", "必须使用 .xlsx 扩展名"]
+  ["Потрібне розширення .xlsx", "The .xlsx extension is required", "Die Dateiendung .xlsx ist erforderlich", "Se requiere la extensión .xlsx", "L’extension .xlsx est requise", ".xlsx 확장자가 필요합니다", "拡張子 .xlsx が必要です", "必须使用 .xlsx 扩展名"],
+  ["Виберіть організацію каси.", "Select the cash desk company.", "Unternehmen der Kasse wählen.", "Seleccione la empresa de la caja.", "Sélectionnez l’entreprise de la caisse.", "현금출납 회사를 선택하세요.", "現金出納の会社を選択してください。", "请选择现金出纳所属企业。"]
 ];
