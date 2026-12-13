@@ -53,6 +53,102 @@ pub struct CashOptions {
     pub organization: String,
 }
 
+#[derive(Serialize)]
+pub struct OrderCheck {
+    pub company: String,
+    pub incoming: bool,
+    pub checked: usize,
+    pub findings: Vec<OrderFinding>,
+}
+
+#[derive(Serialize)]
+pub struct OrderFinding {
+    pub issue: &'static str,
+    pub number: String,
+    pub date: String,
+    pub id: String,
+}
+
+/// За рік, незалежно від періоду друку книги. Не прирівнюємо номер документа
+/// до номера ордера. Непроведений документ теж займає свій номер.
+pub fn check_orders(c: &Connection, year: &str) -> Result<Vec<OrderCheck>> {
+    if year.len() != 4 || !year.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(Error("Вкажіть рік.".into()));
+    }
+    let mut checks = Vec::new();
+    for (kind, incoming) in [(RECEIPT, true), (EXPENSE, false)] {
+        let Some(t) = meta::table(c, kind, None)? else {
+            continue;
+        };
+        let date = t.sql("Date_Time");
+        let mut q = c.prepare(&format!(
+            "SELECT {}, {}, {date}, trim(ifnull(CAST({} AS TEXT),''))
+             FROM t{} WHERE substr({date},1,4)=?1 AND ifnull({},0)=0 ORDER BY {date}, rowid",
+            t.sql("Организация"),
+            t.sql("ID"),
+            t.sql("НомерОрдера"),
+            t.id,
+            t.sql("Marked"),
+        ))?;
+        let mut rows = q.query([year])?;
+        let mut groups = BTreeMap::<Option<Vec<u8>>, Vec<OrderFinding>>::new();
+        while let Some(row) = rows.next()? {
+            let id: Vec<u8> = row.get(1)?;
+            groups.entry(row.get(0)?).or_default().push(OrderFinding {
+                issue: "duplicate",
+                number: row.get(3)?,
+                date: date_ua(&row.get::<_, String>(2)?),
+                id: crate::hex(&id),
+            });
+        }
+        for (org, orders) in groups {
+            let company = match org {
+                Some(id) => presentation(c, &id)?,
+                None => String::new(),
+            };
+            let checked = orders.len();
+            let mut findings = Vec::new();
+            let mut numbers = BTreeMap::<u64, Vec<OrderFinding>>::new();
+            for mut order in orders {
+                let n = order.number.parse::<u64>().unwrap_or_default();
+                if n == 0 || !order.number.bytes().all(|b| b.is_ascii_digit()) {
+                    order.issue = "invalid";
+                    findings.push(order);
+                } else {
+                    numbers.entry(n).or_default().push(order);
+                }
+            }
+            let mut previous = 0;
+            for (n, group) in numbers {
+                if n - previous > 1 {
+                    let number = if n - previous == 2 {
+                        (n - 1).to_string()
+                    } else {
+                        format!("{}–{}", previous + 1, n - 1)
+                    };
+                    findings.push(OrderFinding {
+                        issue: "gap",
+                        number,
+                        date: String::new(),
+                        id: String::new(),
+                    });
+                }
+                if group.len() > 1 {
+                    findings.extend(group);
+                }
+                previous = n;
+            }
+            checks.push(OrderCheck {
+                company,
+                incoming,
+                checked,
+                findings,
+            });
+        }
+    }
+    Ok(checks)
+}
+
 pub fn cash_organizations(c: &Connection) -> Result<Vec<(String, String)>> {
     let mut query = c.prepare(
         "SELECT DISTINCT e.org FROM entry e

@@ -39,8 +39,8 @@ pub use card::{
     Card, CardRow, Correspondence, Journal, JournalFilter, JournalGroup, Link, Only,
 };
 pub use cash::{
-    cash_currencies, cash_days, cash_forms, cash_organizations, cash_report, CashDay, CashForms,
-    CashLine, CashOptions,
+    cash_currencies, cash_days, cash_forms, cash_organizations, cash_report, check_orders, CashDay,
+    CashForms, CashLine, CashOptions, OrderCheck, OrderFinding,
 };
 pub use document::{document, Document, Section};
 pub use esv_review::{esv_review, EsvReview};

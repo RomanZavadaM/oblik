@@ -341,6 +341,15 @@ pub async fn esv_review(
 }
 
 #[tauri::command]
+pub async fn check_orders(
+    s: State<'_, Bases>,
+    name: String,
+    year: String,
+) -> R<Vec<oblik_core::OrderCheck>> {
+    query(s, name, move |c| oblik_core::check_orders(c, &year)).await
+}
+
+#[tauri::command]
 pub async fn cash_organizations(s: State<'_, Bases>, name: String) -> R<Vec<(String, String)>> {
     query(s, name, oblik_core::cash_organizations).await
 }

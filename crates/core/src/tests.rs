@@ -2144,3 +2144,40 @@ fn stock_and_settlements_are_scoped_to_one_organization() {
     payment.organization = "02".into();
     assert_eq!(preview(&c, &payment, "").unwrap().len(), 3);
 }
+
+#[test]
+fn order_numbers_separate_year_kind_and_company_without_renumbering() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("numbers.oblik");
+    oblik_storage::create(&path).unwrap();
+    let c = oblik_storage::open(&path).unwrap();
+    let cols = "ID Организация Date_Time:date НомерОрдера:str Marked:bool Posted:bool";
+    table(&c, 1, "ПриходныйКассовыйОрдер", "Документ", cols);
+    table(&c, 2, "РасходныйКассовыйОрдер", "Документ", cols);
+    c.execute_batch(
+        "INSERT INTO ref VALUES (x'aa','A'),(x'bb','B');
+         INSERT INTO t1 VALUES
+         (x'01',x'aa','2025-01-01','001',0,1),
+         (x'02',x'aa','2025-01-02','1',0,0),
+         (x'03',x'aa','2025-01-03','2',1,1),
+         (x'04',x'aa','2025-03-04','5',0,1),
+         (x'05',x'aa','2025-04-01','5a',0,1),
+         (x'06',x'aa','2026-01-01','1',0,1),
+         (x'07',x'bb','2025-01-02','1',0,1);
+         INSERT INTO t2 SELECT * FROM t1 WHERE c0=x'01';",
+    )
+    .unwrap();
+    let before = c.total_changes();
+    let groups = check_orders(&c, "2025").unwrap();
+    assert_eq!(groups.len(), 3);
+    assert_eq!(groups[0].checked, 4);
+    let alerts = &groups[0].findings;
+    assert_eq!(alerts.len(), 4);
+    assert_eq!(alerts[0].issue, "invalid");
+    assert_eq!(alerts[1].number, "001");
+    assert_eq!(alerts[2].id, "02");
+    assert_eq!(alerts[3].number, "2–4");
+    assert!(groups[1].findings.is_empty());
+    assert!(groups[2].findings.is_empty());
+    assert_eq!(c.total_changes(), before);
+}

@@ -335,6 +335,7 @@ $("esv-form").onsubmit = async e => {
 
 async function openCash() {
   tab("cash");
+  resetOrderCheck();
   const org = $("cash-org");
   const session = view.session;
   const chosen = org.dataset.session === String(session) ? org.value : "";
@@ -357,6 +358,36 @@ async function openCash() {
   for (const [key, title] of currencies) picker.add(new Option(title, key));
   if (currencies.some(([key]) => key === keep)) picker.value = keep;
 }
+
+function resetOrderCheck() {
+  view.orderCheck = null;
+  $("order-result").replaceChildren();
+}
+
+$("cash-from").addEventListener("input", resetOrderCheck);
+$("order-check").onclick = async () => {
+  const start = $("cash-from");
+  if (!start.reportValidity()) return;
+  resetOrderCheck();
+  const year = start.value.slice(0, 4);
+  const request = view.orderCheck = {};
+  const session = view.session;
+  const groups = await load("check_orders", { year });
+  if (!groups || request !== view.orderCheck || session !== view.session) return;
+  const out = $("order-result");
+  out.append(el("h3", T("Нумерація ордерів за {} рік", year)));
+  out.append(el("p", T("Враховано непроведені ордери. Позначені на видалення пропущено."), "hint"));
+  if (!groups.length) out.append(el("p", T("За цей рік ордерів немає.")));
+  const issues = { invalid: T("Немає додатного числового номера"), duplicate: T("Повтор номера"), gap: T("Можливий пропуск") };
+  for (const g of groups) {
+    const title = g.incoming ? T("Прибутковий касовий ордер (КО-1)") : T("Видатковий касовий ордер (КО-2)");
+    out.append(el("h4", [g.company || T("Без організації"), title, T("Перевірено ордерів — {}", g.checked)].join(" · ")));
+    if (!g.findings.length) out.append(el("p", T("Повторів і пропусків не знайдено.")));
+    else out.append(table([T("Номер"), T("Дата"), T("Результат звірки")], g.findings.map(r => ({
+      cells: [r.number || "—", r.date, issues[r.issue]], links: [r.id, r.id, null],
+    })), () => false));
+  }
+};
 
 $("cash-form").onsubmit = async e => {
   e.preventDefault();
