@@ -121,8 +121,22 @@ pub async fn document_counts(
 }
 
 #[tauri::command]
-pub async fn balance(s: State<'_, Bases>, name: String, from: String, to: String) -> R<Balance> {
-    query(s, name, move |c| oblik_core::trial_balance(c, &from, &to)).await
+pub async fn ledger_companies(s: State<'_, Bases>, name: String) -> R<Vec<(String, String)>> {
+    query(s, name, oblik_core::ledger_companies).await
+}
+
+#[tauri::command]
+pub async fn balance(
+    s: State<'_, Bases>,
+    name: String,
+    from: String,
+    to: String,
+    company: String,
+) -> R<Balance> {
+    query(s, name, move |c| {
+        oblik_core::trial_balance_for(c, &from, &to, &company)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -218,6 +232,7 @@ pub async fn journal_export(
 }
 
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub async fn card(
     s: State<'_, Bases>,
     name: String,
@@ -226,16 +241,25 @@ pub async fn card(
     to: String,
     only: Option<Only>,
     page: usize,
+    company: String,
 ) -> R<Card> {
     query(s, name, move |c| {
-        oblik_core::account_card(c, &account, &from, &to, only.as_ref(), page)
+        oblik_core::account_card_for(c, &account, &from, &to, only.as_ref(), page, &company)
     })
     .await
 }
 
 #[tauri::command]
-pub async fn analytics_kinds(s: State<'_, Bases>, name: String, account: String) -> R<Vec<Kind>> {
-    query(s, name, move |c| oblik_core::analytics_kinds(c, &account)).await
+pub async fn analytics_kinds(
+    s: State<'_, Bases>,
+    name: String,
+    account: String,
+    company: String,
+) -> R<Vec<Kind>> {
+    query(s, name, move |c| {
+        oblik_core::analytics_kinds_for(c, &account, &company)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -246,9 +270,10 @@ pub async fn analytics(
     kind: String,
     from: String,
     to: String,
+    company: String,
 ) -> R<Analytics> {
     query(s, name, move |c| {
-        oblik_core::analytics(c, &account, &kind, &from, &to)
+        oblik_core::analytics_for(c, &account, &kind, &from, &to, &company)
     })
     .await
 }

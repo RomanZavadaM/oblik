@@ -876,5 +876,6 @@ const STRINGS = [
   ["Включити 91 до 791", "Include 91 in 791", "91 in 791 einbeziehen", "Incluir 91 en 791", "Inclure 91 dans 791", "91을 791에 포함", "91を791に含める", "将 91 计入 791"],
   ["Сальдо згорнуто за рахунком. Перегляд не створює проводок і не закриває місяць.", "Balances are net by account. This view creates no entries and does not close the month.", "Salden sind je Konto saldiert. Die Ansicht erzeugt keine Buchungen und schließt den Monat nicht ab.", "Saldos netos por cuenta. La vista no genera asientos ni cierra el mes.", "Soldes nets par compte. Cet aperçu ne passe aucune écriture et ne clôture pas le mois.", "계정별 순잔액입니다. 조회 시 분개를 생성하거나 월을 마감하지 않습니다.", "勘定科目別の純残高です。表示しても仕訳や月次決算は行いません。", "按科目显示净余额。查看不会生成分录或执行月结。"],
   ["Немає сальдо й оборотів за вибраними рахунками.", "No balances or activity for these accounts.", "Keine Salden oder Bewegungen für diese Konten.", "Sin saldos ni movimientos en estas cuentas.", "Aucun solde ni mouvement pour ces comptes.", "해당 계정에 잔액과 거래가 없습니다.", "対象科目に残高も取引もありません。", "所选科目没有余额或发生额。"],
-  ["Рахунок результату", "Result account", "Ergebniskonto", "Cuenta de resultados", "Compte de résultat", "손익 계정", "損益勘定", "损益科目"]
+  ["Рахунок результату", "Result account", "Ergebniskonto", "Cuenta de resultados", "Compte de résultat", "손익 계정", "損益勘定", "损益科目"],
+  ["Немає проводок", "No entries", "Keine Buchungen", "Sin asientos", "Aucune écriture", "분개 없음", "仕訳なし", "无分录"]
 ];

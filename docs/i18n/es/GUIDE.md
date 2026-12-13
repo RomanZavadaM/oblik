@@ -102,3 +102,5 @@ Si hay varias empresas, seleccione una antes de imprimir el libro de caja. Los m
 En el libro de caja seleccione la fecha inicial y revise los números. Se usa todo el año inicial, todas las cajas, por empresa y sentido. 001 y 1 son iguales. Se buscan saltos del 1 al mayor número. Abra el comprobante por número o fecha. No se renumera.
 
 En Operaciones abra la vista previa al cierre mensual. Elija el mes y, si procede, incluya 91. Compare saldos iniciales, movimientos y saldos finales por empresa. 79 y 443 sirven para revisar. La cuenta de resultados es orientativa. No se crean asientos.
+
+Seleccione una empresa, todas o los asientos sin empresa en el balance de comprobación. La selección se aplica a saldos, movimientos, ficha abierta desde la fila y su análisis. El diario tiene filtros propios.

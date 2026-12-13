@@ -35,12 +35,17 @@ pub struct Analytics {
 
 /// Види аналітики, що трапляються в проводках рахунку.
 pub fn analytics_kinds(c: &Connection, account: &str) -> Result<Vec<Kind>> {
+    analytics_kinds_for(c, account, "")
+}
+
+pub fn analytics_kinds_for(c: &Connection, account: &str, company: &str) -> Result<Vec<Kind>> {
+    let org = crate::balance::scope(company)?;
     let account = Value::Blob(unhex(account)?);
     let side = |column: &str, side: u8| {
         format!(
             "SELECT d.kind FROM entry e JOIN entry_dim d
                ON d.doc IS e.doc AND d.line = e.line AND d.side = {side}
-             WHERE e.{column} IN (SELECT id FROM sub)"
+             WHERE e.{column} IN (SELECT id FROM sub) AND (?2 OR e.org IS ?3)"
         )
     };
     let mut q = c.prepare(&format!(
@@ -49,7 +54,7 @@ pub fn analytics_kinds(c: &Connection, account: &str) -> Result<Vec<Kind>> {
         side("ct", 1)
     ))?;
     let ids: Vec<Option<Vec<u8>>> = q
-        .query_map([account], |r| r.get(0))?
+        .query_map((account, company.is_empty(), org), |r| r.get(0))?
         .collect::<std::result::Result<_, _>>()?;
     let mut out = Vec::new();
     for id in ids.into_iter().flatten() {
@@ -78,6 +83,18 @@ pub fn analytics(
     from: &str,
     to: &str,
 ) -> Result<Analytics> {
+    analytics_for(c, account, kind, from, to, "")
+}
+
+pub fn analytics_for(
+    c: &Connection,
+    account: &str,
+    kind: &str,
+    from: &str,
+    to: &str,
+    company: &str,
+) -> Result<Analytics> {
+    let org = crate::balance::scope(company)?;
     check_date(from)?;
     check_date(to)?;
     let account = Value::Blob(unhex(account)?);
@@ -93,9 +110,10 @@ pub fn analytics(
                ON d.doc IS e.doc AND d.line = e.line AND d.side = {side} AND d.kind = ?2
              WHERE e.active = 1 AND e.{column} IN (SELECT id FROM sub)
                AND e.period <= ?4 || ' 23:59:59'
+               AND (?5 OR e.org IS ?6)
              GROUP BY d.value"
         ))?;
-        let mut found = q.query((&account, &kind, from, to))?;
+        let mut found = q.query((&account, &kind, from, to, company.is_empty(), &org))?;
         while let Some(r) = found.next()? {
             let k = key(r.get_ref(0)?);
             let title = shown(c, r.get_ref(0)?)?;

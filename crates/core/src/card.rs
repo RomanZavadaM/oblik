@@ -97,6 +97,18 @@ pub fn account_card(
     only: Option<&Only>,
     page: usize,
 ) -> Result<Card> {
+    account_card_for(c, account, from, to, only, page, "")
+}
+
+pub fn account_card_for(
+    c: &Connection,
+    account: &str,
+    from: &str,
+    to: &str,
+    only: Option<&Only>,
+    page: usize,
+    company: &str,
+) -> Result<Card> {
     crate::links::ensure(c)?;
     check_date(from)?;
     check_date(to)?;
@@ -120,7 +132,11 @@ pub fn account_card(
             format!("{} OR {}", side("dt", 0), side("ct", 1))
         }
     };
-    let condition = format!("active = 1 AND period >= ?2 AND period <= ?3 AND ({sides})");
+    let mut condition = format!("active = 1 AND period >= ?2 AND period <= ?3 AND ({sides})");
+    if !company.is_empty() {
+        condition.push_str(" AND org IS ?");
+        params.push(crate::balance::scope(company)?.map_or(Value::Null, Value::Blob));
+    }
     let total: i64 = c.query_row(
         &format!("{SUBTREE} SELECT count(*) FROM entry WHERE {condition}"),
         params_from_iter(&params),

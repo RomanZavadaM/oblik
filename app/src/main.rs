@@ -250,6 +250,7 @@ fn main() {
             data::import_base,
             data::data_period,
             data::document_counts,
+            data::ledger_companies,
             data::balance,
             data::card,
             data::journal,

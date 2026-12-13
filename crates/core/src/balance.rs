@@ -68,6 +68,32 @@ pub fn period_of_data(c: &Connection) -> Result<Option<(String, String)>> {
 }
 
 pub fn trial_balance(c: &Connection, from: &str, to: &str) -> Result<Balance> {
+    trial_balance_for(c, from, to, "")
+}
+
+/// Порожній ключ — усі підприємства, дефіс — лише проводки без організації.
+pub(crate) fn scope(company: &str) -> Result<Option<Vec<u8>>> {
+    match company {
+        "" | "-" => Ok(None),
+        _ => Ok(Some(crate::unhex(company)?)),
+    }
+}
+
+pub fn ledger_companies(c: &Connection) -> Result<Vec<(String, String)>> {
+    let mut q = c.prepare("SELECT DISTINCT org FROM entry WHERE active=1 ORDER BY org")?;
+    let mut companies = Vec::new();
+    for row in q.query_map([], |r| r.get::<_, Option<Vec<u8>>>(0))? {
+        match row? {
+            None => companies.push(("-".into(), String::new())),
+            Some(id) => companies.push((hex(&id), crate::presentation(c, &id)?)),
+        }
+    }
+    companies.sort_by(|a, b| a.1.cmp(&b.1));
+    Ok(companies)
+}
+
+pub fn trial_balance_for(c: &Connection, from: &str, to: &str, company: &str) -> Result<Balance> {
+    let org = scope(company)?;
     check_date(from)?;
     check_date(to)?;
     let accounts: Vec<Account> = c
@@ -112,9 +138,10 @@ pub fn trial_balance(c: &Connection, from: &str, to: &str) -> Result<Balance> {
                     sum(CASE WHEN period >= ?1 THEN amount ELSE 0 END)
              FROM entry
              WHERE active = 1 AND {side} IS NOT NULL AND period <= ?2 || ' 23:59:59'
+               AND (?3 OR org IS ?4)
              GROUP BY {side}"
         ))?;
-        let mut found = q.query([from, to])?;
+        let mut found = q.query((from, to, company.is_empty(), &org))?;
         while let Some(r) = found.next()? {
             let id: Vec<u8> = r.get(0)?;
             let (before, within): (i64, i64) = (r.get(1)?, r.get(2)?);

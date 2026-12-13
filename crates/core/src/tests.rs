@@ -2212,3 +2212,29 @@ fn closing_review_keeps_old_balances_and_does_not_post() {
     assert!(closing_review(&c, "2026-13", false).is_err());
     assert_eq!(c.total_changes(), before);
 }
+
+#[test]
+fn company_scope_follows_balance_card_and_analytics() {
+    let (_dir, c) = base();
+    c.execute_batch(
+        "UPDATE entry SET org=x'aa' WHERE doc=x'aa' OR (doc=x'bb' AND line=1);
+         UPDATE entry_dim SET kind=x'11' WHERE doc=x'bb';
+         INSERT INTO ref VALUES (x'aa','A'),(x'11','Вид');",
+    )
+    .unwrap();
+    let from = "2026-01-01";
+    let to = "2026-01-31";
+    assert_eq!(ledger_companies(&c).unwrap().len(), 2);
+    let a = trial_balance_for(&c, from, to, "aa").unwrap();
+    let b = trial_balance_for(&c, from, to, "-").unwrap();
+    assert_eq!(a.total_kopecks, [10000, 10000, 2550, 2550, 12550, 12550]);
+    assert_eq!(b.total_kopecks, [0, 0, 50, 50, 50, 50]);
+    let card = account_card_for(&c, "01", from, to, None, 0, "aa").unwrap();
+    assert_eq!(card.total, 1);
+    assert_eq!(card.rows[0].amount, "25,50");
+    assert_eq!(analytics_kinds_for(&c, "03", "aa").unwrap().len(), 1);
+    assert!(analytics_kinds_for(&c, "03", "-").unwrap().is_empty());
+    let by = analytics_for(&c, "03", "11", from, to, "aa").unwrap();
+    assert_eq!(by.total_kopecks, [0, 10000, 0, 2550, 0, 12550]);
+    assert!(trial_balance_for(&c, from, to, "zz").is_err());
+}

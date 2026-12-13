@@ -198,7 +198,8 @@ async function openWork(name) {
   $("title").textContent = name;
   $("lock").textContent = "";
   showLock();
-  for (const id of ["esv-table", "balance-table", "journal-table", "journal-pager", "journal-sum", "card-table", "analytics-table", "document-body", "rows-table", "tables", "rows-pager", "group", "tabs", "flow", "policy-sections", "policy-body", "time-body", "order-body"]) $(id).replaceChildren();
+  $("ledger-company").replaceChildren(new Option(T("Усі організації"), ""));
+  for (const id of ["closing-table", "order-result", "esv-table", "balance-table", "journal-table", "journal-pager", "journal-sum", "card-table", "analytics-table", "document-body", "rows-table", "tables", "rows-pager", "group", "tabs", "flow", "policy-sections", "policy-body", "time-body", "order-body"]) $(id).replaceChildren();
   Object.assign(timeView, { month: "", data: null, who: null, regimes: [], edit: null, leaves: [], leave: null });
   Object.assign(orderView, { year: "", data: null, edit: null, people: [], month: "" });
   Object.assign(policyView, { section: null, series: "", data: null, edit: null });
@@ -271,12 +272,26 @@ function table(headers, rows, numeric, short = () => false) {
 }
 
 async function showBalance() {
-  const balance = await load("balance", { from: $("from").value, to: $("to").value });
-  if (!balance) return;
+  const request = view.balanceRequest = {};
+  const session = view.session;
+  const picker = $("ledger-company");
+  const key = picker.dataset.session === String(session) ? picker.value : "";
+  $("balance-table").replaceChildren();
+  const companies = await load("ledger_companies", {});
+  if (!companies || request !== view.balanceRequest || session !== view.session) return;
+  picker.dataset.session = String(session);
+  picker.replaceChildren(new Option(T("Усі організації"), ""));
+  for (const [id, name] of companies) picker.add(new Option(id === "-" ? T("Без організації") : name || id, id));
+  if (key && !companies.some(([id]) => id === key)) picker.add(new Option(T("Немає проводок"), key));
+  picker.value = key;
+  const period = { from: $("from").value, to: $("to").value, company: key };
+  const label = picker.selectedOptions[0]?.textContent || "";
+  const balance = await load("balance", period);
+  if (!balance || request !== view.balanceRequest || session !== view.session) return;
   const rows = balance.rows.map(r => ({
     cells: [r.code, r.title, ...r.cells],
     className: `level${Math.min(r.level, 3)}${r.off_balance ? " off" : ""}`,
-    onclick: () => openCard(r),
+    onclick: () => openCard(r, period, label),
   }));
   rows.push({ cells: ["", T("Разом (без позабалансових)"), ...balance.total], className: "total" });
   $("balance-table").replaceChildren(table(
@@ -592,16 +607,17 @@ function pager(id, page, total, go) {
 }
 
 const accountTitle = () =>
-  T("Рахунок {} «{}», {} — {}", view.account.code, view.account.title, dateUa(view.period.from), dateUa(view.period.to));
+  T("Рахунок {} «{}», {} — {}", view.account.code, view.account.title, dateUa(view.period.from), dateUa(view.period.to)) + (view.companyLabel ? " · " + view.companyLabel : "");
 
-async function openCard(account) {
+async function openCard(account, period = null, label = "") {
   view.account = account;
-  view.period = { from: $("from").value, to: $("to").value };
+  view.period = period || { from: $("from").value, to: $("to").value, company: "" };
+  view.companyLabel = label;
   view.only = null;
   $("kinds-label").hidden = true;
   enter("card");
   await showCard(0);
-  const kinds = await load("analytics_kinds", { account: account.id });
+  const kinds = await load("analytics_kinds", { account: account.id, company: view.period.company });
   if (!kinds || account !== view.account) return;
   view.kinds = kinds;
   $("kinds").replaceChildren(new Option(T("— усі проводки —"), ""), ...kinds.map(k => new Option(k.title, k.id)));
@@ -1055,6 +1071,11 @@ async function showGroups() {
   $("rows-table").scrollTop = 0;
 }
 
+$("period").oninput = () => {
+  view.balanceRequest = null;
+  $("balance-table").replaceChildren();
+};
+$("ledger-company").onchange = () => $("period").requestSubmit();
 $("period").onsubmit = e => { e.preventDefault(); tab("balance"); showBalance(); };
 $("journal-form").onsubmit = e => {
   // кнопки гортання теж лежать у формі

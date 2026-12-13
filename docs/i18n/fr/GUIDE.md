@@ -102,3 +102,5 @@ S’il y a plusieurs entreprises, choisissez celle du livre de caisse avant impr
 Dans le livre de caisse, choisissez la date de début puis vérifiez les numéros. Toute l’année initiale est couverte, toutes caisses confondues, par entreprise et sens. 001 et 1 sont identiques. Les trous possibles vont de 1 au plus grand numéro. Ouvrez la pièce par numéro ou date. Aucune renumérotation.
 
 Dans Opérations, ouvrez la vue avant clôture mensuelle. Choisissez le mois et incluez 91 au besoin. Comparez les soldes initiaux, mouvements et soldes finaux par entreprise. 79 et 443 servent au contrôle. Le compte de résultat est indicatif. Aucune écriture créée.
+
+Dans la balance, choisissez une entreprise, toutes ou les écritures sans entreprise. La sélection s’applique aux soldes, aux mouvements, à la fiche ouverte depuis la ligne et à son analyse. Le journal a ses propres filtres.
