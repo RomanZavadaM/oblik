@@ -839,5 +839,6 @@ const STRINGS = [
   ["індекс не містить живого запису", "active record missing from index", "aktiver Datensatz fehlt im Index", "falta un registro activo en el índice", "enregistrement actif absent de l’index", "인덱스에 활성 레코드 누락", "インデックスに有効なレコードがありません", "索引中缺少有效记录"],
   ["немає поля {}", "missing field {}", "Feld {} fehlt", "falta el campo {}", "champ {} absent", "{} 필드 없음", "フィールド {} がありません", "缺少字段 {}"],
   ["в описі бази немає реквізиту {}", "attribute {} missing from schema", "Attribut {} fehlt im Schema", "falta el atributo {} en el esquema", "attribut {} absent du schéma", "스키마에 {} 속성 없음", "スキーマに属性 {} がありません", "架构中缺少属性 {}"],
-  ["немає таблиці {}", "missing table {}", "Tabelle {} fehlt", "falta la tabla {}", "table {} absente", "{} 테이블 없음", "テーブル {} がありません", "缺少表 {}"]
+  ["немає таблиці {}", "missing table {}", "Tabelle {} fehlt", "falta la tabla {}", "table {} absente", "{} 테이블 없음", "テーブル {} がありません", "缺少表 {}"],
+  ["Після видачі залишок у касі становитиме {}. Усе одно провести ордер?", "Cash balance after payment will be {}. Post the voucher anyway?", "Kassenbestand nach Auszahlung {}. Beleg trotzdem buchen?", "El saldo de caja tras el pago será {}. ¿Contabilizar de todos modos?", "Le solde après décaissement sera de {}. Valider quand même la pièce ?", "지급 후 현금 잔액은 {}입니다. 그래도 전기할까요?", "支払後の現金残高は {} です。このまま伝票を転記しますか？", "付款后现金余额为 {}。仍要过账吗？"]
 ];

@@ -367,8 +367,17 @@ $("form-preview").onclick = async () => {
 $("form-save").onclick = async () => {
   $("form-save").disabled = true;
   try {
-    const id = await load("save_document", { input: collected() });
-    if (!id) return;
+    const input = collected();
+    const session = view.session;
+    let id = "", confirmed = "";
+    while (!id) {
+      const result = await load("save_document", { input, confirmed });
+      if (!result) return;
+      [id, confirmed] = result;
+      if (id) break;
+      if (!confirmed || !await ask(T("Після видачі залишок у касі становитиме {}. Усе одно провести ордер?", confirmed))) return;
+      if (session !== view.session) return;
+    }
     // форма й попередній перегляд документа прибираються з історії
     let from = view.history.pop() ?? "data";
     if (typeof from === "object") from = view.history.pop() ?? "data";

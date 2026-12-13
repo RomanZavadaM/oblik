@@ -84,5 +84,7 @@ Testzweig. Schließen Sie 1C und wählen Sie zum Buchen oder Stornieren nur eine
 
 Unter Bank und Kasse wählen Sie Währung und Zeitraum für KO-4 oder KO-3. Für Fremdwährungen gelten die Fremdwährungsbeträge der Konten 302. Legen Sie die erste Blattnummer des Jahres und das Zeilenlimit für KO-4 fest. Null bedeutet ein Blatt pro Tag. Der Saldo wird übertragen. Nach einer Warnung vor negativem Bestand können Sie weiterdrucken. Prüfen Sie die aktuelle Formularvorlage.
 
+Vor dem Speichern eines Auszahlungsbelegs prüft Oblik den Bestand des Unternehmens in Landeswährung zum Belegzeitpunkt. Bei negativem Bestand können Sie abbrechen oder den angezeigten Saldo bestätigen.
+
 ## Sicherungen
 „Sicherung…“ in der Datenbankliste speichert eine eigene Datenbankdatei. „Aus Liste entfernen“ löscht die Datei nicht.

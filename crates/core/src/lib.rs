@@ -42,8 +42,9 @@ pub use cash::{
 pub use document::{document, Document, Section};
 pub use goods::{Goods, Row};
 pub use input::{
-    blank, delete, draft, form_data, forms, lock, own, preview, salary_count, save, set_lock,
-    sheet_count, unpaid_sheets, values, Choice, Dim, Form, FormData, Input, Line, Scheme, Side,
+    blank, delete, draft, form_data, forms, lock, own, preview, salary_count, save, save_checked,
+    set_lock, sheet_count, unpaid_sheets, values, Choice, Dim, Form, FormData, Input, Line, Scheme,
+    Side,
 };
 pub use links::{usage_entries, usage_rows, usages, Usage, Usages};
 pub use logo::{logo, logo_set};

@@ -84,5 +84,7 @@ Branche de test. Fermez 1C et choisissez uniquement une copie distincte de 1Cv8.
 
 Dans Banque et caisse, choisissez la devise et la période pour KO-4 ou KO-3. La caisse en devises utilise les montants en devise des comptes 302. Indiquez le premier numéro annuel et la limite de lignes de KO-4. Zéro donne une feuille par jour. Le solde passe à la feuille suivante. Vous pouvez imprimer après l’alerte de solde négatif. Comparez avec le formulaire en vigueur.
 
+Avant l’enregistrement d’un décaissement, Oblik vérifie le solde de caisse de l’entreprise en monnaie nationale à l’heure de la pièce. Si le solde est négatif, annulez ou confirmez le montant affiché.
+
 ## Sauvegardes
 « Sauvegarde… » dans la liste des bases enregistre un fichier distinct. « Retirer de la liste » ne supprime pas le fichier.

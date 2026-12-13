@@ -69,6 +69,30 @@ pub fn cash_currencies(c: &Connection) -> Result<Vec<(String, String)>> {
     Ok(out)
 }
 
+/// Контроль у транзакції після заміни старих проводок новими.
+/// Порівнюємо ту саму організацію і той самий гривневий рахунок на час документа.
+pub(crate) fn negative_after(c: &Connection, document: &[u8]) -> Result<Option<i64>> {
+    let mut query = c.prepare(
+        "SELECT DISTINCT e.ct, e.org, e.period FROM entry e JOIN account a ON a.id=e.ct
+         WHERE e.doc=?1 AND e.active=1 AND (a.code='30' OR a.code LIKE '301%')",
+    )?;
+    let mut rows = query.query([document])?;
+    let mut lowest = 0;
+    let mut sum = c.prepare(
+        "SELECT coalesce(sum((CASE WHEN dt=?1 THEN amount ELSE 0 END)
+                        - (CASE WHEN ct=?1 THEN amount ELSE 0 END)),0)
+         FROM entry WHERE active=1 AND org IS ?2 AND period<=?3 AND (dt=?1 OR ct=?1)",
+    )?;
+    while let Some(row) = rows.next()? {
+        let account: Vec<u8> = row.get(0)?;
+        let org: Option<Vec<u8>> = row.get(1)?;
+        let time: String = row.get(2)?;
+        let balance: i64 = sum.query_row((account, org, time), |r| r.get(0))?;
+        lowest = lowest.min(balance);
+    }
+    Ok((lowest < 0).then_some(lowest))
+}
+
 fn cash_accounts(c: &Connection, foreign: bool) -> Result<Vec<Vec<u8>>> {
     // Не домішувати валютну касу до гривневої за відсутності 301.
     let patterns: &[&str] = if foreign { &["302%"] } else { &["301%", "30"] };
@@ -441,6 +465,29 @@ pub fn cash_report(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn negative_balance_ignores_other_companies_later_income_and_inactive_rows() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("cash.oblik");
+        oblik_storage::create(&path).unwrap();
+        let c = oblik_storage::open(&path).unwrap();
+        c.execute_batch(
+            "INSERT INTO account VALUES (x'01','301','A',NULL,'301',0);
+             INSERT INTO entry (period,doc,line,dt,ct,amount,active,org) VALUES
+             ('2026-01-01',x'01',1,x'01',x'02',100,1,x'01'),
+             ('2026-01-01',x'02',1,x'01',x'02',500,1,x'02'),
+             ('2026-01-01',x'03',1,x'01',x'02',500,0,x'01'),
+             ('2026-01-02',x'04',1,x'02',x'01',150,1,x'01'),
+             ('2026-01-03',x'05',1,x'01',x'02',500,1,x'01');",
+        )
+        .unwrap();
+        assert_eq!(negative_after(&c, &[4]).unwrap(), Some(-50));
+        assert_eq!(negative_after(&c, &[1]).unwrap(), None);
+        c.execute("UPDATE entry SET amount=100 WHERE doc=x'04'", [])
+            .unwrap();
+        assert_eq!(negative_after(&c, &[4]).unwrap(), None);
+    }
 
     #[test]
     fn balances_sheets_and_lines_by_day() {

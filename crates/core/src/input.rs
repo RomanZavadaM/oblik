@@ -1384,6 +1384,15 @@ fn open_period(c: &Connection, date: &str) -> Result<()> {
 
 /// Записує новий документ або переписує введений раніше. Повертає ідентифікатор.
 pub fn save(c: &Connection, input: &Input) -> Result<String> {
+    save_inner(c, input, None).map(|(id, _)| id)
+}
+
+/// Підтвердження стосується тільки показаного залишку. За зміни суми питаємо ще раз.
+pub fn save_checked(c: &Connection, input: &Input, confirmed: &str) -> Result<(String, String)> {
+    save_inner(c, input, Some(confirmed))
+}
+
+fn save_inner(c: &Connection, input: &Input, confirmed: Option<&str>) -> Result<(String, String)> {
     goods::taxes(c)?;
     let tx = c.unchecked_transaction()?;
     open_period(&tx, &input.date)?;
@@ -1406,8 +1415,15 @@ pub fn save(c: &Connection, input: &Input) -> Result<String> {
         id
     };
     write(&tx, &input, &id)?;
+    if confirmed.is_some() && input.form == "РасходныйКассовыйОрдер" {
+        let balance = crate::cash::negative_after(&tx, &id)?.map(money);
+        if let Some(amount) = balance.filter(|b| Some(b.as_str()) != confirmed) {
+            tx.rollback()?;
+            return Ok((String::new(), amount));
+        }
+    }
     tx.commit()?;
-    Ok(hex(&id))
+    Ok((hex(&id), String::new()))
 }
 
 pub fn delete(c: &Connection, id: &str) -> Result<()> {

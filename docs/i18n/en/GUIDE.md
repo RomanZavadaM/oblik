@@ -84,5 +84,7 @@ Test branch. Close 1C and select only a separate copy of 1Cv8.1CD before posting
 
 In Bank and cash, select the currency and period for KO-4 or KO-3. Foreign cash uses currency amounts on 302 accounts. Set the first sheet number for the year and the KO-4 row limit. Zero keeps one sheet per day. Balances carry forward between sheets. You can continue printing after a negative balance warning. Check the layout against the current form.
 
+Before saving a payment voucher, Oblik checks the company’s domestic cash account at the voucher time. If the balance would be negative, cancel or confirm the displayed balance.
+
 ## Backups
 “Backup…” in the database list saves a separate database file. “Remove from list” does not delete the file.

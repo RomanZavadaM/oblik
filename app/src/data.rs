@@ -474,8 +474,16 @@ pub async fn preview(s: State<'_, Bases>, name: String, input: Input) -> R<Vec<C
 }
 
 #[tauri::command]
-pub async fn save_document(s: State<'_, Bases>, name: String, input: Input) -> R<String> {
-    query(s, name, move |c| oblik_core::save(c, &input)).await
+pub async fn save_document(
+    s: State<'_, Bases>,
+    name: String,
+    input: Input,
+    confirmed: String,
+) -> R<(String, String)> {
+    query(s, name, move |c| {
+        oblik_core::save_checked(c, &input, &confirmed)
+    })
+    .await
 }
 
 #[tauri::command]

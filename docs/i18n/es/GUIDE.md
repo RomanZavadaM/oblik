@@ -84,5 +84,7 @@ Rama de prueba. Cierre 1C y seleccione solo una copia independiente de 1Cv8.1CD 
 
 En Banco y caja elija moneda y período para KO-4 o KO-3. Para divisas se usan los importes en moneda extranjera de las cuentas 302. Indique la primera hoja del año y el límite de filas de KO-4. Cero equivale a una hoja diaria. El saldo pasa a la hoja siguiente. Puede imprimir tras el aviso de saldo negativo. Compare el formulario con el vigente.
 
+Antes de guardar un comprobante de pago, se comprueba el saldo de caja de la empresa en moneda nacional en ese momento. Si es negativo, puede cancelar o confirmar el saldo mostrado.
+
 ## Copias
 «Copia…» en la lista de bases guarda un archivo aparte. «Quitar de la lista» no borra el archivo.

@@ -2037,3 +2037,30 @@ fn journal_filters_by_organization() {
         ["Перше підприємство", "Друге підприємство"]
     );
 }
+
+#[test]
+fn negative_cash_requires_confirmation_and_rolls_back_before_retry() {
+    let (_dir, c) = base();
+    with_forms(&c);
+    c.execute(
+        "UPDATE src_table SET name='РасходныйКассовыйОрдер' WHERE id=1",
+        [],
+    )
+    .unwrap();
+    let mut order = blank(&c, "РасходныйКассовыйОрдер", "").unwrap();
+    order.date = "2026-01-20".into();
+    order.lines[0].dt.account = "70".into();
+    order.lines[0].ct.account = "30".into();
+    order.lines[0].amount = "3".into();
+    let (id, first) = save_checked(&c, &order, "").unwrap();
+    assert!(id.is_empty() && !first.is_empty());
+    assert_eq!(count(&c, "SELECT count(*) FROM own_doc"), 0);
+    assert_eq!(count(&c, "SELECT count(*) FROM entry WHERE ct=x'30'"), 0);
+    order.lines[0].amount = "4".into();
+    let (id, second) = save_checked(&c, &order, &first).unwrap();
+    assert!(id.is_empty() && second != first);
+    let (id, message) = save_checked(&c, &order, &second).unwrap();
+    assert!(!id.is_empty() && message.is_empty());
+    assert_eq!(count(&c, "SELECT count(*) FROM own_doc"), 1);
+    assert_eq!(count(&c, "SELECT count(*) FROM entry WHERE ct=x'30'"), 1);
+}
