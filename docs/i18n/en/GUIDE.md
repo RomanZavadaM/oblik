@@ -118,3 +118,17 @@ In the trial balance select a company, all companies or unassigned entries. The 
 ## Timesheet review
 
 Before payroll expand ⚠ in the timesheet to see missing marks, conflicting absences, schedule changes and hour differences. Check source records. The daily Excel sheet lists these issues without correcting entries.
+
+## Reading the results
+
+### Why are two voucher numbers identical?
+
+Open Bank and cash → Cash book, select a start date and check numbers. Even for March alone this covers the full year, separately by company and voucher type. With 001, 1 and 4 you see two vouchers numbered 1 and a possible gap of 2–3. Click the number or date and compare the voucher with the paper copy. Numbers are never changed automatically.
+
+### Why is there a ⚠ in the timesheet?
+
+Suppose six hours were entered on Monday and leave was later recorded for that day. Expand the list above the timesheet to see the employee, reason and dates. Compare the leave order with the mark before payroll. Nothing is cleared. The daily Excel sheet also shows the source of the hours.
+
+### What does the balance before closing mean?
+
+In Operations open Before month-end close. An opening balance of 100 with no activity remains 100 at month-end. It came from a previous period. The preview only reads entries and does not record new income.

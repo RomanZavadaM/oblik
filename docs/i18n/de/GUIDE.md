@@ -118,3 +118,17 @@ In der Saldenliste ein Unternehmen, alle oder nicht zugeordnete Buchungen wähle
 ## Zeiterfassung prüfen
 
 Vor der Abrechnung ⚠ im Stundenzettel öffnen. Fehlende Einträge, widersprüchliche Abwesenheiten, Planänderungen und Stundenabweichungen mit Belegen prüfen. Das Excel-Tagesblatt zeigt Hinweise ohne Korrektur.
+
+## Ergebnisse verstehen
+
+### Warum erscheint eine Nummer zweimal?
+
+Unter Bank und Kasse das Kassenbuch öffnen, Startdatum wählen und Nummern prüfen. Auch bei einer Auswahl für März gilt das ganze Jahr je Unternehmen und Belegart. 001, 1 und 4 ergeben zweimal 1 und eine mögliche Lücke 2–3. Nummer oder Datum anklicken und mit dem Papierbeleg vergleichen. Die Nummern bleiben unverändert.
+
+### Was bedeutet ⚠ im Stundenzettel?
+
+Für Montag wurden sechs Stunden erfasst, später kam Urlaub für denselben Tag hinzu. Die Liste über der Tabelle zeigt Namen, Grund und Tage. Vor der Abrechnung den Eintrag mit dem Urlaubsbeleg vergleichen. Nichts wird gelöscht. Das Tagesblatt in Excel zeigt die Quelle der Stunden.
+
+### Was bedeutet der Saldo vor Abschluss?
+
+Unter Vorgänge den Monatsabschluss prüfen. Ein Anfangsbestand von 100 bleibt ohne Bewegung am Monatsende 100. Er stammt aus einer früheren Periode. Die Ansicht liest nur und bucht keine neuen Einnahmen.

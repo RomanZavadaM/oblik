@@ -864,6 +864,10 @@ fn row(c: &Connection, plan: &Plan, month: &str, member: &Member) -> Result<Time
         night += fact.night;
         evening += fact.evening;
         overtime += fact.overtime;
+        // Приклад: людина вручну ввела 6 годин, а потім з наказу на той
+        // самий день прийшла відпустка. Зберігаємо введену відмітку і
+        // показуємо обидві причини для звірки. Остаточне рішення приймає
+        // відповідальна особа за первинними документами.
         let mut checks = Vec::new();
         if !employed && mark.is_some() {
             checks.push("Відмітка поза періодом роботи");
@@ -1155,6 +1159,9 @@ pub(crate) fn worked(
             (None, Some(l)) => (l.code.as_str(), 0, false),
             (None, None) if norm == 0 => continue,
             (None, None) if away => {
+                // За наявності тривалої відсутності решту робочих днів
+                // розрахунок бере з графіка. Попереджаємо навіть тоді,
+                // коли за місяць немає жодної ручної відмітки.
                 assumed = true;
                 ("Р", norm, false)
             }

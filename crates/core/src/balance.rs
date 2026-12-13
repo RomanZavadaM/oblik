@@ -93,6 +93,9 @@ pub fn ledger_companies(c: &Connection) -> Result<Vec<(String, String)>> {
 }
 
 pub fn trial_balance_for(c: &Connection, from: &str, to: &str, company: &str) -> Result<Balance> {
+    // Відсутня організація в проводці та «Усі організації» у вікні —
+    // різні випадки. Для першого потрібен SQL IS NULL. Для другого
+    // окремий параметр ?3 вимикає відбір також для початкового сальдо.
     let org = scope(company)?;
     check_date(from)?;
     check_date(to)?;
@@ -226,6 +229,9 @@ fn result_account(code: &str, include_91: bool) -> Option<&'static str> {
 }
 
 pub fn closing_review(c: &Connection, month: &str, include_91: bool) -> Result<Vec<ClosingRow>> {
+    // Рухи до першого дня формують залишок, а не дохід цього місяця.
+    // Наприклад, давня сума на 791 без жодної нової проводки повинна
+    // бути видимою і на початку, і в кінці місяця. Проводок тут не пишемо.
     let range = crate::salary::parse_month(month)?;
     let mut query = c.prepare(
         "WITH movements AS (

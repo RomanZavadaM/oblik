@@ -108,6 +108,10 @@ pub fn check_orders(c: &Connection, year: &str) -> Result<Vec<OrderCheck>> {
             };
             let checked = orders.len();
             let mut findings = Vec::new();
+            // «001» і «1» мають одне числове значення. У звіті лишаємо
+            // обидва оригінальні написи, щоб бухгалтер міг відкрити кожен
+            // ордер. Автоматична заміна номера порушила б зв’язок з паперовим
+            // примірником. Номер з префіксом потребує окремої перевірки.
             let mut numbers = BTreeMap::<u64, Vec<OrderFinding>>::new();
             for mut order in orders {
                 let n = order.number.parse::<u64>().unwrap_or_default();
@@ -118,6 +122,9 @@ pub fn check_orders(c: &Connection, year: &str) -> Result<Vec<OrderCheck>> {
                     numbers.entry(n).or_default().push(order);
                 }
             }
+            // Якщо є 1 і 50000, одна підказка «2–49999» корисніша за
+            // тисячі порожніх рядків. Після останнього номера не вгадуємо,
+            // скільки ордерів мало бути до кінця року.
             let mut previous = 0;
             for (n, group) in numbers {
                 if n - previous > 1 {
@@ -289,6 +296,9 @@ fn collect_days(
     to: &str,
     options: &CashOptions,
 ) -> Result<Vec<CashDay>> {
+    // Відбір підприємства потрібний і для давніх проводок. Наприклад,
+    // виплата в січні має зменшити залишок цієї каси на 31 грудня.
+    // Відбір лише готових рядків січня залишив би спільне початкове сальдо.
     let organization = cash_org(c, options)?;
     let currency = crate::unhex(&options.currency)?;
     let foreign = !currency.is_empty();

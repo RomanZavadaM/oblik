@@ -118,3 +118,17 @@ Seleccione una empresa, todas o los asientos sin empresa en el balance de compro
 ## Revisión de horas
 
 Antes de la nómina abra ⚠ en el parte. Revise con los originales las marcas ausentes, conflictos de ausencias, cambios de horario y diferencias de horas. La hoja diaria de Excel los muestra sin corregirlos.
+
+## Cómo interpretar los resultados
+
+### ¿Por qué se repite un número?
+
+En Banco y caja abra el libro de caja, elija la fecha inicial y revise los números. Aunque elija marzo se comprueba todo el año por empresa y tipo. Con 001, 1 y 4 aparecen dos números 1 y un posible salto 2–3. Pulse el número o la fecha y compare con el papel. No se renumera.
+
+### ¿Qué significa ⚠ en el parte?
+
+El lunes se anotaron seis horas y después se registraron vacaciones ese día. Despliegue la lista superior para ver la persona, el motivo y los días. Compare la autorización con la marca antes de la nómina. No se borra nada. La hoja diaria de Excel indica el origen de las horas.
+
+### ¿Qué indica el saldo antes del cierre?
+
+En Operaciones abra la vista previa al cierre. Un saldo inicial de 100 sin movimientos sigue siendo 100 al final. Procede de un periodo anterior. La consulta solo lee los datos y no contabiliza ingresos nuevos.

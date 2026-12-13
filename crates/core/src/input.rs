@@ -742,6 +742,9 @@ pub(crate) fn settle(
         .find(|(_, _, s)| matches!(s, Values::Catalog(n) if n == CONTRACTS))
         .map(|(k, ..)| k.clone())
         .unwrap_or_default();
+    // Спочатку обмежуємо пошук боргів підприємством з документа.
+    // Спільний контрагент і договір ще не дають права платежем однієї
+    // організації погасити найдавніший борг іншої.
     // (документ, залишок зі знаком Дт мінус Кт, дата першого руху)
     let mut debts: Vec<(Value, i64, String)> = Vec::new();
     for (column, dim_side, sign) in [("dt", 0, 1i64), ("ct", 1, -1)] {

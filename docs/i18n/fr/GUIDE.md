@@ -118,3 +118,17 @@ Dans la balance, choisissez une entreprise, toutes ou les écritures sans entrep
 ## Vérification des pointages
 
 Avant la paie, dépliez ⚠ et comparez les pointages manquants, conflits d’absence, changements de planning et écarts horaires aux justificatifs. La feuille Excel par jour les indique sans correction.
+
+## Lire les résultats
+
+### Pourquoi un numéro apparaît-il deux fois ?
+
+Dans Banque et caisse, ouvrez le livre de caisse, choisissez une date de début et vérifiez les numéros. Même pour mars, le contrôle porte sur l’année entière par entreprise et type de pièce. Avec 001, 1 et 4, le 1 apparaît deux fois et 2–3 pourraient manquer. Cliquez sur le numéro ou la date et comparez avec le papier. Aucune renumérotation.
+
+### Que signifie ⚠ sur la feuille de temps ?
+
+Six heures sont saisies lundi, puis un congé est enregistré pour le même jour. Dépliez la liste au-dessus de la feuille pour lire le nom, le motif et les jours. Avant la paie, comparez le justificatif et le pointage. Rien n’est effacé. La feuille Excel par jour indique la source des heures.
+
+### Que signifie le solde avant clôture ?
+
+Dans Opérations, ouvrez le contrôle avant clôture. Sans mouvement, un solde initial de 100 reste à 100 à la fin du mois. Il vient d’une période antérieure. Cet aperçu ne comptabilise aucun nouveau revenu.
