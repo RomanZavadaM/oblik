@@ -8,7 +8,19 @@ Desktop-Buchhaltung in Rust für Windows und macOS. Ohne Server; jedes Unternehm
 
 **[⬇ Herunterladen](https://github.com/RomanZavadaM/oblik/releases/latest)** — Windows: `*_windows-x64-portable.zip` entpacken und `oblik.exe` starten (WebView2 nötig). macOS (Apple Silicon): `*_macos-arm64-portable.zip`. Die Builds sind nicht signiert.
 
-## Funktionen
+## Im Testzweig · `step1-import`
+
+**Teständerungen seit v0.8.1. Nur mit einer separaten Datenkopie arbeiten.**
+
+Die Unternehmensauswahl der Saldenliste gilt auch für Kontoblatt und Analyse. Im Kassenbuch lassen sich Währung, erste Blattnummer und Zeilenzahl wählen sowie doppelte Belegnummern finden. Bei negativem Kassenbestand in Landeswährung erscheint vor der Auszahlung ein Hinweis.
+
+Der Stundenzettel markiert zu prüfende Tage. Zeiterfassung, Beitragsprüfung und Salden vor dem Monatsabschluss lassen sich nach Excel exportieren. Keine Buchung oder Meldung erfolgt dadurch. Formulare und Berechnungen separat prüfen.
+
+Leere Belege und Belege auf Grundlage vorhandener Daten werden getrennt erstellt. Beim Export werden Felder und Dateistruktur geprüft. Die Übernahme neuer Belege in 1C ist noch zu prüfen.
+
+[Änderungsübersicht](../releases/test-step1.md)
+
+## Funktionen · v0.8.1
 - Buchhaltungsbereiche in der linken Leiste und der Hinweis „Ablauf“ mit der Reihenfolge der Belege je Bereich;
 - Import aus 1C: `.dt`-Export oder Datei `1Cv8.1CD` (8.2.14);
 - Saldenliste, Kontenblätter und Belegansicht, Analytik, Journale, Suche;
@@ -26,7 +38,7 @@ Desktop-Buchhaltung in Rust für Windows und macOS. Ohne Server; jedes Unternehm
 - Kassenbuch (KO-4) und Journal der Kassenbelege (KO-3);
 - erfasste Belege direkt in eine Kopie der 1C-Basis (`1Cv8.1CD`) schreiben, buchen und Buchung aufheben;
 
-## Noch nicht vorhanden
+## Noch nicht vorhanden · v0.8.1
 MwSt., Urlaubs- und Krankengeld, Warenverkauf, gesetzliche Berichte, weitere Formulare; in die 1C-Basis gelangen nur Kopien vorhandener Belege; die Übertragung neuer Lohnbelege ist noch nicht geprüft. **An einer Datenkopie prüfen.**
 
 📘 [Benutzerhandbuch](de/GUIDE.md)

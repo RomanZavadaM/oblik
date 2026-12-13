@@ -23,6 +23,11 @@ def main():
         found = [h for h in lines(notes, "## ") if any(f in h for f in FLAGS)]
         if len(found) != len(FLAGS):
             problems.append(f"опис випуску {version}: мов {len(found)} із {len(FLAGS)}")
+    test_notes = ROOT / "docs" / "releases" / "test-step1.md"
+    headings = lines(test_notes, "## ") if test_notes.is_file() else []
+    for flag in FLAGS:
+        if sum(h.startswith("## " + flag + " ") for h in headings) != 1:
+            problems.append(f"опис тестової гілки: перевірте {flag}")
     readme = (ROOT / "README.md")
     base = len(lines(readme, "- ")), len(lines(readme, "## "))
     guide = ROOT / "docs" / "GUIDE.md"

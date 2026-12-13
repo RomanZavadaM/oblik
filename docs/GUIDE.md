@@ -1,5 +1,7 @@
 # Настанови користувача
 
+**Тестові зміни після v0.8.1. Працюйте тільки з окремою копією даних.**
+
 🇺🇦 [Українська](GUIDE.md) · 🇬🇧 [English](i18n/en/GUIDE.md) · 🇩🇪 [Deutsch](i18n/de/GUIDE.md) · 🇪🇸 [Español](i18n/es/GUIDE.md) · 🇫🇷 [Français](i18n/fr/GUIDE.md) · 🇰🇷 [한국어](i18n/ko/GUIDE.md) · 🇯🇵 [日本語](i18n/ja/GUIDE.md) · 🇨🇳 [简体中文](i18n/zh-CN/GUIDE.md)
 
 ## Мова

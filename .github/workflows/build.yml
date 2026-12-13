@@ -159,5 +159,9 @@ jobs:
             echo "- Перевірки та збірка: ${BUILD_RESULT} (${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})"
             echo "- Портативні (без встановлення): *-portable.zip. Установники: .exe (Windows), .dmg (macOS)."
             echo "- macOS лише Apple Silicon. Якщо файлів системи немає, вона не зібралась."
+            if [ "$GITHUB_REF_NAME" = "step1-import" ]; then
+              echo
+              cat docs/releases/test-step1.md
+            fi
           } > notes.md
           gh release create "$tag" dist/* --prerelease --target "$GITHUB_SHA" --title "oblik $tag" --notes-file notes.md
