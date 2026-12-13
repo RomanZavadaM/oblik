@@ -34,6 +34,10 @@ jobs:
         run: cargo fmt --all --check
       - name: Зауваження компілятора
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Синтаксис інтерфейсу
+        if: runner.os == 'macOS'
+        run: |
+          for file in app/ui/*.js; do node --check "$file" || exit 1; done
       - name: Переклади
         if: runner.os == 'macOS'
         run: python3 tools/i18n_check.py

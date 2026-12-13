@@ -188,7 +188,7 @@ fn initial(table: &Table, template: &[u8], based: bool) -> io::Result<Vec<u8>> {
             FieldType::Number => target.copy_from_slice(&encode_number(field, 0)?),
             FieldType::Date => target.copy_from_slice(&[0, 1, 1, 1, 0, 0, 0]),
             FieldType::Fixed => {
-                for unit in target.chunks_exact_mut(2) {
+                for unit in target.as_chunks_mut::<2>().0 {
                     unit[0] = b' ';
                 }
             }

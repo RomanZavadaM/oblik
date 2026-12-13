@@ -302,17 +302,20 @@ fn like_item(
     item: &Value,
     source: &Value,
 ) -> Result<HashMap<String, Value>> {
+    if *source == Value::Null {
+        return Ok(HashMap::new());
+    }
     Ok(choose(part.rows(c, ITEMS, item)?, source))
 }
 
-/// Рядок документа-зразка, якщо копіюється документ; інакше останній знайдений.
+/// Рядок лише з документа-підстави. Чужий рядок не є запасним варіантом.
 fn choose(mut rows: Vec<HashMap<String, Value>>, source: &Value) -> HashMap<String, Value> {
     let own = rows
         .iter()
         .position(|r| *source != Value::Null && r.get("_Owner") == Some(source));
     match own {
         Some(i) => rows.swap_remove(i),
-        None => rows.pop().unwrap_or_default(),
+        None => HashMap::new(),
     }
 }
 
@@ -333,7 +336,7 @@ fn add_part<'a>(
     part.insert(c, values)
 }
 
-/// Реквізити, успадковані від попереднього рядка того самого товару.
+/// Реквізити товару, які можна успадкувати з підстави.
 fn inherited(tax: &Value) -> Vec<&'static str> {
     let mut out = vec!["ЕдиницаИзмерения", "СтавкаНДС", "СхемаРеализации"];
     if *tax == Value::Null {
@@ -891,6 +894,7 @@ mod choose_tests {
         let rows = || vec![row(1, 0), row(2, 20)];
         let source = Value::Blob(vec![1]);
         assert_eq!(choose(rows(), &source)["rate"], Value::Integer(0));
-        assert_eq!(choose(rows(), &Value::Null)["rate"], Value::Integer(20));
+        assert!(choose(rows(), &Value::Null).is_empty());
+        assert!(choose(rows(), &Value::Blob(vec![3])).is_empty());
     }
 }
