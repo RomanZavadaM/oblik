@@ -41,7 +41,8 @@ pub use browse::{
 };
 pub use card::{
     account_card, account_card_for, journal, journal_correspondence, journal_csv, journal_groups,
-    journal_problems, Card, CardRow, Correspondence, Journal, JournalFilter, JournalGroup, Link, Only,
+    journal_problems, Card, CardRow, Correspondence, Journal, JournalFilter, JournalGroup, Link,
+    Only,
 };
 pub use cash::{
     cash_currencies, cash_days, cash_forms, cash_organizations, cash_report, check_orders, CashDay,
