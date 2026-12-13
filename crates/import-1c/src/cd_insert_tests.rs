@@ -306,3 +306,128 @@ fn deletes_records_and_their_keys() {
         assert!(all.windows(2).all(|w| w[0] < w[1]), "порядок ключів");
     }
 }
+
+/// Окремий зразок для наскрізного експорту: кожна таблиця має свою мітку.
+fn scratch_file(path: &std::path::Path) {
+    let mut f = Sample {
+        pages: vec![[0; PAGE]; 3],
+    };
+    f.put(0, 0, SIGNATURE);
+    f.put(0, 8, &[8, 2, 14, 0]);
+    let mut root = vec![0; 32];
+    root.extend(3u32.to_le_bytes());
+    let mut header = record(1, "AA000000001");
+    header.extend([0x20, 0x25, 1, 1, 0, 0, 0, 1, 0]);
+    header.extend([0xa1; 16]);
+    header.extend([0xa2; 10]);
+    let mut line = vec![0];
+    line.extend([1; 16]);
+    line.extend([0, 0, 0, 1]);
+    line.extend([0xb1; 16]);
+    let mut journal = vec![0, 0, 0, 0, 1];
+    journal.extend([1; 16]);
+    journal.extend([0xc1; 16]);
+    for (name, fields, row) in [
+        (
+            "_DOCUMENT1",
+            r#"{"_IDRREF","B",0,16,0,"CS"},
+{"_NUMBER","NC",0,11,0,"CI"},
+{"_DATE_TIME","DT",0,0,0,"CS"},
+{"_POSTED","L",0,0,0,"CS"},
+{"_MARKED","L",0,0,0,"CS"},
+{"_FLD1RREF","B",0,16,0,"CS"},
+{"_FLD2","NVC",0,4,0,"CI"}"#,
+            header,
+        ),
+        (
+            "_DOCUMENT1_VT2",
+            r#"{"_DOCUMENT1_IDRREF","B",0,16,0,"CS"},
+{"_KEYFIELD","B",0,4,0,"CS"},
+{"_FLD3RREF","B",0,16,0,"CS"}"#,
+            line,
+        ),
+        (
+            "_DOCUMENTJOURNAL3",
+            r#"{"_DOCUMENTTREF","B",0,4,0,"CS"},
+{"_DOCUMENTRREF","B",0,16,0,"CS"},
+{"_FLD4RREF","B",0,16,0,"CS"}"#,
+            journal,
+        ),
+    ] {
+        let mut records = vec![1; row.len()];
+        records.extend(row);
+        let data = f.object(&records, None);
+        let schema = format!(
+            "{{\"{name}\",0,\n{{\"Fields\",\n{fields}\n}},\n{{\"Indexes\"}},\n{{\"Files\",{data},0,0}}\n}}"
+        );
+        root.extend(f.object(schema.as_bytes(), None).to_le_bytes());
+    }
+    f.object(&root, Some(2));
+    let count = f.pages.len() as u32;
+    f.put(0, 12, &count.to_le_bytes());
+    std::fs::write(path, f.pages.concat()).unwrap();
+}
+
+#[test]
+fn scratch_export_round_trip_without_foreign_fields() {
+    use crate::cd::clone::value;
+
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("scratch.1CD");
+    scratch_file(&file);
+    let path = dir.path().join("test.oblik");
+    oblik_storage::create(&path).unwrap();
+    let c = oblik_storage::open(&path).unwrap();
+    c.execute_batch(
+        "INSERT INTO src_table VALUES
+         (1,'Document1','A','A','Документ',2),
+         (2,'Document1.VT2','B','B','B',2),
+         (3,'DocumentJournal3','C','C','C',1);
+         INSERT INTO src_column VALUES
+         (1,0,'ID','ID','ID','ref',0),
+         (1,1,'Number','Number','Number','str',0),
+         (1,2,'Date_Time','Date_Time','Date','date',0),
+         (1,3,'Posted','Posted','Posted','bool',0),
+         (1,4,'Fld1','Private','Private','ref',0),
+         (2,0,'_Owner','_Owner','Owner','ref',0),
+         (2,1,'Fld3','Private','Private','ref',0),
+         (3,0,'Document','Document','Document','ref',0),
+         (3,1,'Fld4','Private','Private','ref',0);
+         CREATE TABLE t1(c0 BLOB,c1 TEXT,c2 TEXT,c3 INTEGER,c4 BLOB);
+         CREATE TABLE t2(c0 BLOB,c1 BLOB);
+         INSERT INTO t1 VALUES
+         (x'01010101010101010101010101010101','AA000000001','2025-01-01',1,NULL),
+         (x'02020202020202020202020202020202','AA000000002','2026-01-01',1,NULL);
+         INSERT INTO t2 VALUES
+         (x'02020202020202020202020202020202',NULL),
+         (x'02020202020202020202020202020202',NULL);
+         INSERT INTO own_doc SELECT c0,'A','{}','' FROM t1 WHERE c1='AA000000002';",
+    )
+    .unwrap();
+    {
+        let mut db = Database::open_rw(&file).unwrap();
+        let moved = db.export_documents(&c).unwrap().remove(0);
+        assert_eq!(moved.result.unwrap(), 4);
+    }
+    let mut db = Database::open(&file).unwrap();
+    let tables = db.tables().unwrap();
+    for (table, owner, field, count) in [
+        (&tables[0], "_IDRREF", "_FLD1RREF", 1),
+        (&tables[1], "_DOCUMENT1_IDRREF", "_FLD3RREF", 2),
+        (&tables[2], "_DOCUMENTRREF", "_FLD4RREF", 1),
+    ] {
+        let rows = db.matching(table, owner, &[2; 16]).unwrap();
+        assert_eq!(rows.len(), count);
+        for row in &rows {
+            assert_eq!(value(table, row, field).unwrap(), &[0; 16]);
+        }
+        if count == 2 {
+            assert_eq!(value(table, &rows[1], "_KEYFIELD").unwrap(), &[0, 0, 0, 2]);
+        }
+    }
+    let h = &tables[0];
+    let row = db.matching(h, "_IDRREF", &[2; 16]).unwrap().remove(0);
+    assert_eq!(value(h, &row, "_POSTED").unwrap(), &[0]);
+    assert_eq!(value(h, &row, "_FLD2").unwrap(), b"\0\0 \0 \0 \0 \0");
+    assert_eq!(crate::cd::clone::number_text(h, &row), "AA000000002");
+}

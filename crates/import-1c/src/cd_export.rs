@@ -187,6 +187,7 @@ fn initial(table: &Table, template: &[u8], based: bool) -> io::Result<Vec<u8>> {
         match field.kind {
             FieldType::Number => target.copy_from_slice(&encode_number(field, 0)?),
             FieldType::Date => target.copy_from_slice(&[0, 1, 1, 1, 0, 0, 0]),
+            FieldType::Varying => target.copy_from_slice(&encode_text(field, "")?),
             FieldType::Fixed => {
                 for unit in target.as_chunks_mut::<2>().0 {
                     unit[0] = b' ';
@@ -195,7 +196,6 @@ fn initial(table: &Table, template: &[u8], based: bool) -> io::Result<Vec<u8>> {
             FieldType::Binary
             | FieldType::Bool
             | FieldType::Version
-            | FieldType::Varying
             | FieldType::Text
             | FieldType::Image => {}
         }
