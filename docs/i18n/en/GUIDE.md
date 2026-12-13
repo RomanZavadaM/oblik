@@ -78,11 +78,11 @@ The button at the top right sets the date through which (inclusive) changes are 
 
 ## Writing and posting in the 1C base
 
-On the list of bases, “Post to the 1C base…” and “Unpost in the 1C base…” write the documents entered in this program straight into a `1Cv8.1CD` file and post them, or undo the posting. Choose only a **copy** of the base; 1C must be closed. Before writing, the program saves a copy of the file next to it (`…before-oblik-…`). For now only copies of existing documents are transferred. The writer can already post and unpost payroll accruals and payment sheets, but transferring new ones from the program has not been tested yet.
+Test branch. Close 1C and select only a separate copy of 1Cv8.1CD before posting or reversing entries. A full backup is created alongside it. The two latest backups are retained. “Create from document” carries over fields from the selected document. Transfers of new documents without a source and new payroll documents still need verification in 1C. Review each result.
 
 ## Cash book
 
-In “Bank and cash”, the “Cash book” tab builds the cash book (KO-4) and the register of cash orders (KO-3) for a chosen period from the entries of the cash account and opens them for printing. One sheet per day with movement; numbering restarts every year. Check the layout against the current official form.
+In Bank and cash, select the currency and period for KO-4 or KO-3. Foreign cash uses currency amounts on 302 accounts. Set the first sheet number for the year and the KO-4 row limit. Zero keeps one sheet per day. Balances carry forward between sheets. You can continue printing after a negative balance warning. Check the layout against the current form.
 
 ## Backups
 “Backup…” in the database list saves a separate database file. “Remove from list” does not delete the file.

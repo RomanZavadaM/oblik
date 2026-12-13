@@ -123,6 +123,8 @@ pub struct Input {
     pub form: String,
     /// Документ, з якого зроблено копію: його реквізити, яких немає у формі, переносяться.
     pub source: String,
+    pub organization: String,
+    pub currency: String,
     /// Номер касового ордера в межах року.
     pub order: String,
     /// Заповнений лише для вже записаного документа.
@@ -175,6 +177,8 @@ pub struct FormData {
     pub form: Form,
     pub accounts: Vec<Account>,
     pub operations: Vec<Choice>,
+    pub organizations: Vec<Choice>,
+    pub currencies: Vec<Choice>,
     pub articles: Vec<Choice>,
 }
 
@@ -512,6 +516,8 @@ pub fn form_data(c: &Connection, name: &str) -> Result<FormData> {
     Ok(FormData {
         accounts: accounts(c)?,
         operations: used(c, &table, "ВидОперации")?,
+        organizations: used(c, &table, "Организация")?,
+        currencies: used(c, &table, "ВалютаДокумента")?,
         articles,
         form,
     })
@@ -948,6 +954,23 @@ pub(crate) fn entry(
     Ok(())
 }
 
+pub(crate) fn selected_id(value: &str) -> Result<Value> {
+    if value.is_empty() {
+        Ok(Value::Null)
+    } else {
+        Ok(Value::Blob(unhex(value)?))
+    }
+}
+
+fn header_ids(c: &Connection, table: &Table, id: &Value) -> Result<(String, String)> {
+    let row = table.rows(c, "ID", id)?.pop().unwrap_or_default();
+    let get = |name: &str| match row.get(name) {
+        Some(Value::Blob(b)) if b.iter().any(|x| *x != 0) => hex(b),
+        _ => String::new(),
+    };
+    Ok((get("Организация"), get("ВалютаДокумента")))
+}
+
 /// Записує документ і проводить його в межах відкритої транзакції.
 fn write(c: &Connection, input: &Input, id: &[u8]) -> Result<()> {
     index(c)?;
@@ -967,7 +990,7 @@ fn write(c: &Connection, input: &Input, id: &[u8]) -> Result<()> {
             "" => next_number(c, &table, &period)?,
             n => n.to_string(),
         };
-        let header = goods::post(c, &form, &table, input, id, &period)?;
+        let header = goods::post(c, &form, input, id, &period)?;
         return finish(c, &form, &table, input, id, &period, &number, header);
     }
     if form.scheme == Scheme::Salary {
@@ -1008,12 +1031,12 @@ fn write(c: &Connection, input: &Input, id: &[u8]) -> Result<()> {
             "" => Value::Null,
             o => Value::Blob(unhex(o)?),
         };
-        let organization = usual(c, &table, "Организация")?;
+        let organization = selected_id(&input.organization)?;
         let mut header = sheet::pay(c, form.name, payout, &period, id, &organization)?;
         header.extend([
             ("ВидОперации", operation),
             ("Организация", organization),
-            ("ВалютаДокумента", usual(c, &table, "ВалютаДокумента")?),
+            ("ВалютаДокумента", selected_id(&input.currency)?),
             (form.account_field, Value::Blob(unhex(&payout.account)?)),
         ]);
         return finish(c, &form, &table, input, id, &period, &number, header);
@@ -1033,7 +1056,7 @@ fn write(c: &Connection, input: &Input, id: &[u8]) -> Result<()> {
         Some(o) => presentation(c, o)?,
         None => String::new(),
     };
-    let organization = usual(c, &table, "Организация")?;
+    let organization = selected_id(&input.organization)?;
     let book = meta::table(c, INCOME_BOOK, None)?;
     let part = meta::table(c, &format!("{}.{PART}", form.name), None)?;
     let optional = |v: Option<Vec<u8>>| v.map_or(Value::Null, Value::Blob);
@@ -1158,7 +1181,7 @@ fn write(c: &Connection, input: &Input, id: &[u8]) -> Result<()> {
     } else {
         header.extend([
             ("СуммаДокумента", Value::Integer(total)),
-            ("ВалютаДокумента", usual(c, &table, "ВалютаДокумента")?),
+            ("ВалютаДокумента", selected_id(&input.currency)?),
             (form.account_field, Value::Blob(cash.account.clone())),
             ("СчетОрганизации", cash.value("БанковскиеСчета")),
             (
@@ -1302,6 +1325,10 @@ pub fn own(c: &Connection, id: &str) -> Result<Option<Input>> {
         return Ok(None);
     };
     let mut input: Input = serde_json::from_str(&json).map_err(|e| Error(e.to_string()))?;
+    if !json.contains("\"organization\":") {
+        let (_, table) = form(c, &input.form)?;
+        (input.organization, input.currency) = header_ids(c, &table, &Value::Blob(unhex(id)?))?;
+    }
     for line in &mut input.lines {
         for side in [&mut line.dt, &mut line.ct] {
             for dim in &mut side.dims {
@@ -1496,6 +1523,8 @@ pub fn draft(c: &Connection, id: &str) -> Result<Input> {
     }
     let (form, (operation, comment)) =
         source.ok_or_else(|| Error("Такий документ копіювати не можна.".into()))?;
+    let (_, table) = self::form(c, form.name)?;
+    let (organization, currency) = header_ids(c, &table, &value)?;
     let paying = match &operation {
         Value::Blob(o) => sheet::is_payout(&presentation(c, o)?),
         _ => false,
@@ -1504,11 +1533,12 @@ pub fn draft(c: &Connection, id: &str) -> Result<Input> {
         return Err(Error("Такий документ копіювати не можна.".into()));
     }
     if !matches!(form.scheme, Scheme::Money | Scheme::Manual) {
-        let (_, table) = self::form(c, form.name)?;
         let goods = goods::read(c, &form, &table, &value)?;
         return Ok(Input {
             form: form.name.into(),
             source: id.into(),
+            organization,
+            currency,
             operation: match operation {
                 Value::Blob(b) => hex(&b),
                 _ => String::new(),
@@ -1628,6 +1658,8 @@ pub fn draft(c: &Connection, id: &str) -> Result<Input> {
     Ok(Input {
         form: form.name.into(),
         source: id.into(),
+        organization,
+        currency,
         operation,
         comment: comment.unwrap_or_default(),
         lines,
@@ -1635,99 +1667,29 @@ pub fn draft(c: &Connection, id: &str) -> Result<Input> {
     })
 }
 
-/// Заготовка порожнього документа: гроші та звичні рахунки — як в останньому такому.
+/// Новий документ не читає реквізитів попередніх документів.
 pub fn blank(c: &Connection, name: &str, operation: &str) -> Result<Input> {
     index(c)?;
-    let (form, table) = form(c, name)?;
+    let (form, _) = form(c, name)?;
     let mut input = Input {
         form: form.name.into(),
         operation: operation.into(),
-        lines: vec![Line::default()],
         ..Input::default()
     };
-    if form.scheme == Scheme::Manual {
-        return Ok(input);
-    }
-    if form.scheme == Scheme::Salary {
-        input.lines.clear();
-        input.salary = Some(Salary::default());
-        return Ok(input);
-    }
-    if form.scheme == Scheme::Sheet {
-        input.lines.clear();
-        input.sheet = Some(Sheet::default());
-        return Ok(input);
-    }
-    let operation = match operation {
-        // без вибору — найчастіша операція серед останніх документів
-        "" => c
-            .query_row(
-                &format!(
-                    "SELECT op FROM (SELECT {} AS op FROM t{} ORDER BY {} DESC LIMIT 100)
-                     GROUP BY op ORDER BY count(*) DESC LIMIT 1",
-                    table.sql("ВидОперации"),
-                    table.id,
-                    table.sql("Date_Time"),
-                ),
-                [],
-                |r| r.get(0),
-            )
-            .optional()?
-            .unwrap_or(Value::Null),
-        o => Value::Blob(unhex(o)?),
-    };
-    if let Value::Blob(o) = &operation {
-        if form.money == Money::Ct && sheet::is_payout(&presentation(c, o)?) {
-            input.operation = hex(o);
-            input.lines.clear();
-            input.payout = Some(sheet::usual_payout(c, form.name)?);
-            return Ok(input);
+    match form.scheme {
+        Scheme::Salary => input.salary = Some(Salary::default()),
+        Scheme::Sheet => input.sheet = Some(Sheet::default()),
+        Scheme::Manual | Scheme::Money => {
+            if form.money == Money::Ct
+                && !operation.is_empty()
+                && sheet::is_payout(&presentation(c, &unhex(operation)?)?)
+            {
+                input.payout = Some(sheet::usual_payout(c, form.name)?);
+            } else {
+                input.lines.push(Line::default());
+            }
         }
-    }
-    if form.scheme != Scheme::Money {
-        let (goods, titles) = goods::blank(c, &form, &table)?;
-        input.operation = match operation {
-            Value::Blob(b) => hex(&b),
-            _ => String::new(),
-        };
-        input.lines.clear();
-        input.goods = Some(goods);
-        input.titles = titles;
-        return Ok(input);
-    }
-    let last: Option<Vec<u8>> = c
-        .query_row(
-            &format!(
-                "SELECT {id} FROM t{} WHERE (?1 IS NULL OR {} = ?1)
-                 AND EXISTS (SELECT 1 FROM entry WHERE doc = {id} AND active = 1)
-                 ORDER BY {} DESC LIMIT 1",
-                table.id,
-                table.sql("ВидОперации"),
-                table.sql("Date_Time"),
-                id = table.sql("ID"),
-            ),
-            [operation],
-            |r| r.get(0),
-        )
-        .optional()?;
-    let Some(last) = last else {
-        return Ok(input);
-    };
-    let sample = draft(c, &hex(&last))?;
-    input.operation = sample.operation;
-    if let Some(mut line) = sample.lines.into_iter().next() {
-        let other = match form.money {
-            Money::Dt => &mut line.ct,
-            _ => &mut line.dt,
-        };
-        other.quantity.clear();
-        for dim in &mut other.dims {
-            dim.value.clear();
-            dim.title.clear();
-        }
-        line.amount.clear();
-        line.note.clear();
-        input.lines = vec![line];
+        _ => input.goods = Some(goods::blank(&form)),
     }
     Ok(input)
 }

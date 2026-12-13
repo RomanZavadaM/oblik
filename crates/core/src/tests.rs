@@ -534,11 +534,15 @@ fn payment_closes_oldest_debts_and_can_be_edited_and_deleted() {
     assert_eq!(count(&c, "SELECT count(*) FROM t1"), 3);
     assert_eq!(count(&c, "SELECT rows FROM src_table WHERE id = 1"), 3);
 
-    // порожній документ: грошова сторона та стаття як в останньому, решта пуста
+    // Порожній документ не успадковує рахунків чи статті доходу.
     save(&c, &receipt("4")).unwrap();
     let empty = blank(&c, "ПриходныйКассовыйОрдер", "").unwrap();
     assert_eq!(empty.lines[0].amount, "");
-    assert_eq!(empty.lines[0].dt.account, "30");
+    assert!(empty.lines[0].dt.account.is_empty());
+    assert!(empty.lines[0].ct.account.is_empty());
+    assert!(empty.lines[0].income.is_empty());
+    assert!(empty.operation.is_empty() && empty.source.is_empty());
+    assert!(empty.organization.is_empty() && empty.currency.is_empty());
     assert!(empty.lines[0].ct.dims.iter().all(|d| d.value.is_empty()));
     let last = document(&c, &id).unwrap();
     assert!(last.own && last.form.as_deref() == Some("ПриходныйКассовыйОрдер"));

@@ -78,11 +78,11 @@ Die Schaltfläche oben rechts legt das Datum fest, bis zu dem (einschließlich) 
 
 ## Schreiben und Buchen in der 1C-Basis
 
-In der Basisliste schreiben „In der 1C-Basis buchen…“ und „In der 1C-Basis stornieren…“ die hier erfassten Belege direkt in eine Datei `1Cv8.1CD` und buchen sie bzw. heben die Buchung auf. Wählen Sie nur eine **Kopie**; 1C muss geschlossen sein. Vorher wird daneben eine Kopie der Datei angelegt (`…before-oblik-…`). Derzeit werden nur Kopien vorhandener Belege übertragen. Lohnabrechnungen und Zahlungslisten können bereits gebucht und storniert werden, die Übertragung neuer solcher Belege aus dem Programm ist aber noch nicht geprüft.
+Testzweig. Schließen Sie 1C und wählen Sie zum Buchen oder Stornieren nur eine separate Kopie von 1Cv8.1CD. Daneben wird eine vollständige Sicherung angelegt. Die beiden neuesten bleiben erhalten. „Aus Beleg erstellen“ übernimmt Felder des gewählten Belegs. Die Übertragung neuer Belege ohne Vorlage und neuer Lohnbelege ist in 1C noch zu prüfen. Prüfen Sie jedes Ergebnis.
 
 ## Kassenbuch
 
-Unter „Bank und Kasse“ erstellt der Reiter „Kassenbuch“ für einen Zeitraum das Kassenbuch (KO-4) und das Belegjournal (KO-3) aus den Buchungen des Kassenkontos und öffnet sie zum Druck. Ein Blatt je Tag mit Bewegung; die Nummerierung beginnt jedes Jahr neu. Prüfen Sie das Formular gegen das geltende Muster.
+Unter Bank und Kasse wählen Sie Währung und Zeitraum für KO-4 oder KO-3. Für Fremdwährungen gelten die Fremdwährungsbeträge der Konten 302. Legen Sie die erste Blattnummer des Jahres und das Zeilenlimit für KO-4 fest. Null bedeutet ein Blatt pro Tag. Der Saldo wird übertragen. Nach einer Warnung vor negativem Bestand können Sie weiterdrucken. Prüfen Sie die aktuelle Formularvorlage.
 
 ## Sicherungen
 „Sicherung…“ in der Datenbankliste speichert eine eigene Datenbankdatei. „Aus Liste entfernen“ löscht die Datei nicht.

@@ -123,6 +123,7 @@ function renderPayout() {
       operation => changeOperation(operation))),
     field(T("Коментар"), input(doc.comment, v => doc.comment = v)));
 
+  headerChoices(head, data, doc);
   const money = el("div", undefined, "form-head");
   money.append(field(T("Рахунок"), select(
     [["", T("— рахунок —")], ...data.accounts.map(a => [a.id, `${a.code} ${a.title}`])],

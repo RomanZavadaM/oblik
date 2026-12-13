@@ -1,7 +1,7 @@
 //! Товарні документи: переміщення, списання, надходження та реалізація.
 //! Списання партій (ФІФО) спільне для всіх.
 use crate::input::{
-    self, entry, parse_scaled, settle, usual, values_of, Form, Input, Posting, Scheme, Side, Values,
+    self, entry, parse_scaled, settle, values_of, Form, Input, Posting, Scheme, Side, Values,
 };
 use crate::meta::{self, Table};
 use crate::{hex, key, scaled, shown, unhex, unkey};
@@ -47,7 +47,7 @@ pub struct Row {
     pub account_to: String,
     pub quantity: String,
     pub amount: String,
-    /// Податкове призначення; порожнє — як в останньому такому рядку цього товару.
+    /// Податкове призначення; успадковується тільки з підстави.
     pub tax: String,
     /// Рахунок витрат (придбана послуга) чи доходу (реалізація) з аналітикою.
     pub side: Side,
@@ -381,7 +381,6 @@ fn content(scheme: Scheme, service: bool) -> &'static str {
 pub(crate) fn post<'a>(
     c: &Connection,
     form: &Form,
-    table: &Table,
     input: &Input,
     id: &[u8],
     period: &str,
@@ -394,7 +393,7 @@ pub(crate) fn post<'a>(
         return Err(Error("Додайте хоча б один рядок.".into()));
     }
     let doc = Value::Blob(id.to_vec());
-    let organization = usual(c, table, "Организация")?;
+    let organization = input::selected_id(&input.organization)?;
     let source = match input.source.as_str() {
         "" => Value::Null,
         s => Value::Blob(unhex(s)?),
@@ -671,7 +670,7 @@ pub(crate) fn post<'a>(
                 Value::Blob(unhex(&goods.settlement)?),
             ),
             ("СуммаДокумента", Value::Integer(total)),
-            ("ВалютаДокумента", usual(c, table, "ВалютаДокумента")?),
+            ("ВалютаДокумента", input::selected_id(&input.currency)?),
             ("КурсВзаиморасчетов", Value::Integer(10_000)),
             ("КратностьВзаиморасчетов", Value::Integer(1)),
         ]),
@@ -838,44 +837,15 @@ pub(crate) fn titles(c: &Connection, goods: &Goods) -> Result<BTreeMap<String, S
     Ok(out)
 }
 
-/// Порожній документ зі складами та рахунками, як в останньому такому.
-pub(crate) fn blank(
-    c: &Connection,
-    form: &Form,
-    table: &Table,
-) -> Result<(Goods, BTreeMap<String, String>)> {
-    let last: Option<Value> = c
-        .query_row(
-            &format!(
-                "SELECT {id} FROM t{} WHERE EXISTS
-                     (SELECT 1 FROM entry WHERE doc = {id} AND active = 1)
-                 ORDER BY {} DESC LIMIT 1",
-                table.id,
-                table.sql("Date_Time"),
-                id = table.sql("ID"),
-            ),
-            [],
-            |r| r.get(0),
-        )
-        .optional()?;
-    let mut goods = match &last {
-        Some(id) => read(c, form, table, id)?,
-        None => Goods::default(),
-    };
-    // з останнього документа беруться звички, а не зміст
-    let mut row = goods.rows.first().cloned().unwrap_or_default();
-    row.item.clear();
-    row.tax.clear();
-    row.quantity.clear();
-    row.amount.clear();
-    row.service = row.service || form.scheme == Scheme::Sale;
-    if matches!(form.scheme, Scheme::Purchase | Scheme::Sale) {
-        goods.counterparty.clear();
-        goods.contract.clear();
+/// Перша позиція порожня, вид рядка визначає форма.
+pub(crate) fn blank(form: &Form) -> Goods {
+    Goods {
+        rows: vec![Row {
+            service: form.scheme == Scheme::Sale,
+            ..Row::default()
+        }],
+        ..Goods::default()
     }
-    goods.rows = vec![row];
-    let titles = titles(c, &goods)?;
-    Ok((goods, titles))
 }
 
 #[cfg(test)]

@@ -85,6 +85,17 @@ function sideFields(side, title, auto) {
   return box;
 }
 
+function headerChoices(head, data, doc) {
+  for (const [key, choices, label] of [
+    ["organization", data.organizations, T("Організація")],
+    ["currency", data.currencies, T("Валюта документа")]
+  ]) {
+    if (!choices.length) continue;
+    const options = [["", "—"], ...choices.map(o => [o.value, o.title])];
+    head.append(field(label, select(options, doc[key], value => doc[key] = value)));
+  }
+}
+
 function renderForm() {
   const { data, input: doc } = entering;
   if (doc.salary) return renderSalary();
@@ -103,6 +114,7 @@ function renderForm() {
       doc.operation,
       operation => changeOperation(operation))));
   }
+  headerChoices(head, data, doc);
   head.append(field(T("Коментар"), input(doc.comment, v => doc.comment = v)));
   const body = [head];
 
@@ -202,6 +214,7 @@ function renderGoods() {
       doc.operation,
       v => doc.operation = v)));
   }
+  headerChoices(head, data, doc);
   head.append(field(T("Коментар"), input(doc.comment, v => doc.comment = v)));
   const body = [head];
 
@@ -304,17 +317,13 @@ async function changeOperation(operation) {
   const { data, input: doc } = entering;
   doc.operation = operation;
   if (data.form.money === "no" || doc.id) return;
-  // звичні рахунки для вибраної операції; дата, номер і суми лишаються
+  // Зміна звичайної операції не очищає вже заповнені рядки.
   const sample = await load("blank", { form: doc.form, operation });
-  if (!sample || entering.input !== doc) return;
+  if (!sample || entering.input !== doc || doc.operation !== operation) return;
   // виплата за відомостями має інший вигляд, ніж звичайні рядки
   if (sample.payout) {
     doc.payout = sample.payout;
     doc.lines = [];
-  } else if (sample.lines.length) {
-    sample.lines[0].amount = doc.lines[0]?.amount ?? "";
-    doc.lines = sample.lines;
-    doc.payout = null;
   } else if (doc.payout) {
     doc.payout = null;
     doc.lines = [emptyLine()];
