@@ -261,7 +261,7 @@ pub fn time_xlsx(c: &Connection, month: &str) -> Result<Vec<u8>> {
         ],
         0..0,
     );
-    let mut days = Sheet::new("За днями", &[36, 16, 14, 14, 14, 14, 14, 14, 24]);
+    let mut days = Sheet::new("За днями", &[36, 16, 14, 14, 14, 14, 14, 14, 24, 52]);
     days.line(&["Відмітки за днями", month], 0..0);
     days.line(
         &[
@@ -274,6 +274,7 @@ pub fn time_xlsx(c: &Connection, month: &str) -> Result<Vec<u8>> {
             "Вечірні",
             "Надурочні",
             "Джерело",
+            "До нарахування",
         ],
         0..0,
     );
@@ -318,6 +319,7 @@ pub fn time_xlsx(c: &Connection, month: &str) -> Result<Vec<u8>> {
                     &cell.evening,
                     &cell.overtime,
                     origin,
+                    &cell.checks.join(", "),
                 ],
                 3..8,
             );

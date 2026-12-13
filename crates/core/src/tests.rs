@@ -2238,3 +2238,40 @@ fn company_scope_follows_balance_card_and_analytics() {
     assert_eq!(by.total_kopecks, [0, 10000, 0, 2550, 0, 12550]);
     assert!(trial_balance_for(&c, from, to, "zz").is_err());
 }
+
+#[test]
+fn review_shows_missing_days_and_a_manual_mark_during_leave() {
+    let (_dir, c) = base();
+    with_salary(&c);
+    let row = || timesheet(&c, "2026-03").unwrap().rows.remove(0);
+    assert!(row().days[0].checks.is_empty());
+    assert_eq!(row().days[1].checks.len(), 1);
+    timesheet_fill(&c, "2026-03", "bb1").unwrap();
+    assert!(row().days[1].checks.is_empty());
+    let leave = Leave {
+        since: "2026-03-02".into(),
+        till: "2026-03-02".into(),
+        code: "НА".into(),
+        basis: String::new(),
+        order: 0,
+    };
+    leave_save(&c, "bb1", "", &leave).unwrap();
+    assert!(row().days[1].period);
+    let mark = Mark {
+        employee: "bb1".into(),
+        date: leave.since,
+        code: "Р".into(),
+        hours: "6".into(),
+        night: String::new(),
+        evening: String::new(),
+        overtime: String::new(),
+    };
+    timesheet_mark(&c, &mark).unwrap();
+    let current = row();
+    assert_eq!(current.days[1].checks.len(), 2);
+    assert_eq!(current.days[1].hours, "6");
+    let mut input = blank(&c, "НачислениеЗарплаты", "").unwrap();
+    input.date = "2026-03-31".into();
+    let salary = salary_count(&c, &input, true).unwrap();
+    assert!(salary.warnings.iter().any(|w| w.contains("суперечливі")));
+}

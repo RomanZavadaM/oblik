@@ -104,3 +104,5 @@ In the cash book choose a start date and check numbers. The full start year cove
 In Operations open Before month-end close. Choose the month and optionally include 91. Compare opening balances, movements and closing balances by company. Accounts 79 and 443 are shown for review. The result account is indicative. No postings are made.
 
 In the trial balance select a company, all companies or unassigned entries. The opening, activity and closing balances, the account card opened from a row and its analytics share that selection. The journal has separate filters.
+
+Before payroll expand ⚠ in the timesheet to see missing marks, conflicting absences, schedule changes and hour differences. Check source records. The daily Excel sheet lists these issues without correcting entries.

@@ -104,3 +104,5 @@ Im Kassenbuch Startdatum wählen und Nummern prüfen. Das gesamte Startjahr umfa
 Unter Vorgänge die Ansicht vor dem Monatsabschluss öffnen. Monat wählen und bei Bedarf 91 einbeziehen. Anfangsbestände, Bewegungen und Endbestände je Unternehmen vergleichen. 79 und 443 dienen der Kontrolle. Das Ergebniskonto ist ein Hinweis. Keine Buchungen.
 
 In der Saldenliste ein Unternehmen, alle oder nicht zugeordnete Buchungen wählen. Anfangssaldo, Bewegungen, Endsaldo, das aus der Zeile geöffnete Kontoblatt und dessen Analyse verwenden dieselbe Auswahl. Das Journal hat eigene Filter.
+
+Vor der Abrechnung ⚠ im Stundenzettel öffnen. Fehlende Einträge, widersprüchliche Abwesenheiten, Planänderungen und Stundenabweichungen mit Belegen prüfen. Das Excel-Tagesblatt zeigt Hinweise ohne Korrektur.

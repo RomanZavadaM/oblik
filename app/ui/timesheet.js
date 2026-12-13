@@ -189,6 +189,10 @@ function dayButton(row, cellData, day) {
   const extra = [c.night && T("нічні {}", c.night), c.evening && T("вечірні {}", c.evening), c.overtime && T("надурочні {}", c.overtime), c.planned && T("з графіка"), c.period && T("тривала відсутність")].filter(Boolean);
   const b = timeButton(c.code ? [c.code, c.hours].filter(Boolean).join(" ") : c.out ? "" : "·", () => markDay(row, day), "day");
   b.disabled = c.out;
+  if (c.checks.length) {
+    b.textContent = "⚠ " + b.textContent;
+    extra.push(...c.checks.map(TR));
+  }
   b.classList.toggle("planned", c.planned);
   b.classList.toggle("period", c.period);
   b.classList.toggle("off", !c.plan);
@@ -196,6 +200,31 @@ function dayButton(row, cellData, day) {
   b.title = [`${row.name}, ${isoDay(dateOf(day))}`, c.plan ? T("за графіком {} год", c.plan) : T("вихідний за графіком"), ...extra].join("; ");
   b.setAttribute("aria-label", `${b.title}: ${c.code}`);
   return b;
+}
+
+function timeChecks(rows) {
+  const box = el("details");
+  const list = el("ul");
+  let count = 0;
+  for (const row of rows) {
+    const byReason = new Map();
+    row.days.forEach((day, index) => {
+      if (day.checks.length) count++;
+      for (const key of day.checks) {
+        if (!byReason.has(key)) byReason.set(key, []);
+        byReason.get(key).push(index + 1);
+      }
+    });
+    for (const [reason, dates] of byReason) {
+      const item = el("li");
+      item.append(timeButton(row.name, () => chooseEmployee(row), "value"),
+        document.createTextNode(" · " + TR(reason) + " · " + dates.join(", ")));
+      list.append(item);
+    }
+  }
+  if (!count) return el("p", T("Зауважень до відміток немає."), "hint");
+  box.append(el("summary", T("До нарахування перевірте дні з позначкою ⚠ ({})", count)), list);
+  return box;
 }
 
 function renderTimesheet() {
@@ -218,6 +247,7 @@ function renderTimesheet() {
     }
   }
   const content = [tools, el("p", T("Виберіть відмітку й клацайте по днях. Клацніть прізвище, щоб задати відсутність або режим роботи. Крапка — день без відмітки."), "hint")];
+  if (data.rows.length) content.push(timeChecks(data.rows));
   if (timeView.who) content.push(leaveBlock(), regimeBlock());
 
   if (!data.rows.length) content.push(el("p", T("У цьому місяці працівників у базі немає."), "hint"));

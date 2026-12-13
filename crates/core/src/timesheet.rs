@@ -724,6 +724,8 @@ pub struct TimeCode {
 
 #[derive(Debug, Serialize)]
 pub struct TimeCell {
+    /// Підказки для перевірки до нарахування. Відміток не змінюють.
+    pub checks: Vec<&'static str>,
     pub code: String,
     pub hours: String,
     pub night: String,
@@ -775,6 +777,10 @@ pub struct Timesheet {
     /// За законом: `work`, `short`, `rest`.
     pub calendar: Vec<&'static str>,
     pub rows: Vec<TimeRow>,
+}
+
+fn conflicting(fact: &Fact, leave: Option<&Leave>, norm: i64) -> bool {
+    leave.is_some_and(|l| l.code != fact.code) || (fact.planned && fact.minutes != norm)
 }
 
 fn row(c: &Connection, plan: &Plan, month: &str, member: &Member) -> Result<TimeRow> {
@@ -858,7 +864,29 @@ fn row(c: &Connection, plan: &Plan, month: &str, member: &Member) -> Result<Time
         night += fact.night;
         evening += fact.evening;
         overtime += fact.overtime;
+        let mut checks = Vec::new();
+        if !employed && mark.is_some() {
+            checks.push("Відмітка поза періодом роботи");
+        }
+        if employed && leaves.iter().filter(|l| l.covers(&date)).nth(1).is_some() {
+            checks.push("Перетин відсутностей");
+        }
+        if mark.is_none() && leave.is_none() && norm > 0 {
+            checks.push("Немає відмітки за робочий день");
+        }
+        if let Some(f) = mark {
+            if leave.is_some_and(|l| l.code != f.code) {
+                checks.push("Відмітка суперечить відсутності");
+            }
+            if employed && f.planned && f.minutes != norm {
+                checks.push("Графік змінився після заповнення");
+            }
+            if employed && !f.planned && kind_of(&f.code) == Some(Kind::Work) && f.minutes != norm {
+                checks.push("Робочі години відрізняються від плану");
+            }
+        }
         out.days.push(TimeCell {
+            checks,
             code: fact.code,
             hours: hours(fact.minutes),
             night: hours(fact.night),
@@ -1064,6 +1092,7 @@ pub(crate) struct Worked {
     pub standard: bool,
     /// Частину робочих днів без відмітки взято з графіка.
     pub assumed: bool,
+    pub conflict: bool,
     /// Нічні, вечірні й надурочні хвилини.
     pub night: i64,
     pub evening: i64,
@@ -1109,8 +1138,14 @@ pub(crate) fn worked(
     let regimes = read_regimes(c, id)?;
     let (mut days, mut total, mut missed, mut extra, mut assumed) = (0, 0, false, false, false);
     let (mut night, mut evening, mut overtime) = (0, 0, 0);
+    let mut conflict = false;
     for day in from..=to {
         let norm = plan.minutes(&regimes, day);
+        let date = calendar::date(year, month, day);
+        conflict |= leaves.iter().filter(|l| l.covers(&date)).nth(1).is_some();
+        if let Some(f) = facts.get(&day) {
+            conflict |= conflicting(f, leave(day), norm);
+        }
         let (code, worked, supplement) = match (facts.get(&day), leave(day)) {
             (Some(f), _) => (
                 f.code.as_str(),
@@ -1120,7 +1155,7 @@ pub(crate) fn worked(
             (None, Some(l)) => (l.code.as_str(), 0, false),
             (None, None) if norm == 0 => continue,
             (None, None) if away => {
-                assumed = marked;
+                assumed = true;
                 ("Р", norm, false)
             }
             (None, None) => return Ok(Sheet::Partial),
@@ -1152,6 +1187,7 @@ pub(crate) fn worked(
             .iter()
             .all(|r| r.kind == Regime::default().kind && r.hours == Regime::default().hours),
         assumed,
+        conflict,
         night,
         evening,
         overtime,

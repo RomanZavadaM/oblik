@@ -104,3 +104,5 @@ Dans le livre de caisse, choisissez la date de début puis vérifiez les numéro
 Dans Opérations, ouvrez la vue avant clôture mensuelle. Choisissez le mois et incluez 91 au besoin. Comparez les soldes initiaux, mouvements et soldes finaux par entreprise. 79 et 443 servent au contrôle. Le compte de résultat est indicatif. Aucune écriture créée.
 
 Dans la balance, choisissez une entreprise, toutes ou les écritures sans entreprise. La sélection s’applique aux soldes, aux mouvements, à la fiche ouverte depuis la ligne et à son analyse. Le journal a ses propres filtres.
+
+Avant la paie, dépliez ⚠ et comparez les pointages manquants, conflits d’absence, changements de planning et écarts horaires aux justificatifs. La feuille Excel par jour les indique sans correction.

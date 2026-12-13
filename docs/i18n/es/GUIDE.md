@@ -104,3 +104,5 @@ En el libro de caja seleccione la fecha inicial y revise los números. Se usa to
 En Operaciones abra la vista previa al cierre mensual. Elija el mes y, si procede, incluya 91. Compare saldos iniciales, movimientos y saldos finales por empresa. 79 y 443 sirven para revisar. La cuenta de resultados es orientativa. No se crean asientos.
 
 Seleccione una empresa, todas o los asientos sin empresa en el balance de comprobación. La selección se aplica a saldos, movimientos, ficha abierta desde la fila y su análisis. El diario tiene filtros propios.
+
+Antes de la nómina abra ⚠ en el parte. Revise con los originales las marcas ausentes, conflictos de ausencias, cambios de horario y diferencias de horas. La hoja diaria de Excel los muestra sin corregirlos.

@@ -697,6 +697,12 @@ pub(crate) fn fill(
             let sheet =
                 timesheet::worked(c, &employee, m.year, m.month, day_of(&from), day_of(&to))?;
             if let timesheet::Sheet::Full(away) = &sheet {
+                if away.conflict {
+                    warn(
+                        &mut out,
+                        format!("{name}: перевірте суперечливі відмітки у табелі."),
+                    );
+                }
                 // оплачувану відсутність нараховують вручну, тому її рядок лишається
                 if away.days == 0 && !away.extra {
                     let name = title(c, &employee)?;
