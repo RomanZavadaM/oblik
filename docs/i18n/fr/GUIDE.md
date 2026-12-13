@@ -97,12 +97,22 @@ Dans Paie et personnel, ouvrez le contrôle des cotisations, choisissez un mois 
 
 Dans la feuille de temps ou le contrôle des cotisations, choisissez un mois puis Excel (.xlsx). La feuille de temps comprend une synthèse, les données journalières avec leur origine et les codes. Les données exportées sont celles enregistrées à cet instant. Utilisez le bouton dédié pour imprimer P-5. Modifier le classeur ne change pas la base. Protégez les fichiers du personnel.
 
+Dans la feuille mensuelle, les heures figurent sous les codes et les totaux à droite. Le fichier Excel avant clôture reprend les soldes, mouvements et le choix pour 91. Les deux classeurs sont distincts.
+
+## Entreprises et caisse
+
 S’il y a plusieurs entreprises, choisissez celle du livre de caisse avant impression. Les opérations sans entreprise sont séparées. Les sorties de stock et l’imputation des paiements sont limitées à cette entreprise. L’affectation fiscale du lot doit aussi correspondre.
 
 Dans le livre de caisse, choisissez la date de début puis vérifiez les numéros. Toute l’année initiale est couverte, toutes caisses confondues, par entreprise et sens. 001 et 1 sont identiques. Les trous possibles vont de 1 au plus grand numéro. Ouvrez la pièce par numéro ou date. Aucune renumérotation.
 
+## Contrôle avant clôture
+
 Dans Opérations, ouvrez la vue avant clôture mensuelle. Choisissez le mois et incluez 91 au besoin. Comparez les soldes initiaux, mouvements et soldes finaux par entreprise. 79 et 443 servent au contrôle. Le compte de résultat est indicatif. Aucune écriture créée.
 
+## Balance par entreprise
+
 Dans la balance, choisissez une entreprise, toutes ou les écritures sans entreprise. La sélection s’applique aux soldes, aux mouvements, à la fiche ouverte depuis la ligne et à son analyse. Le journal a ses propres filtres.
+
+## Vérification des pointages
 
 Avant la paie, dépliez ⚠ et comparez les pointages manquants, conflits d’absence, changements de planning et écarts horaires aux justificatifs. La feuille Excel par jour les indique sans correction.

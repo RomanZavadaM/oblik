@@ -198,6 +198,7 @@ async function openWork(name) {
   $("title").textContent = name;
   $("lock").textContent = "";
   showLock();
+  for (const id of ["time-saved", "esv-saved", "closing-saved"]) $(id).textContent = "";
   $("ledger-company").replaceChildren(new Option(T("Усі організації"), ""));
   for (const id of ["closing-table", "order-result", "esv-table", "balance-table", "journal-table", "journal-pager", "journal-sum", "card-table", "analytics-table", "document-body", "rows-table", "tables", "rows-pager", "group", "tabs", "flow", "policy-sections", "policy-body", "time-body", "order-body"]) $(id).replaceChildren();
   Object.assign(timeView, { month: "", data: null, who: null, regimes: [], edit: null, leaves: [], leave: null });
@@ -301,8 +302,9 @@ async function showBalance() {
 
 // журнал проводок: спершу за період відомості, далі за власний відбір
 // касова книга й журнал ордерів відкриваються одразу як друковані форми
-for (const id of ["time", "esv"]) {
+for (const id of ["time", "esv", "closing"]) {
   const button = $(id + "-xlsx");
+  $(id + "-month").addEventListener("input", () => { $(id + "-saved").textContent = ""; });
   button.onclick = async () => {
     const field = $(id + "-month");
     const status = $(id + "-saved");
@@ -310,8 +312,10 @@ for (const id of ["time", "esv"]) {
     if (!field.value || !field.reportValidity()) return;
     button.disabled = true;
     try {
-      const done = await load("export_workbook", { month: field.value, esv: id === "esv", title: T("Зберегти книгу Excel") });
-      if (done) status.textContent = T("Збережено в таблицю.");
+      const month = field.value;
+      const overhead = id === "closing" ? $("closing-overhead").checked : null;
+      const done = await load("export_workbook", { month, overhead, esv: id === "esv", title: T("Зберегти книгу Excel") });
+      if (done && month === field.value && (overhead === null || overhead === $("closing-overhead").checked)) status.textContent = T("Збережено в таблицю.");
     } finally {
       button.disabled = false;
     }
@@ -326,6 +330,7 @@ function openClosing() {
 }
 
 function clearClosing() {
+  $("closing-saved").textContent = "";
   view.closingRequest = null;
   $("closing-table").replaceChildren();
 }

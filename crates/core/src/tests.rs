@@ -2209,6 +2209,10 @@ fn closing_review_keeps_old_balances_and_does_not_post() {
     let with_91 = closing_review(&c, "2026-01", true).unwrap();
     assert_eq!(with_91[3].target, "791");
     assert_eq!(with_91[3].cells[2], "1,20");
+    let workbook = closing_xlsx(&c, "2026-01", true).unwrap();
+    if let Some(path) = std::env::var_os("OBLIK_TEST_CLOSING_XLSX") {
+        std::fs::write(path, workbook).unwrap();
+    }
     assert!(closing_review(&c, "2026-13", false).is_err());
     assert_eq!(c.total_changes(), before);
 }

@@ -1,4 +1,4 @@
-//! Дві книги для аналізу. Текст з бази записується як inlineStr, формули не створюються.
+//! Книги для аналізу. Текст з бази записується як inlineStr, формули не створюються.
 use crate::{esv_review, timesheet};
 use oblik_storage::rusqlite::Connection;
 use oblik_storage::{Error, Result};
@@ -239,6 +239,47 @@ pub fn esv_xlsx(c: &Connection, month: &str) -> Result<Vec<u8>> {
     package(vec![sheet])
 }
 
+pub fn closing_xlsx(c: &Connection, month: &str, overhead: bool) -> Result<Vec<u8>> {
+    let rows = crate::closing_review(c, month, overhead)?;
+    if rows.is_empty() {
+        return Err(Error(
+            "Немає сальдо й оборотів за вибраними рахунками.".into(),
+        ));
+    }
+    let mut sheet = Sheet::new("Перевірка", &[40, 16, 42, 20, 18, 18, 18, 18, 18, 18]);
+    let mode = if overhead { "91 → 791" } else { "91 окремо" };
+    sheet.line(
+        &["Перед закриттям місяця", month, "Без проведення", mode],
+        0..0,
+    );
+    sheet.line(
+        &[
+            "Організація",
+            "Рахунок",
+            "Назва",
+            "Рахунок результату",
+            "Сальдо поч. Дт",
+            "Сальдо поч. Кт",
+            "Оборот Дт",
+            "Оборот Кт",
+            "Сальдо кін. Дт",
+            "Сальдо кін. Кт",
+        ],
+        0..0,
+    );
+    for row in rows {
+        let company = if row.company.is_empty() {
+            "Без організації"
+        } else {
+            &row.company
+        };
+        let mut cells: Vec<&str> = vec![company, &row.code, &row.title, row.target];
+        cells.extend(row.cells.iter().map(String::as_str));
+        sheet.line(&cells, 4..10);
+    }
+    package(vec![sheet])
+}
+
 pub fn time_xlsx(c: &Connection, month: &str) -> Result<Vec<u8>> {
     let data = timesheet(c, month)?;
     let widths = [36, 25, 30, 14, 14, 14, 14, 14, 14, 14, 14, 16];
@@ -278,7 +319,26 @@ pub fn time_xlsx(c: &Connection, month: &str) -> Result<Vec<u8>> {
         ],
         0..0,
     );
+    let count = data.calendar.len();
+    let mut widths = vec![36, 14];
+    widths.resize(count + 2, 8);
+    widths.extend([12, 12]);
+    let mut grid = Sheet::new("Місяць", &widths);
+    grid.line(&["Табель за місяць", month], 0..0);
+    let labels: Vec<_> = (1..=count).map(|n| n.to_string()).collect();
+    let mut header = vec!["Працівник", "Показник"];
+    header.extend(labels.iter().map(String::as_str));
+    header.extend(["Дні", "Години"]);
+    grid.line(&header, 0..0);
     for row in data.rows {
+        let mut marks = vec![row.name.as_str(), "Код"];
+        marks.extend(row.days.iter().map(|day| day.code.as_str()));
+        grid.line(&marks, 0..0);
+        let mut amounts = vec![row.name.as_str(), "Години"];
+        amounts.extend(row.days.iter().map(|day| day.hours.as_str()));
+        let total = (row.worked_days + row.rest_days).to_string();
+        amounts.extend([total.as_str(), row.worked_hours.as_str()]);
+        grid.line(&amounts, 2..amounts.len());
         summary.line(
             &[
                 &row.name,
@@ -331,7 +391,7 @@ pub fn time_xlsx(c: &Connection, month: &str) -> Result<Vec<u8>> {
     for code in data.codes {
         codes.line(&[&code.code, &code.number, &code.title], 0..0);
     }
-    package(vec![summary, days, codes])
+    package(vec![summary, days, codes, grid])
 }
 
 #[cfg(test)]

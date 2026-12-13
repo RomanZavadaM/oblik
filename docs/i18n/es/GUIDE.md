@@ -97,12 +97,22 @@ En Nóminas y personal, abra la revisión de cotizaciones, elija un mes y genere
 
 Elija un mes en el parte de horas o en la revisión de cotizaciones y pulse Excel (.xlsx). El parte incluye resumen, registros diarios con su origen y códigos. Se exportan los datos guardados en ese momento. Para imprimir P-5 use el botón específico. La edición del libro no modifica la base. Proteja los archivos de personal.
 
+En la hoja mensual, las horas van debajo de los códigos y los totales a la derecha. El Excel previo al cierre guarda saldos, movimientos y la opción de 91. Son libros separados para análisis.
+
+## Empresas y caja
+
 Si hay varias empresas, seleccione una antes de imprimir el libro de caja. Los movimientos sin empresa se separan. Las salidas y la aplicación de pagos solo consideran la empresa elegida. También debe coincidir el destino fiscal del lote.
 
 En el libro de caja seleccione la fecha inicial y revise los números. Se usa todo el año inicial, todas las cajas, por empresa y sentido. 001 y 1 son iguales. Se buscan saltos del 1 al mayor número. Abra el comprobante por número o fecha. No se renumera.
 
+## Revisión previa al cierre
+
 En Operaciones abra la vista previa al cierre mensual. Elija el mes y, si procede, incluya 91. Compare saldos iniciales, movimientos y saldos finales por empresa. 79 y 443 sirven para revisar. La cuenta de resultados es orientativa. No se crean asientos.
 
+## Balance por empresa
+
 Seleccione una empresa, todas o los asientos sin empresa en el balance de comprobación. La selección se aplica a saldos, movimientos, ficha abierta desde la fila y su análisis. El diario tiene filtros propios.
+
+## Revisión de horas
 
 Antes de la nómina abra ⚠ en el parte. Revise con los originales las marcas ausentes, conflictos de ausencias, cambios de horario y diferencias de horas. La hoja diaria de Excel los muestra sin corregirlos.

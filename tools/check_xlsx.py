@@ -1,4 +1,4 @@
-"""Незалежне читання структури обох тестових XLSX без встановлення пакетів."""
+"""Незалежне читання структури тестових XLSX без встановлення пакетів."""
 import posixpath
 import sys
 import xml.etree.ElementTree as ET
@@ -42,7 +42,15 @@ if __name__ == "__main__":
         codes = ET.fromstring(z.read("xl/worksheets/sheet3.xml"))
         n_codes = len(codes.findall(f"{S}sheetData/{S}row"))
         assert n_codes > 2
-    summary, days, _ = check(sys.argv[1], ["Зведення", "За днями", "Позначення"], [3, 33, n_codes])
+    summary, days, _, grid = check(sys.argv[1], ["Зведення", "За днями", "Позначення", "Місяць"],
+                                   [3, 33, n_codes, 4])
+    assert grid["C2"] == "1" and grid["AG2"] == "31"
+    assert grid["D3"] == "Р" and grid["D4"] == 8
+    assert grid["AH4"] == 22 and grid["AI4"] == summary["G3"]
+    closing, = check(sys.argv[3], ["Перевірка"], [6])
+    assert closing["D1"] == "91 → 791" and closing["D6"] == "791"
+    assert closing["B3"] == "70" and closing["J3"] == 125
+    assert closing["E5"] == closing["I5"] == 0.75
     assert summary["G3"] == 176
     assert days["B3"] == "2026-03-01" and days["B33"] == "2026-03-31"
     assert "З графіка" in days.values()

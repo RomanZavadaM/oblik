@@ -97,12 +97,22 @@ Vor dem Speichern eines Auszahlungsbelegs prüft Oblik den Bestand des Unternehm
 
 Im Stundenzettel oder in der Beitragsprüfung Monat wählen und Excel (.xlsx) anklicken. Die Arbeitsmappe zum Stundenzettel enthält Übersicht, Tageswerte mit Quelle und Zeichenerklärung. Sie zeigt die beim Export gespeicherten Daten. P-5 separat drucken. Änderungen in Excel ändern die Datenbank nicht. Personaldaten geschützt speichern.
 
+Im Monatsblatt stehen unter den Codes die Stunden und rechts die Summen. Der Excel-Export vor dem Abschluss enthält Salden, Bewegungen und die Auswahl für 91. Die Arbeitsmappen sind getrennt.
+
+## Unternehmen und Kasse
+
 Bei mehreren Unternehmen vor dem Kassenbuchdruck das Unternehmen wählen. Buchungen ohne Unternehmen sind separat. Lagerabgänge und Zahlungszuordnung gelten nur für das gewählte Unternehmen. Der Steuerzweck der Charge muss ebenfalls übereinstimmen.
 
 Im Kassenbuch Startdatum wählen und Nummern prüfen. Das gesamte Startjahr umfasst alle Kassen, getrennt nach Unternehmen und Richtung. 001 und 1 sind gleich. Mögliche Lücken werden von 1 bis zur höchsten Zahl geprüft. Belege über Nummer oder Datum öffnen. Keine Umnummerierung.
 
+## Prüfung vor Abschluss
+
 Unter Vorgänge die Ansicht vor dem Monatsabschluss öffnen. Monat wählen und bei Bedarf 91 einbeziehen. Anfangsbestände, Bewegungen und Endbestände je Unternehmen vergleichen. 79 und 443 dienen der Kontrolle. Das Ergebniskonto ist ein Hinweis. Keine Buchungen.
 
+## Saldenliste nach Unternehmen
+
 In der Saldenliste ein Unternehmen, alle oder nicht zugeordnete Buchungen wählen. Anfangssaldo, Bewegungen, Endsaldo, das aus der Zeile geöffnete Kontoblatt und dessen Analyse verwenden dieselbe Auswahl. Das Journal hat eigene Filter.
+
+## Zeiterfassung prüfen
 
 Vor der Abrechnung ⚠ im Stundenzettel öffnen. Fehlende Einträge, widersprüchliche Abwesenheiten, Planänderungen und Stundenabweichungen mit Belegen prüfen. Das Excel-Tagesblatt zeigt Hinweise ohne Korrektur.

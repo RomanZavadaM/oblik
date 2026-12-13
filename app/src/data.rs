@@ -323,8 +323,15 @@ pub async fn export_workbook(
     month: String,
     title: String,
     esv: bool,
+    overhead: Option<bool>,
 ) -> R<bool> {
-    let file = if esv { "ЄСВ" } else { "Табель" };
+    let file = if overhead.is_some() {
+        "Звірка"
+    } else if esv {
+        "ЄСВ"
+    } else {
+        "Табель"
+    };
     let suggested = safe_file_name(&format!("{file}_{month}"));
     let Some(target) = app
         .dialog()
@@ -345,7 +352,9 @@ pub async fn export_workbook(
         return Err("Потрібне розширення .xlsx".into());
     }
     let bytes = query(s, name, move |c| {
-        if esv {
+        if let Some(include) = overhead {
+            oblik_core::closing_xlsx(c, &month, include)
+        } else if esv {
             oblik_core::esv_xlsx(c, &month)
         } else {
             oblik_core::time_xlsx(c, &month)
