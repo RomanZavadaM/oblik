@@ -407,6 +407,21 @@ fn scratch_export_round_trip_without_foreign_fields() {
     .unwrap();
     {
         let mut db = Database::open_rw(&file).unwrap();
+        let original = std::fs::read(&file).unwrap();
+        for (bad, reset) in [
+            ("UPDATE t1 SET c4=x'01'", "UPDATE t1 SET c4=NULL"),
+            (
+                "UPDATE t1 SET c2='2026-02-29' WHERE c1='AA000000002'",
+                "UPDATE t1 SET c2='2026-01-01' WHERE c1='AA000000002'",
+            ),
+            ("UPDATE t2 SET c1=x'01'", "UPDATE t2 SET c1=NULL"),
+        ] {
+            c.execute_batch(bad).unwrap();
+            let rejected = db.export_documents(&c).unwrap().remove(0);
+            assert!(rejected.result.is_err());
+            assert_eq!(std::fs::read(&file).unwrap(), original);
+            c.execute_batch(reset).unwrap();
+        }
         let moved = db.export_documents(&c).unwrap().remove(0);
         assert_eq!(moved.result.unwrap(), 4);
     }

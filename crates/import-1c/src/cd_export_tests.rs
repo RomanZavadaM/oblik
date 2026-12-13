@@ -18,8 +18,21 @@ fn encodes_references_and_dates_as_the_file_stores_them() {
     assert_eq!(date("колись"), None);
     assert_eq!(
         source_of(r#"{"form":"x","source":"ab","order":""}"#),
-        "ab".to_string()
+        Some("ab".to_string())
     );
+    assert_eq!(source_of(r#"{ "source" : "cd" }"#).as_deref(), Some("cd"));
+    let nested = r#"{"nested":{"source":"ab"}}"#;
+    assert_eq!(source_of(nested).as_deref(), Some(""));
+    assert_eq!(source_of(r#"{"source":1}"#), None);
+    assert_eq!(source_of("{"), None);
+    assert!(valid_date("2000-02-29 23:59:59"));
+    assert!(valid_date("2024-02-29"));
+    assert!(!valid_date("2100-02-29"));
+    assert!(!valid_date("2025-02-29"));
+    assert!(!valid_date("2026-04-31"));
+    assert!(!valid_date("0000-01-01"));
+    assert!(!valid_date("2026-01-01 24:00:00"));
+    assert!(!valid_date("2026-01-01 00:00:0x"));
 }
 
 #[test]

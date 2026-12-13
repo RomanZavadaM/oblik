@@ -37,6 +37,37 @@ fn date(text: &str) -> Option<[u8; 7]> {
     (digits.len() == 14).then(|| std::array::from_fn(|i| digits[2 * i] << 4 | digits[2 * i + 1]))
 }
 
+fn valid_date(s: &str) -> bool {
+    if !s.is_ascii() || !matches!(s.len(), 10 | 19) {
+        return false;
+    }
+    if &s[4..5] != "-" || &s[7..8] != "-" {
+        return false;
+    }
+    if s.len() == 19 && (&s[10..11] != " " || &s[13..14] != ":" || &s[16..17] != ":") {
+        return false;
+    }
+    let expected = if s.len() == 10 { 8 } else { 14 };
+    if s.bytes().filter(u8::is_ascii_digit).count() != expected {
+        return false;
+    }
+    let Some([a, b, month, day, hour, min, sec]) = date(s) else {
+        return false;
+    };
+    // У файлі цифри десяткові, по дві в одному байті.
+    let year = u16::from_be_bytes([a, b]);
+    let number = |v: u8| (v >> 4) * 10 + (v & 15);
+    let leap = number(b) & 3 == 0 && (b != 0 || number(a) & 3 == 0);
+    let last = match month {
+        0x02 if leap => 0x29,
+        0x02 => 0x28,
+        0x04 | 0x06 | 0x09 | 0x11 => 0x30,
+        0x01..=0x12 => 0x31,
+        _ => return false,
+    };
+    year != 0 && day > 0 && day <= last && hour <= 0x23 && min <= 0x59 && sec <= 0x59
+}
+
 pub(super) struct Column {
     pub(super) field: String,
     pub(super) name: String,
@@ -203,15 +234,37 @@ fn initial(table: &Table, template: &[u8], based: bool) -> io::Result<Vec<u8>> {
     Ok(record)
 }
 
-/// Для нового документа не можна мовчки втрачати складені значення.
+/// Для нового документа не можна мовчки втрачати заповнені реквізити.
 fn check_parts(base: &Connection, table: &Table, row: &Row) -> io::Result<()> {
     for (field, cell) in row.values() {
         let key = format!("_{}", field.to_uppercase());
-        if *cell == Value::Null || table.field(&format!("{key}_TYPE")).is_none() {
+        if *cell == Value::Null || matches!(field.as_str(), "ID" | "Document" | "_Owner") {
+            continue;
+        }
+        if table.field(&format!("{key}_TYPE")).is_none()
+            && table.field(&format!("{key}_RRREF")).is_none()
+        {
+            let index = table
+                .field(&format!("{key}RREF"))
+                .or_else(|| table.field(&key))
+                .ok_or_else(|| refuse("у копії немає реквізиту нового документа"))?;
+            let valid = match (table.fields[index].kind, cell) {
+                (FieldType::Bool, Value::Integer(0 | 1))
+                | (FieldType::Number, Value::Integer(_))
+                | (FieldType::Fixed | FieldType::Varying, Value::Text(_)) => true,
+                (FieldType::Date, Value::Text(s)) => valid_date(s),
+                (FieldType::Binary, Value::Blob(id)) => id.len() == 16,
+                (FieldType::Text, Value::Text(s)) => s.is_empty(),
+                _ => false,
+            };
+            if !valid {
+                return Err(refuse("неправильне значення реквізиту нового документа"));
+            }
             continue;
         }
         if let Value::Blob(id) = cell {
             if id.len() == 16
+                && table.field(&format!("{key}_TYPE")).is_some()
                 && table.field(&format!("{key}_RRREF")).is_some()
                 && table.field(&format!("{key}_RTREF")).is_some()
                 && (id.as_slice() == [0; 16] || table_number(base, id).is_some())
@@ -353,7 +406,7 @@ pub struct Moved {
 
 struct Own {
     id: Vec<u8>,
-    source: String,
+    source: Option<String>,
 }
 
 pub(super) fn hex_bytes(text: &str) -> Option<Vec<u8>> {
@@ -367,12 +420,12 @@ pub(super) fn hex_bytes(text: &str) -> Option<Vec<u8>> {
 }
 
 /// Значення рядка `"source":"…"` у записаному вводі.
-pub(super) fn source_of(input: &str) -> String {
-    input
-        .split_once("\"source\":\"")
-        .and_then(|(_, rest)| rest.split('"').next())
-        .unwrap_or_default()
-        .to_string()
+pub(super) fn source_of(input: &str) -> Option<String> {
+    let data: serde_json::Value = serde_json::from_str(input).ok()?;
+    match data.as_object()?.get("source") {
+        None => Some(String::new()),
+        Some(value) => Some(value.as_str()?.to_owned()),
+    }
 }
 
 impl Database {
@@ -434,8 +487,12 @@ impl Database {
             return Err(refuse("уже перенесений"));
         }
         // копія наявного документа бере його за зразок, документ з нуля — найсвіжіший того ж виду
-        let copied = hex_bytes(&own.source).and_then(|b| stored(&b));
-        if copied.is_none() && !own.source.is_empty() {
+        let origin = own
+            .source
+            .as_deref()
+            .ok_or_else(|| refuse("пошкоджено дані про підставу документа"))?;
+        let copied = hex_bytes(origin).and_then(|b| stored(&b));
+        if copied.is_none() && !origin.is_empty() {
             return Err(refuse("неправильне посилання на підставу"));
         }
         let source = match copied {
@@ -481,9 +538,6 @@ impl Database {
 
         let owner = format!("{}_IDRREF", header.target);
         for part in sources(base, &format!("Document{kind}.*"))? {
-            let Some(table) = find(&part.target) else {
-                continue;
-            };
             let mut lines = part
                 .rows(base, &wanted)?
                 .remove(&own.id)
@@ -495,6 +549,8 @@ impl Database {
             if lines.is_empty() {
                 continue;
             }
+            let table = find(&part.target)
+                .ok_or_else(|| refuse("у копії немає заповненої табличної частини"))?;
             let templates = self.matching(table, &owner, &source)?;
             if templates.is_empty() {
                 return Err(refuse("у зразка немає такої табличної частини"));
