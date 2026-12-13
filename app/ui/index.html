@@ -62,6 +62,8 @@
 
   <section id="esv" hidden>
     <form class="bar" id="esv-form">
+      <button type="button" id="esv-xlsx">Excel (.xlsx)</button>
+      <span class="hint" role="status" id="esv-saved"></span>
       <label>Місяць <input type="month" id="esv-month" required></label>
       <button class="primary">Сформувати</button>
     </form>
@@ -207,6 +209,8 @@
       <button type="button" id="time-fill" class="primary">Заповнити з графіка</button>
       <button type="button" id="time-p5">Друк: форма П-5</button>
       <button type="button" id="time-grid">Друк: стислий табель</button>
+      <button type="button" id="time-xlsx">Excel (.xlsx)</button>
+      <span class="hint" role="status" id="time-saved"></span>
       <button type="button" id="time-summary">Друк: зведення</button>
     </div>
     <div class="scroll" id="time-body"></div>

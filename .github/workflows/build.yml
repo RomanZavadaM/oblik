@@ -45,7 +45,13 @@ jobs:
         if: runner.os == 'macOS'
         run: python3 tools/docs_check.py
       - name: Тести
+        env:
+          OBLIK_TEST_TIME_XLSX: ${{ runner.temp }}/sample-time.xlsx
+          OBLIK_TEST_ESV_XLSX: ${{ runner.temp }}/sample-esv.xlsx
         run: cargo test --workspace --locked
+      - name: Перевірка книг Excel на вигаданих даних
+        if: runner.os == 'macOS'
+        run: python3 tools/check_xlsx.py "$RUNNER_TEMP/sample-time.xlsx" "$RUNNER_TEMP/sample-esv.xlsx"
       - name: Безпечні аргументи утиліт
         run: cargo test --locked -p oblik-import-1c --example post
       - uses: taiki-e/install-action@v2

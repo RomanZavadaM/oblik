@@ -27,6 +27,7 @@ pub(crate) mod surcharge;
 mod tests;
 mod timesheet;
 mod transfer;
+mod xlsx;
 
 pub use analytics::{analytics, analytics_kinds, Analytics, Kind};
 pub use balance::{period_of_data, trial_balance, Balance, BalanceRow, Sums};
@@ -69,6 +70,7 @@ pub use timesheet::{
     Timesheet,
 };
 pub use transfer::{transfer, Skipped, Transfer};
+pub use xlsx::{esv_xlsx, time_xlsx};
 
 use oblik_storage::rusqlite::{types::Value, types::ValueRef, Connection, OptionalExtension};
 use oblik_storage::{Error, Result};

@@ -285,6 +285,23 @@ async function showBalance() {
 
 // журнал проводок: спершу за період відомості, далі за власний відбір
 // касова книга й журнал ордерів відкриваються одразу як друковані форми
+for (const id of ["time", "esv"]) {
+  const button = $(id + "-xlsx");
+  button.onclick = async () => {
+    const field = $(id + "-month");
+    const status = $(id + "-saved");
+    status.textContent = "";
+    if (!field.value || !field.reportValidity()) return;
+    button.disabled = true;
+    try {
+      const done = await load("export_workbook", { month: field.value, esv: id === "esv", title: T("Зберегти книгу Excel") });
+      if (done) status.textContent = T("Збережено в таблицю.");
+    } finally {
+      button.disabled = false;
+    }
+  };
+}
+
 function openEsv() {
   tab("esv");
   $("esv-table").replaceChildren();

@@ -1,0 +1,349 @@
+//! Дві книги для аналізу. Текст з бази записується як inlineStr, формули не створюються.
+use crate::{esv_review, timesheet};
+use oblik_storage::rusqlite::Connection;
+use oblik_storage::{Error, Result};
+use std::fmt::Write;
+
+const MAIN: &str = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+const REL: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+const PKG: &str = "http://schemas.openxmlformats.org/package/2006/relationships";
+
+fn escape(s: &str) -> String {
+    s.chars()
+        .filter(|&c| {
+            matches!(c, '\n' | '\t' | '\r') || (c >= ' ' && c != '\u{fffe}' && c != '\u{ffff}')
+        })
+        .collect::<String>()
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+}
+
+fn column(mut n: usize) -> String {
+    let mut result = String::new();
+    while n > 0 {
+        n -= 1;
+        result.insert(0, (b'A' + (n % 26) as u8) as char);
+        n /= 26;
+    }
+    result
+}
+
+struct Sheet {
+    name: &'static str,
+    xml: String,
+    row: usize,
+}
+
+impl Sheet {
+    fn new(name: &'static str, widths: &[usize]) -> Self {
+        let mut xml = format!(
+            r#"<worksheet xmlns="{MAIN}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0">
+            <pane xSplit="1" ySplit="2" topLeftCell="B3" activePane="bottomRight" state="frozen"/>
+            </sheetView></sheetViews><cols>"#
+        );
+        for (i, width) in widths.iter().enumerate() {
+            let n = i + 1;
+            write!(
+                xml,
+                r#"<col min="{n}" max="{n}" width="{width}" customWidth="1"/>"#
+            )
+            .unwrap();
+        }
+        xml.push_str("</cols><sheetData>");
+        Self { name, xml, row: 0 }
+    }
+
+    fn line(&mut self, cells: &[&str], numbers: std::ops::Range<usize>) {
+        self.row += 1;
+        let n = self.row;
+        let height = if n <= 2 { 32 } else { 20 };
+        let tag = format!(r#"<row r="{n}" ht="{height}" customHeight="1">"#);
+        self.xml.push_str(&tag);
+        for (i, text) in cells.iter().enumerate() {
+            let at = format!("{}{n}", column(i + 1));
+            if numbers.contains(&i) && !text.is_empty() {
+                let number = text.replace([' ', '\u{a0}'], "").replace(',', ".");
+                if number.parse::<f64>().is_ok_and(f64::is_finite) {
+                    write!(self.xml, r#"<c r="{at}" s="3"><v>{number}</v></c>"#).unwrap();
+                    continue;
+                }
+            }
+            let style = if n <= 2 { n } else { 0 };
+            write!(
+                self.xml,
+                r#"<c r="{at}" t="inlineStr" s="{style}"><is><t xml:space="preserve">{}</t></is></c>"#,
+                escape(text)
+            )
+            .unwrap();
+        }
+        self.xml.push_str("</row>");
+    }
+
+    fn finish(mut self) -> String {
+        self.xml.push_str(
+            r#"</sheetData><pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>
+            <pageSetup orientation="landscape" paperSize="9" fitToWidth="1" fitToHeight="0"/></worksheet>"#,
+        );
+        self.xml
+    }
+}
+
+const STYLES: &str = r#"<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font>
+<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>
+<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FF17365D"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FF126F70"/><bgColor indexed="64"/></patternFill></fill></fills>
+<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>
+<xf numFmtId="0" fontId="1" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment wrapText="1" vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="right"/></xf></cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>"#;
+
+fn package(sheets: Vec<Sheet>) -> Result<Vec<u8>> {
+    let mut files = vec![
+        (
+            "_rels/.rels".to_string(),
+            format!(
+                r#"<Relationships xmlns="{PKG}"><Relationship Id="rId1" Type="{REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>"#
+            ),
+        ),
+        ("xl/styles.xml".into(), STYLES.into()),
+    ];
+    let mut types = String::from(
+        r#"<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+        <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+        <Default Extension="xml" ContentType="application/xml"/>
+        <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+        <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>"#,
+    );
+    let mut book = format!(r#"<workbook xmlns="{MAIN}" xmlns:r="{REL}"><sheets>"#);
+    let mut rels = format!(
+        r#"<Relationships xmlns="{PKG}"><Relationship Id="style" Type="{REL}/styles" Target="styles.xml"/>"#
+    );
+    for (i, sheet) in sheets.into_iter().enumerate() {
+        let n = i + 1;
+        let path = format!("worksheets/sheet{n}.xml");
+        write!(
+            book,
+            r#"<sheet name="{}" sheetId="{n}" r:id="rId{n}"/>"#,
+            sheet.name
+        )
+        .unwrap();
+        write!(
+            rels,
+            r#"<Relationship Id="rId{n}" Type="{REL}/worksheet" Target="{path}"/>"#
+        )
+        .unwrap();
+        write!(
+            types,
+            r#"<Override PartName="/xl/{path}" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>"#
+        )
+        .unwrap();
+        files.push((format!("xl/{path}"), sheet.finish()));
+    }
+    book.push_str("</sheets></workbook>");
+    types.push_str("</Types>");
+    rels.push_str("</Relationships>");
+    files.push(("[Content_Types].xml".into(), types));
+    files.push(("xl/workbook.xml".into(), book));
+    files.push(("xl/_rels/workbook.xml.rels".into(), rels));
+    zip(files)
+}
+
+/// ZIP без стиснення. Усі імена частин сталі латинські, без шляхів з бази.
+fn zip(files: Vec<(String, String)>) -> Result<Vec<u8>> {
+    let size = |n| u32::try_from(n).map_err(|_| Error("Книга перевищує межу ZIP.".into()));
+    let mut out: Vec<u8> = Vec::new();
+    let mut directory: Vec<u8> = Vec::new();
+    let count = files.len() as u16;
+    for (name, body) in files {
+        let offset = size(out.len())?;
+        let len = size(body.len())?;
+        let mut common: Vec<u8> = Vec::new();
+        for word in [20u16, 0, 0, 0, 33] {
+            common.extend(word.to_le_bytes());
+        }
+        common.extend(crc32fast::hash(body.as_bytes()).to_le_bytes());
+        common.extend(len.to_le_bytes());
+        common.extend(len.to_le_bytes());
+        common.extend((name.len() as u16).to_le_bytes());
+        common.extend([0; 2]);
+        out.extend(b"PK\x03\x04");
+        out.extend(&common);
+        out.extend(name.as_bytes());
+        out.extend(body.as_bytes());
+        directory.extend(b"PK\x01\x02");
+        directory.extend(20u16.to_le_bytes());
+        directory.extend(common);
+        directory.extend([0; 10]);
+        directory.extend(offset.to_le_bytes());
+        directory.extend(name.as_bytes());
+    }
+    let start = size(out.len())?;
+    let length = size(directory.len())?;
+    out.extend(directory);
+    out.extend(b"PK\x05\x06");
+    out.extend([0; 4]);
+    out.extend(count.to_le_bytes());
+    out.extend(count.to_le_bytes());
+    out.extend(length.to_le_bytes());
+    out.extend(start.to_le_bytes());
+    out.extend([0; 2]);
+    Ok(out)
+}
+
+pub fn esv_xlsx(c: &Connection, month: &str) -> Result<Vec<u8>> {
+    let rows = esv_review(c, month)?;
+    if rows.is_empty() {
+        return Err(Error("За цей місяць немає активних записів ЄСВ.".into()));
+    }
+    let widths = [34, 40, 16, 14, 18, 18, 18, 18, 18, 18];
+    let mut sheet = Sheet::new("ЄСВ", &widths);
+    sheet.line(&["Звірка ЄСВ", month, "Контрольні дані"], 0..0);
+    sheet.line(
+        &[
+            "Організація",
+            "Стаття",
+            "Тип",
+            "Записів",
+            "База без доплати",
+            "Внесок без доплати",
+            "База доплати",
+            "Доплата",
+            "База разом",
+            "ЄСВ разом",
+        ],
+        0..0,
+    );
+    for row in rows {
+        sheet.line(
+            &[
+                &row.organization,
+                &row.article,
+                &row.kind,
+                &row.records.to_string(),
+                &row.base,
+                &row.contribution,
+                &row.extra_base,
+                &row.extra,
+                &row.total_base,
+                &row.total,
+            ],
+            3..10,
+        );
+    }
+    package(vec![sheet])
+}
+
+pub fn time_xlsx(c: &Connection, month: &str) -> Result<Vec<u8>> {
+    let data = timesheet(c, month)?;
+    let widths = [36, 25, 30, 14, 14, 14, 14, 14, 14, 14, 14, 16];
+    let mut summary = Sheet::new("Зведення", &widths);
+    summary.line(&["Табель", month], 0..0);
+    summary.line(
+        &[
+            "Працівник",
+            "Підрозділ",
+            "Посада",
+            "План, днів",
+            "План, год",
+            "Факт, днів",
+            "Факт, год",
+            "Нічні",
+            "Вечірні",
+            "Надурочні",
+            "Вихідні",
+            "Без відмітки",
+        ],
+        0..0,
+    );
+    let mut days = Sheet::new("За днями", &[36, 16, 14, 14, 14, 14, 14, 14, 24]);
+    days.line(&["Відмітки за днями", month], 0..0);
+    days.line(
+        &[
+            "Працівник",
+            "Дата",
+            "Код",
+            "План, год",
+            "Факт, год",
+            "Нічні",
+            "Вечірні",
+            "Надурочні",
+            "Джерело",
+        ],
+        0..0,
+    );
+    for row in data.rows {
+        summary.line(
+            &[
+                &row.name,
+                &row.department,
+                &row.position,
+                &row.plan_days.to_string(),
+                &row.plan_hours,
+                &row.worked_days.to_string(),
+                &row.worked_hours,
+                &row.night,
+                &row.evening,
+                &row.overtime,
+                &row.rest_days.to_string(),
+                &row.missing.to_string(),
+            ],
+            3..12,
+        );
+        for (i, cell) in row.days.iter().enumerate() {
+            let origin = if cell.out {
+                "Поза штатом"
+            } else if cell.period {
+                "Відсутність"
+            } else if cell.planned {
+                "З графіка"
+            } else if !cell.code.is_empty() {
+                "Введено"
+            } else {
+                ""
+            };
+            days.line(
+                &[
+                    &row.name,
+                    &format!("{month}-{:02}", i + 1),
+                    &cell.code,
+                    &cell.plan,
+                    &cell.hours,
+                    &cell.night,
+                    &cell.evening,
+                    &cell.overtime,
+                    origin,
+                ],
+                3..8,
+            );
+        }
+    }
+    let mut codes = Sheet::new("Позначення", &[20, 20, 88]);
+    codes.line(&["Позначення", month], 0..0);
+    codes.line(&["Код", "Номер", "Значення"], 0..0);
+    for code in data.codes {
+        codes.line(&[&code.code, &code.number, &code.title], 0..0);
+    }
+    package(vec![summary, days, codes])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn user_text_is_never_a_formula() {
+        let mut sheet = Sheet::new("A", &[25, 18]);
+        sheet.line(&["=1+1 & <x>\u{1}", "1\u{a0}234,50"], 1..2);
+        let xml = sheet.finish();
+        assert!(xml.contains("=1+1 &amp; &lt;x&gt;"));
+        assert!(!xml.contains("<f>"));
+        assert!(xml.contains("<v>1234.50</v>"));
+        assert_eq!(column(27), "AA");
+    }
+}

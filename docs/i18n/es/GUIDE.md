@@ -92,3 +92,7 @@ Antes de guardar un comprobante de pago, se comprueba el saldo de caja de la emp
 ## Revisión de cotizaciones
 
 En Nóminas y personal, abra la revisión de cotizaciones, elija un mes y genere la tabla. Las entradas activas se agrupan por empresa, partida y tipo de devengo. Se muestran la base y la cotización con y sin complemento. Las correcciones se mantienen separadas. No se crea XML ni se envían datos a M.E.Doc.
+
+## Excel
+
+Elija un mes en el parte de horas o en la revisión de cotizaciones y pulse Excel (.xlsx). El parte incluye resumen, registros diarios con su origen y códigos. Se exportan los datos guardados en ese momento. Para imprimir P-5 use el botón específico. La edición del libro no modifica la base. Proteja los archivos de personal.

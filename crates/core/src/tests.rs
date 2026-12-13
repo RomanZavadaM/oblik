@@ -1518,6 +1518,12 @@ fn timesheet_prints_in_three_views() {
     with_salary(&c);
     timesheet_fill(&c, "2026-03", "").unwrap();
     let html = |form: &str| print(&c, "ts:2026-03", form, None).unwrap().html;
+    let workbook = time_xlsx(&c, "2026-03").unwrap();
+    assert!(workbook.starts_with(b"PK\x03\x04"));
+    assert!(workbook.windows(10).any(|w| w == b"<v>176</v>"));
+    if let Some(path) = std::env::var_os("OBLIK_TEST_TIME_XLSX") {
+        std::fs::write(path, workbook).unwrap();
+    }
     let p5 = html("p5");
     assert!(p5.contains("Типова форма № П-5") && p5.contains("Тестовий Працівник"));
     // чотири рядки на людину: години й позначення двох половин місяця
@@ -2093,6 +2099,10 @@ fn esv_review_keeps_months_companies_and_corrections_separate() {
     assert_eq!(rows[0].base, scaled(14000, 2));
     assert_eq!(rows[0].contribution, scaled(3080, 2));
     assert_eq!(rows[0].total, scaled(3300, 2));
+    let workbook = esv_xlsx(&c, "2026-02").unwrap();
+    if let Some(path) = std::env::var_os("OBLIK_TEST_ESV_XLSX") {
+        std::fs::write(path, workbook).unwrap();
+    }
     assert_eq!(rows[1].total, scaled(-22, 2));
     assert!(esv_review(&c, "2026-04").unwrap().is_empty());
     assert!(esv_review(&c, "2026-13").is_err());

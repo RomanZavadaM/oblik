@@ -92,3 +92,7 @@ Avant l’enregistrement d’un décaissement, Oblik vérifie le solde de caisse
 ## Contrôle des cotisations
 
 Dans Paie et personnel, ouvrez le contrôle des cotisations, choisissez un mois et générez le tableau. Les écritures actives sont regroupées par entreprise, poste et type de calcul. L’assiette et la cotisation sont affichées avec et sans complément. Les corrections restent séparées. Aucun XML ni envoi à M.E.Doc.
+
+## Excel
+
+Dans la feuille de temps ou le contrôle des cotisations, choisissez un mois puis Excel (.xlsx). La feuille de temps comprend une synthèse, les données journalières avec leur origine et les codes. Les données exportées sont celles enregistrées à cet instant. Utilisez le bouton dédié pour imprimer P-5. Modifier le classeur ne change pas la base. Protégez les fichiers du personnel.

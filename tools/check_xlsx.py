@@ -1,0 +1,52 @@
+"""Незалежне читання структури обох тестових XLSX без встановлення пакетів."""
+import posixpath
+import sys
+import xml.etree.ElementTree as ET
+import zipfile
+
+S = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+REL = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
+
+
+def check(path, names, counts):
+    with zipfile.ZipFile(path) as book:
+        assert book.testzip() is None
+        assert len(book.namelist()) == len(set(book.namelist()))
+        parts = {part: ET.fromstring(book.read(part)) for part in book.namelist()}
+        assert "[Content_Types].xml" in parts and "_rels/.rels" in parts
+        refs = {rel.get("Id"): posixpath.join("xl", rel.get("Target"))
+                for rel in parts["xl/_rels/workbook.xml.rels"]}
+        assert all(item in parts for item in refs.values())
+        sheets = parts["xl/workbook.xml"].findall(f"{S}sheets/{S}sheet")
+        assert [s.get("name") for s in sheets] == names
+        result = []
+        for sheet, count in zip(sheets, counts):
+            xml = parts[refs[sheet.get(REL)]]
+            rows = xml.findall(f"{S}sheetData/{S}row")
+            assert len(rows) == count, (len(rows), count)
+            assert not xml.findall(f".//{S}f")
+            values = {}
+            for cell in xml.iter(S + "c"):
+                key = cell.get("r")
+                assert key not in values
+                if cell.get("t") == "inlineStr":
+                    values[key] = cell.findtext(f"{S}is/{S}t")
+                else:
+                    values[key] = float(cell.findtext(S + "v"))
+            result.append(values)
+        return result
+
+
+if __name__ == "__main__":
+    with zipfile.ZipFile(sys.argv[1]) as z:
+        codes = ET.fromstring(z.read("xl/worksheets/sheet3.xml"))
+        n_codes = len(codes.findall(f"{S}sheetData/{S}row"))
+        assert n_codes > 2
+    summary, days, _ = check(sys.argv[1], ["Зведення", "За днями", "Позначення"], [3, 33, n_codes])
+    assert summary["G3"] == 176
+    assert days["B3"] == "2026-03-01" and days["B33"] == "2026-03-31"
+    assert "З графіка" in days.values()
+    report, = check(sys.argv[2], ["ЄСВ"], [6])
+    assert report["E3"] == 140 and report["F3"] == 30.8
+    assert report["J3"] == 33 and report["J4"] == -0.22
+    print("Перевірено структуру XLSX, позначки, дати і числові підсумки.")

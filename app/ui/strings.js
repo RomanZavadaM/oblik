@@ -852,5 +852,8 @@ const STRINGS = [
   ["База доплати", "Top-up base", "Zuschlagsbasis", "Base del complemento", "Assiette du complément", "추가분 기준액", "追加分の基礎額", "补缴基数"],
   ["Доплата ЄСВ", "Additional contribution", "Zusatzbeitrag", "Cotización adicional", "Cotisation complémentaire", "추가 보험료", "追加保険料", "补缴额"],
   ["База разом", "Total base", "Gesamtbasis", "Base total", "Assiette totale", "총 기준액", "基礎額合計", "基数合计"],
-  ["ЄСВ разом", "Total contribution", "Gesamtbeitrag", "Cotización total", "Cotisation totale", "보험료 합계", "保険料合計", "缴费合计"]
+  ["ЄСВ разом", "Total contribution", "Gesamtbeitrag", "Cotización total", "Cotisation totale", "보험료 합계", "保険料合計", "缴费合计"],
+  ["Зберегти книгу Excel", "Save Excel workbook", "Excel-Arbeitsmappe speichern", "Guardar libro de Excel", "Enregistrer le classeur Excel", "Excel 통합 문서 저장", "Excel ブックを保存", "保存 Excel 工作簿"],
+  ["Книга перевищує межу ZIP.", "Workbook exceeds ZIP size limit.", "Arbeitsmappe überschreitet das ZIP-Größenlimit.", "El libro supera el límite de tamaño ZIP.", "Le classeur dépasse la taille maximale ZIP.", "통합 문서가 ZIP 크기 제한을 초과했습니다.", "ブックが ZIP のサイズ上限を超えています。", "工作簿超过 ZIP 大小限制。"],
+  ["Потрібне розширення .xlsx", "The .xlsx extension is required", "Die Dateiendung .xlsx ist erforderlich", "Se requiere la extensión .xlsx", "L’extension .xlsx est requise", ".xlsx 확장자가 필요합니다", "拡張子 .xlsx が必要です", "必须使用 .xlsx 扩展名"]
 ];

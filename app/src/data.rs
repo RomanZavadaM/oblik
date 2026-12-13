@@ -291,6 +291,47 @@ pub async fn print_reset(s: State<'_, Bases>, name: String, id: String, form: St
 }
 
 #[tauri::command]
+pub async fn export_workbook(
+    app: AppHandle,
+    s: State<'_, Bases>,
+    name: String,
+    month: String,
+    title: String,
+    esv: bool,
+) -> R<bool> {
+    let file = if esv { "ЄСВ" } else { "Табель" };
+    let suggested = safe_file_name(&format!("{file}_{month}"));
+    let Some(target) = app
+        .dialog()
+        .file()
+        .set_title(title)
+        .set_file_name(format!("{suggested}.xlsx"))
+        .add_filter("Excel", &["xlsx"])
+        .blocking_save_file()
+    else {
+        return Ok(false);
+    };
+    let path = target.into_path().map_err(err)?;
+    if !path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("xlsx"))
+    {
+        return Err("Потрібне розширення .xlsx".into());
+    }
+    let bytes = query(s, name, move |c| {
+        if esv {
+            oblik_core::esv_xlsx(c, &month)
+        } else {
+            oblik_core::time_xlsx(c, &month)
+        }
+    })
+    .await?;
+    std::fs::write(path, bytes).map_err(err)?;
+    Ok(true)
+}
+
+#[tauri::command]
 pub async fn esv_review(
     s: State<'_, Bases>,
     name: String,
