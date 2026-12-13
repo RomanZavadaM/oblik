@@ -60,6 +60,16 @@
     <div class="scroll" id="balance-table"></div>
   </section>
 
+  <section id="closing" hidden>
+    <form class="bar" id="closing-form">
+      <label>Місяць <input type="month" id="closing-month" required></label>
+      <label><input type="checkbox" id="closing-overhead"> Включити 91 до 791</label>
+      <button class="primary">Показати</button>
+    </form>
+    <p class="hint">Сальдо згорнуто за рахунком. Перегляд не створює проводок і не закриває місяць.</p>
+    <div class="scroll" id="closing-table" aria-live="polite"></div>
+  </section>
+
   <section id="esv" hidden>
     <form class="bar" id="esv-form">
       <button type="button" id="esv-xlsx">Excel (.xlsx)</button>

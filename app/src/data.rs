@@ -341,6 +341,19 @@ pub async fn esv_review(
 }
 
 #[tauri::command]
+pub async fn closing_review(
+    s: State<'_, Bases>,
+    name: String,
+    month: String,
+    overhead: bool,
+) -> R<Vec<oblik_core::ClosingRow>> {
+    query(s, name, move |c| {
+        oblik_core::closing_review(c, &month, overhead)
+    })
+    .await
+}
+
+#[tauri::command]
 pub async fn check_orders(
     s: State<'_, Bases>,
     name: String,

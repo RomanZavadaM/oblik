@@ -30,7 +30,9 @@ mod transfer;
 mod xlsx;
 
 pub use analytics::{analytics, analytics_kinds, Analytics, Kind};
-pub use balance::{period_of_data, trial_balance, Balance, BalanceRow, Sums};
+pub use balance::{
+    closing_review, period_of_data, trial_balance, Balance, BalanceRow, ClosingRow, Sums,
+};
 pub use browse::{
     document_counts, table_groups, table_rows, tables, Filter, Groups, Page, TableInfo,
 };

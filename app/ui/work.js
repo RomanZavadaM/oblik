@@ -1,7 +1,7 @@
 // Вікна відкритої бази. Лише показ: усі суми й відбори рахує ядро.
 // Усі значення вставляються тільки як текст: вони походять із завантаженого файлу.
 const PAGE = 200;
-const SECTIONS = ["esv", "cash", "balance", "journal", "card", "analytics", "document", "form", "data", "policy", "timesheet", "orders"];
+const SECTIONS = ["closing", "esv", "cash", "balance", "journal", "card", "analytics", "document", "form", "data", "policy", "timesheet", "orders"];
 const view = { base: null, session: 0 };
 
 function reset(name) {
@@ -44,7 +44,7 @@ function show(section) {
 function mark() {
   const first = view.history[0] ?? view.current;
   const root = typeof first === "object" ? "document" : first;
-  const key = root === "data" ? view.menuKey : ["balance", "journal", "policy", "timesheet", "orders", "cash", "esv"].includes(root) ? root : null;
+  const key = root === "data" ? view.menuKey : ["balance", "journal", "policy", "timesheet", "orders", "cash", "esv", "closing"].includes(root) ? root : null;
   for (const b of $("tabs").children) b.classList.toggle("active", b.dataset.key === key);
   renderFlow();
 }
@@ -132,7 +132,8 @@ function tabList() {
     "Зарплата і кадри": [{ key: "orders", title: T("Накази"), run: openOrders }, { key: "timesheet", title: T("Табель"), run: openTimesheet },
       { key: "esv", title: T("Звірка ЄСВ"), run: openEsv }],
     "Банк і каса": [{ key: "cash", title: T("Касова книга"), run: openCash }],
-    "Операції": [{ key: "journal", title: T("Журнал проводок"), run: openJournal }],
+    "Операції": [{ key: "journal", title: T("Журнал проводок"), run: openJournal },
+      { key: "closing", title: T("Перед закриттям місяця"), run: openClosing }],
     "Звітність": [{ key: "balance", title: T("Відомість"), run: () => tab("balance") }],
   };
   const list = [], tail = [];
@@ -301,6 +302,40 @@ for (const id of ["time", "esv"]) {
     }
   };
 }
+
+function openClosing() {
+  tab("closing");
+  $("closing-month").value = ($("to").value || view.anchor || "").slice(0, 7);
+  $("closing-overhead").checked = false;
+  clearClosing();
+}
+
+function clearClosing() {
+  view.closingRequest = null;
+  $("closing-table").replaceChildren();
+}
+
+$("closing-form").oninput = clearClosing;
+$("closing-form").onsubmit = async e => {
+  e.preventDefault();
+  clearClosing();
+  const request = view.closingRequest = {};
+  const session = view.session;
+  const month = $("closing-month").value;
+  const overhead = $("closing-overhead").checked;
+  const rows = await load("closing_review", { month, overhead });
+  if (!rows || request !== view.closingRequest || session !== view.session) return;
+  const out = $("closing-table");
+  if (!rows.length) {
+    out.textContent = T("Немає сальдо й оборотів за вибраними рахунками.");
+    return;
+  }
+  const headers = [T("Організація"), T("Рахунок"), T("Назва"), T("Рахунок результату"),
+    T("Сальдо поч. Дт"), T("Сальдо поч. Кт"), T("Оборот Дт"), T("Оборот Кт"), T("Сальдо кін. Дт"), T("Сальдо кін. Кт")];
+  out.replaceChildren(table(headers, rows.map(r => ({
+    cells: [r.company || T("Без організації"), r.code, r.title, r.target || "—", ...r.cells],
+  })), i => i >= 4));
+};
 
 function openEsv() {
   tab("esv");

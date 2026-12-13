@@ -171,3 +171,77 @@ pub fn trial_balance(c: &Connection, from: &str, to: &str) -> Result<Balance> {
         total_kopecks: total,
     })
 }
+
+/// Звірка перед закриттям. Лише прямі рухи, без додавання дочірніх
+/// рахунків удруге. Залишки попередніх років не списуємо автоматично.
+#[derive(Serialize)]
+pub struct ClosingRow {
+    pub company: String,
+    pub code: String,
+    pub title: String,
+    pub target: &'static str,
+    pub cells: [String; 6],
+}
+
+fn result_account(code: &str, include_91: bool) -> Option<&'static str> {
+    if code.starts_with("443") {
+        return Some("");
+    }
+    match code.get(..2)? {
+        "70" | "71" | "90" | "92" | "93" | "94" | "98" => Some("791"),
+        "80" | "81" | "82" | "83" | "84" | "85" => Some("791"),
+        "91" if include_91 => Some("791"),
+        "72" | "73" | "95" | "96" => Some("792"),
+        "74" | "97" => Some("793"),
+        "79" | "91" => Some(""),
+        _ => None,
+    }
+}
+
+pub fn closing_review(c: &Connection, month: &str, include_91: bool) -> Result<Vec<ClosingRow>> {
+    let range = crate::salary::parse_month(month)?;
+    let mut query = c.prepare(
+        "WITH movements AS (
+            SELECT org, dt AS id, period, amount AS debit, 0 AS credit
+            FROM entry WHERE active=1 AND period < date(?2,'+1 day')
+            UNION ALL
+            SELECT org, ct, period, 0, amount
+            FROM entry WHERE active=1 AND period < date(?2,'+1 day')
+         )
+         SELECT m.org, a.code, a.title,
+                sum(CASE WHEN period<?1 THEN debit-credit ELSE 0 END),
+                sum(CASE WHEN period>=?1 THEN debit ELSE 0 END),
+                sum(CASE WHEN period>=?1 THEN credit ELSE 0 END)
+         FROM movements m JOIN account a ON a.id=m.id
+         WHERE a.off_balance=0 AND (a.code GLOB '[789]*' OR a.code LIKE '443%')
+         GROUP BY m.org, a.id ORDER BY m.org, a.ord, a.code, a.id",
+    )?;
+    let mut rows = query.query((range.first, range.last))?;
+    let mut out = Vec::new();
+    while let Some(r) = rows.next()? {
+        let code: String = r.get(1)?;
+        let Some(target) = result_account(&code, include_91) else {
+            continue;
+        };
+        let sums = Sums {
+            opening: r.get(3)?,
+            debit: r.get(4)?,
+            credit: r.get(5)?,
+        };
+        if sums == Sums::default() {
+            continue;
+        }
+        let company = match r.get::<_, Option<Vec<u8>>>(0)? {
+            Some(id) => crate::presentation(c, &id)?,
+            None => String::new(),
+        };
+        out.push(ClosingRow {
+            company,
+            code,
+            title: r.get(2)?,
+            target,
+            cells: split(sums).map(money),
+        });
+    }
+    Ok(out)
+}

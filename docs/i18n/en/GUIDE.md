@@ -100,3 +100,5 @@ Select a month in the timesheet or contribution review and click Excel (.xlsx). 
 Choose the company before printing a cash book if several companies have entries. Unassigned entries are separate. Stock issues and debt allocation use only the selected company. The tax purpose of the batch must also match.
 
 In the cash book choose a start date and check numbers. The full start year covers all cash desks, grouped by company and direction. 001 and 1 are equal. Possible gaps run from 1 to the largest numeric value. Open a voucher by its number or date. No renumbering occurs.
+
+In Operations open Before month-end close. Choose the month and optionally include 91. Compare opening balances, movements and closing balances by company. Accounts 79 and 443 are shown for review. The result account is indicative. No postings are made.

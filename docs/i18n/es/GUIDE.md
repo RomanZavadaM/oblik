@@ -100,3 +100,5 @@ Elija un mes en el parte de horas o en la revisión de cotizaciones y pulse Exce
 Si hay varias empresas, seleccione una antes de imprimir el libro de caja. Los movimientos sin empresa se separan. Las salidas y la aplicación de pagos solo consideran la empresa elegida. También debe coincidir el destino fiscal del lote.
 
 En el libro de caja seleccione la fecha inicial y revise los números. Se usa todo el año inicial, todas las cajas, por empresa y sentido. 001 y 1 son iguales. Se buscan saltos del 1 al mayor número. Abra el comprobante por número o fecha. No se renumera.
+
+En Operaciones abra la vista previa al cierre mensual. Elija el mes y, si procede, incluya 91. Compare saldos iniciales, movimientos y saldos finales por empresa. 79 y 443 sirven para revisar. La cuenta de resultados es orientativa. No se crean asientos.

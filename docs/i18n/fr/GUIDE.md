@@ -100,3 +100,5 @@ Dans la feuille de temps ou le contrôle des cotisations, choisissez un mois pui
 S’il y a plusieurs entreprises, choisissez celle du livre de caisse avant impression. Les opérations sans entreprise sont séparées. Les sorties de stock et l’imputation des paiements sont limitées à cette entreprise. L’affectation fiscale du lot doit aussi correspondre.
 
 Dans le livre de caisse, choisissez la date de début puis vérifiez les numéros. Toute l’année initiale est couverte, toutes caisses confondues, par entreprise et sens. 001 et 1 sont identiques. Les trous possibles vont de 1 au plus grand numéro. Ouvrez la pièce par numéro ou date. Aucune renumérotation.
+
+Dans Opérations, ouvrez la vue avant clôture mensuelle. Choisissez le mois et incluez 91 au besoin. Comparez les soldes initiaux, mouvements et soldes finaux par entreprise. 79 et 443 servent au contrôle. Le compte de résultat est indicatif. Aucune écriture créée.

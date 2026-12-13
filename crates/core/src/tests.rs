@@ -2181,3 +2181,34 @@ fn order_numbers_separate_year_kind_and_company_without_renumbering() {
     assert!(groups[2].findings.is_empty());
     assert_eq!(c.total_changes(), before);
 }
+
+#[test]
+fn closing_review_keeps_old_balances_and_does_not_post() {
+    let (_dir, c) = base();
+    c.execute_batch(
+        "INSERT INTO account VALUES
+         (x'91','911','Цех',NULL,'911',0), (x'79','791','Результат',NULL,'791',0);
+         INSERT INTO ref VALUES (x'fa','А'),(x'fb','Б');
+         UPDATE entry SET org=x'fa';
+         INSERT INTO entry (org,period,doc,line,dt,ct,amount,active) VALUES
+         (x'fb','2024-12-31',x'10',1,x'79',x'03',75,1),
+         (x'fb','2026-01-31 23:59:59',x'11',1,x'91',x'02',120,1);",
+    )
+    .unwrap();
+    let before = c.total_changes();
+    let rows = closing_review(&c, "2026-01", false).unwrap();
+    assert_eq!(rows.len(), 4);
+    assert_eq!(rows[0].company, "А");
+    assert_eq!(rows[0].target, "791");
+    assert_eq!(rows[0].cells, ["", "100,00", "0,50", "25,50", "", "125,00"]);
+    assert_eq!(rows[1].company, "Б");
+    assert_eq!(rows[1].cells[5], "0,75");
+    assert_eq!(rows[2].cells[0], "0,75");
+    assert_eq!(rows[2].cells[4], "0,75");
+    assert_eq!(rows[3].target, "");
+    let with_91 = closing_review(&c, "2026-01", true).unwrap();
+    assert_eq!(with_91[3].target, "791");
+    assert_eq!(with_91[3].cells[2], "1,20");
+    assert!(closing_review(&c, "2026-13", false).is_err());
+    assert_eq!(c.total_changes(), before);
+}

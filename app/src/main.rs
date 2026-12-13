@@ -242,6 +242,7 @@ fn main() {
             to_1c,
             data::export_workbook,
             data::esv_review,
+            data::closing_review,
             data::check_orders,
             data::cash_organizations,
             data::cash_currencies,
