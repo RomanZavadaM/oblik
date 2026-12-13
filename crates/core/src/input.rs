@@ -1090,20 +1090,12 @@ fn write(c: &Connection, input: &Input, id: &[u8]) -> Result<()> {
                 .map(|at| (posting, at, side))
         });
         let split = match auto {
-            Some((posting, at, side)) => settle(
-                c,
-                posting,
-                at,
-                side,
-                &period,
-                amount,
-                id,
-                "",
-                &organization,
-            )?
-            .into_iter()
-            .map(|(d, sum)| (Some((side, at, d)), sum))
-            .collect(),
+            Some((posting, at, side)) => {
+                settle(c, posting, at, side, &period, amount, id, "", &organization)?
+                    .into_iter()
+                    .map(|(d, sum)| (Some((side, at, d)), sum))
+                    .collect()
+            }
             None => vec![(None, amount)],
         };
         let note = match line.note.trim() {
