@@ -621,6 +621,9 @@ impl Database {
     }
 }
 
+#[path = "cd_verify.rs"]
+mod verify;
+
 #[cfg(test)]
 #[path = "cd_insert_tests.rs"]
 mod tests;

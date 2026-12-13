@@ -5,7 +5,8 @@ use oblik_import_1c::cd::Database;
 
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
-    if a.len() != 2 && a.len() != 5 {
+    let check = a.len() == 5 && a[2] == "check" && a[4].parse::<usize>().is_ok_and(|n| n > 0);
+    if a.len() != 2 && !check {
         eprintln!("використання: export файл.1CD база.oblik [check ТАБЛИЦЯ кількість]");
         std::process::exit(2);
     }

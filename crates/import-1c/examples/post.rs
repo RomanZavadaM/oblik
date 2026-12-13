@@ -5,10 +5,19 @@
 //! наявного документа в таблицю `own_doc`.
 use oblik_import_1c::cd::Database;
 
+fn valid(a: &[String]) -> bool {
+    match a {
+        [_, _] => true,
+        [_, _, mode] => mode == "unpost",
+        [_, _, mode, n] => mode == "check" && n.parse::<usize>().is_ok_and(|v| v > 0),
+        _ => false,
+    }
+}
+
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
-    if a.len() < 2 || a.len() > 4 {
-        eprintln!("використання: post файл.1CD база.oblik");
+    if !valid(&a) {
+        eprintln!("використання: post копія.1CD база.oblik [unpost | check кількість]");
         std::process::exit(2);
     }
     let base = oblik_storage::open(a[1].as_ref()).unwrap();
@@ -31,5 +40,16 @@ fn main() {
     };
     for (name, result) in done.unwrap() {
         println!("{name}: {result}");
+    }
+}
+
+#[test]
+fn incomplete_check_never_posts() {
+    let args = |s: &str| s.split_whitespace().map(String::from).collect::<Vec<_>>();
+    for s in ["a b check", "a b typo", "a b check 0", "a b typo 3"] {
+        assert!(!valid(&args(s)));
+    }
+    for s in ["a b", "a b unpost", "a b check 500"] {
+        assert!(valid(&args(s)));
     }
 }

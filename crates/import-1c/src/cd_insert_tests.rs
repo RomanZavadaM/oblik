@@ -354,7 +354,8 @@ fn scratch_file(path: &std::path::Path) {
             journal,
         ),
     ] {
-        let mut records = vec![1; row.len()];
+        let mut records = vec![0; row.len()];
+        records[0] = 1;
         records.extend(row);
         let data = f.object(&records, None);
         let schema = format!(
@@ -411,6 +412,9 @@ fn scratch_export_round_trip_without_foreign_fields() {
     }
     let mut db = Database::open(&file).unwrap();
     let tables = db.tables().unwrap();
+    for table in &tables {
+        db.verify_table(table).unwrap();
+    }
     for (table, owner, field, count) in [
         (&tables[0], "_IDRREF", "_FLD1RREF", 1),
         (&tables[1], "_DOCUMENT1_IDRREF", "_FLD3RREF", 2),
@@ -451,4 +455,20 @@ fn refuses_inconsistent_leaf_widths() {
     let mut page = empty_leaf(0xffff);
     page[22..24].copy_from_slice(&64u16.to_le_bytes());
     assert!(leaf_entries(&page, 16).is_err());
+}
+
+#[test]
+fn detects_incomplete_index_and_free_list_cycle() {
+    let (_dir, path) = file(0xffff);
+    let mut db = Database::open_rw(&path).unwrap();
+    let t = db.tables().unwrap().remove(0);
+    let data = db.object(t.data).unwrap();
+    db.write(&data, 1, &[0; 4]).unwrap();
+    // У цій тестовій таблиці індексовано лише перший рядок зі 104.
+    let err = db.verify_table(&t).unwrap_err();
+    assert!(err.to_string().contains("живого запису"));
+    db.write(&data, 1, &[1, 0, 0, 0]).unwrap();
+    db.write(&data, RECORD as u64, &[1, 1, 0, 0, 0]).unwrap();
+    let err = db.verify_table(&t).unwrap_err();
+    assert!(err.to_string().contains("цикл"));
 }
