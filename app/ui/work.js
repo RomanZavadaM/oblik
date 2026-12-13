@@ -284,17 +284,28 @@ async function showBalance() {
 
 // журнал проводок: спершу за період відомості, далі за власний відбір
 // касова книга й журнал ордерів відкриваються одразу як друковані форми
-function openCash() {
+async function openCash() {
   tab("cash");
+  const picker = $("cash-currency");
+  const keep = picker.dataset.session === String(view.session) ? picker.value : "";
+  picker.dataset.session = String(view.session);
+  picker.replaceChildren(new Option(T("Національна валюта"), ""));
   if (!$("cash-from").value) $("cash-from").value = periodStart() || (view.first ?? $("from").value);
   if (!$("cash-to").value) $("cash-to").value = $("to").value;
+  const currencies = await load("cash_currencies", {});
+  if (!currencies) return;
+  for (const [key, title] of currencies) picker.add(new Option(title, key));
+  if (currencies.some(([key]) => key === keep)) picker.value = keep;
 }
 
 $("cash-form").onsubmit = async e => {
   e.preventDefault();
   const which = e.submitter?.value === "journal" ? "journal" : "book";
-  const forms = await load("cash_forms", { from: $("cash-from").value, to: $("cash-to").value });
+  const options = { first: Number($("cash-first").value), limit: Number($("cash-limit").value),
+    currency: $("cash-currency").value };
+  const forms = await load("cash_forms", { from: $("cash-from").value, to: $("cash-to").value, options });
   if (!forms) return;
+  if (forms.shortage && !await ask(T("Від’ємний залишок каси за {}. Відкрити звіт?", forms.shortage))) return;
   Object.assign(sheet, { id: null, form: null, before: null, edited: false, changed: false });
   $("paper").innerHTML = forms[which];
   $("print-own").hidden = true;

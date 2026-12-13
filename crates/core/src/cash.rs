@@ -1,15 +1,15 @@
 //! Касова книга (КО-4) та журнал реєстрації касових ордерів (КО-3) за проводками рахунку
-//! готівки. Аркуш — один на кожен день із рухом; нумерація починається з нового року.
+//! готівки. Нумерація аркушів починається з нового року.
 use crate::{date_ua, meta, money, presentation};
 use oblik_storage::rusqlite::{types::Value, Connection, OptionalExtension};
 use oblik_storage::{Error, Result};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 const RECEIPT: &str = "ПриходныйКассовыйОрдер";
 const EXPENSE: &str = "РасходныйКассовыйОрдер";
 
-#[derive(Debug, Serialize, PartialEq)]
+#[derive(Clone, Debug, Serialize, PartialEq)]
 pub struct CashLine {
     /// Номер касового ордера (або назва документа, якщо це не ордер).
     pub number: String,
@@ -39,11 +39,40 @@ pub struct CashForms {
     pub book: String,
     pub journal: String,
     pub days: usize,
+    pub shortage: Option<String>,
 }
 
-fn cash_accounts(c: &Connection) -> Result<Vec<Vec<u8>>> {
-    // національна валюта; якщо субрахунків немає — увесь рахунок 30
-    for pattern in ["301%", "30%"] {
+/// Параметри конкретного друку. У базі не зберігаються.
+#[derive(Default, Deserialize)]
+#[serde(default)]
+pub struct CashOptions {
+    pub first: usize,
+    pub limit: usize,
+    pub currency: String,
+}
+
+pub fn cash_currencies(c: &Connection) -> Result<Vec<(String, String)>> {
+    let mut query = c.prepare(
+        "SELECT cur_dt FROM entry JOIN account ON dt = account.id
+         WHERE entry.active = 1 AND account.code LIKE '302%' AND cur_dt IS NOT NULL
+         UNION SELECT cur_ct FROM entry JOIN account ON ct = account.id
+         WHERE entry.active = 1 AND account.code LIKE '302%' AND cur_ct IS NOT NULL",
+    )?;
+    let mut out = Vec::new();
+    for row in query.query_map([], |r| r.get::<_, Vec<u8>>(0))? {
+        let id = row?;
+        if id.iter().any(|b| *b != 0) {
+            out.push((crate::hex(&id), presentation(c, &id)?));
+        }
+    }
+    out.sort_by(|a, b| a.1.cmp(&b.1));
+    Ok(out)
+}
+
+fn cash_accounts(c: &Connection, foreign: bool) -> Result<Vec<Vec<u8>>> {
+    // Не домішувати валютну касу до гривневої за відсутності 301.
+    let patterns: &[&str] = if foreign { &["302%"] } else { &["301%", "30"] };
+    for pattern in patterns {
         let found: Vec<Vec<u8>> = c
             .prepare("SELECT id FROM account WHERE code LIKE ?1")?
             .query_map([pattern], |r| r.get(0))?
@@ -94,10 +123,22 @@ fn header(c: &Connection, document: &[u8], incoming: bool) -> Result<(String, St
 
 /// Дні з рухом готівки за період, із залишками та номерами аркушів.
 pub fn cash_days(c: &Connection, from: &str, to: &str) -> Result<Vec<CashDay>> {
-    let accounts = cash_accounts(c)?;
+    collect_days(c, from, to, &CashOptions::default())
+}
+
+fn collect_days(
+    c: &Connection,
+    from: &str,
+    to: &str,
+    options: &CashOptions,
+) -> Result<Vec<CashDay>> {
+    let currency = crate::unhex(&options.currency)?;
+    let foreign = !currency.is_empty();
+    let accounts = cash_accounts(c, foreign)?;
     let is_cash = |a: &Option<Vec<u8>>| a.as_ref().is_some_and(|a| accounts.contains(a));
     let mut query = c.prepare(
-        "SELECT substr(period, 1, 10), doc, dt, ct, amount FROM entry
+        "SELECT substr(period, 1, 10), doc, dt, ct, amount,
+                cur_dt, cur_ct, fx_dt, fx_ct FROM entry
          WHERE active = 1 AND substr(period, 1, 10) <= ?1 ORDER BY period, rowid",
     )?;
     let mut rows = query.query([to])?;
@@ -105,6 +146,7 @@ pub fn cash_days(c: &Connection, from: &str, to: &str) -> Result<Vec<CashDay>> {
     let mut year = String::new();
     let mut sheet = 0usize;
     let mut last = String::new();
+    let mut seen = std::collections::HashSet::new();
     let mut days: BTreeMap<String, CashDay> = BTreeMap::new();
     // порядок документів у дні та чи це прихід
     let mut places: BTreeMap<(String, Vec<u8>, bool), usize> = BTreeMap::new();
@@ -113,19 +155,34 @@ pub fn cash_days(c: &Connection, from: &str, to: &str) -> Result<Vec<CashDay>> {
         let document: Option<Vec<u8>> = r.get(1)?;
         let dt: Option<Vec<u8>> = r.get(2)?;
         let ct: Option<Vec<u8>> = r.get(3)?;
-        let amount: i64 = r.get(4)?;
-        let (incoming, outgoing) = (is_cash(&dt), is_cash(&ct));
+        let mut incoming = is_cash(&dt);
+        let mut outgoing = is_cash(&ct);
+        if foreign {
+            incoming &= r.get::<_, Option<Vec<u8>>>(5)?.as_ref() == Some(&currency);
+            outgoing &= r.get::<_, Option<Vec<u8>>>(6)?.as_ref() == Some(&currency);
+        }
         // переміщення між касовими субрахунками залишок не міняє
         if incoming == outgoing {
             continue;
         }
+        let amount: i64 = if foreign {
+            r.get::<_, Option<i64>>(if incoming { 7 } else { 8 })?
+                .ok_or_else(|| Error("Немає валютної суми проводки.".into()))?
+        } else {
+            r.get(4)?
+        };
         if date != last {
             if date.get(..4) != Some(year.as_str()) {
                 year = date.get(..4).unwrap_or_default().to_string();
-                sheet = 0;
+                sheet = options.first.max(1);
+            } else {
+                sheet += seen.len().div_ceil(options.limit.max(1)).max(1);
             }
-            sheet += 1;
+            seen.clear();
             last = date.clone();
+        }
+        if options.limit > 0 {
+            seen.insert((document.clone(), incoming));
         }
         let signed = if incoming { amount } else { -amount };
         if date.as_str() >= from {
@@ -200,9 +257,65 @@ fn organization(c: &Connection) -> Result<String> {
     })
 }
 
+fn split_sheets(days: &[CashDay], limit: usize) -> Vec<CashDay> {
+    let mut pages = Vec::new();
+    for day in days {
+        let mut opening = day.opening;
+        for (i, lines) in day.lines.chunks(limit).enumerate() {
+            let income: i64 = lines.iter().map(|l| l.income).sum();
+            let expense: i64 = lines.iter().map(|l| l.expense).sum();
+            let closing = opening + income - expense;
+            pages.push(CashDay {
+                date: day.date.clone(),
+                sheet: day.sheet + i,
+                opening,
+                lines: lines.to_vec(),
+                income,
+                expense,
+                closing,
+            });
+            opening = closing;
+        }
+    }
+    pages
+}
+
+fn shortage(days: &[CashDay]) -> Option<String> {
+    for day in days {
+        let mut balance = day.opening;
+        if balance < 0 {
+            return Some(date_ua(&day.date));
+        }
+        for line in &day.lines {
+            balance += line.income - line.expense;
+            if balance < 0 {
+                return Some(date_ua(&day.date));
+            }
+        }
+    }
+    None
+}
+
 fn book(org: &str, days: &[CashDay]) -> String {
     let mut out = String::from("<style>@page { size: A4; margin: 12mm; }</style>");
     for (i, day) in days.iter().enumerate() {
+        let continued = i > 0 && days[i - 1].date == day.date;
+        let more = days.get(i + 1).is_some_and(|next| next.date == day.date);
+        let start = if continued {
+            "Перенесено з попереднього аркуша"
+        } else {
+            "Залишок на початок дня"
+        };
+        let total = if continued || more {
+            "Разом за аркуш"
+        } else {
+            "Разом за день"
+        };
+        let end = if more {
+            "До перенесення"
+        } else {
+            "Залишок на кінець дня"
+        };
         let orders_in = day.lines.iter().filter(|l| l.income != 0).count();
         let orders_out = day.lines.iter().filter(|l| l.expense != 0).count();
         let break_before = if i == 0 {
@@ -215,7 +328,7 @@ fn book(org: &str, days: &[CashDay]) -> String {
              <h2>Касова книга за {} — аркуш {}</h2><table class=\"grid\"><thead><tr>\
              <th>Номер документа</th><th>Від кого отримано чи кому видано</th>\
              <th>Кореспондуючий рахунок</th><th>Надходження</th><th>Видаток</th></tr></thead>\
-             <tr><td colspan=\"3\"><b>Залишок на початок дня</b></td>\
+             <tr><td colspan=\"3\"><b>{start}</b></td>\
              <td class=\"num\"><b>{}</b></td><td></td></tr>",
             escape(org),
             date_ua(&day.date),
@@ -234,9 +347,9 @@ fn book(org: &str, days: &[CashDay]) -> String {
             ));
         }
         out.push_str(&format!(
-            "<tr><td colspan=\"3\"><b>Разом за день</b></td><td class=\"num\"><b>{}</b></td>\
+            "<tr><td colspan=\"3\"><b>{total}</b></td><td class=\"num\"><b>{}</b></td>\
              <td class=\"num\"><b>{}</b></td></tr>\
-             <tr><td colspan=\"3\"><b>Залишок на кінець дня</b></td>\
+             <tr><td colspan=\"3\"><b>{end}</b></td>\
              <td class=\"num\"><b>{}</b></td><td></td></tr></table>\
              <p>Прибуткових ордерів: {orders_in}, видаткових: {orders_out}.</p>\
              <p class=\"sign\">Касир <span class=\"line\"></span></p>\
@@ -291,13 +404,35 @@ fn journal(org: &str, from: &str, to: &str, days: &[CashDay]) -> String {
 }
 
 pub fn cash_forms(c: &Connection, from: &str, to: &str) -> Result<CashForms> {
-    let days = cash_days(c, from, to)?;
+    cash_report(c, from, to, &CashOptions::default())
+}
+
+pub fn cash_report(
+    c: &Connection,
+    from: &str,
+    to: &str,
+    options: &CashOptions,
+) -> Result<CashForms> {
+    if options.first > 999999 || options.limit > 9999 || from > to {
+        return Err(Error("Перевірте період і нумерацію аркушів.".into()));
+    }
+    let days = collect_days(c, from, to, options)?;
     if days.is_empty() {
         return Err(Error("За цей період руху готівки немає.".into()));
     }
-    let org = organization(c)?;
+    let mut org = organization(c)?;
+    if !options.currency.is_empty() {
+        let name = presentation(c, &crate::unhex(&options.currency)?)?;
+        org.push_str(&format!(" — {name}"));
+    }
+    let pages = if options.limit == 0 {
+        book(&org, &days)
+    } else {
+        book(&org, &split_sheets(&days, options.limit))
+    };
     Ok(CashForms {
-        book: book(&org, &days),
+        shortage: shortage(&days),
+        book: pages,
         journal: journal(&org, from, to, &days),
         days: days.len(),
     })
@@ -335,11 +470,41 @@ mod tests {
         assert_eq!(days[0].lines[0].accounts, "361");
         assert_eq!(days[0].lines[1].accounts, "311");
         assert_eq!((days[1].opening, days[1].closing), (200, 250));
+        let opts = CashOptions {
+            first: 9,
+            limit: 1,
+            currency: String::new(),
+        };
+        let later = collect_days(&c, "2026-01-05", "2026-01-31", &opts).unwrap();
+        assert_eq!(later[0].sheet, 11);
+        let pages = split_sheets(&days[..1], 1);
+        assert_eq!(pages.len(), 2);
+        assert_eq!(pages[0].closing, pages[1].opening);
+        assert_eq!(pages[1].closing, 200);
+        assert!(shortage(&pages).is_none());
         // попередній рік має власну нумерацію
         let old = cash_days(&c, "2025-01-01", "2025-12-31").unwrap();
         assert_eq!(old[0].sheet, 1);
         let forms = cash_forms(&c, "2026-01-01", "2026-01-31").unwrap();
         assert!(forms.book.contains("КО-4") && forms.journal.contains("КО-3"));
         assert!(cash_forms(&c, "2027-01-01", "2027-01-31").is_err());
+        c.execute_batch(
+            "INSERT INTO account VALUES (x'04','302','FX',NULL,'302',0);
+             INSERT INTO entry (period,doc,line,dt,ct,amount,active,cur_dt,cur_ct,fx_dt,fx_ct)
+             VALUES ('2026-01-06',x'10',1,x'03',x'04',900,1,NULL,x'01',NULL,20),
+                    ('2026-01-07',x'11',1,x'04',x'02',800,1,x'02',NULL,30,NULL),
+                    ('2026-01-08',x'12',1,x'04',x'02',700,1,x'01',NULL,40,NULL);",
+        )
+        .unwrap();
+        assert_eq!(cash_currencies(&c).unwrap().len(), 2);
+        let fx = CashOptions {
+            currency: "01".into(),
+            ..CashOptions::default()
+        };
+        let foreign = collect_days(&c, "2026-01-01", "2026-01-31", &fx).unwrap();
+        assert_eq!(foreign.len(), 2);
+        assert_eq!(foreign[1].closing, 20);
+        assert!(shortage(&foreign).is_some());
+        assert_eq!(cash_days(&c, "2026-01-01", "2026-01-31").unwrap().len(), 2);
     }
 }

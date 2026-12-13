@@ -811,5 +811,13 @@ const STRINGS = [
   ["значення не підходить до поля", "value does not fit field", "Wert passt nicht zum Feld", "valor incompatible con el campo", "valeur incompatible avec le champ", "필드에 맞지 않는 값", "フィールドに合わない値です", "值与字段不匹配"],
   ["зразок не знайдено", "sample not found", "Muster nicht gefunden", "modelo no encontrado", "modèle introuvable", "예시 없음", "見本なし", "找不到样本"],
   ["таке посилання вже є", "reference already exists", "Verweis bereits vorhanden", "la referencia ya existe", "référence déjà présente", "참조가 이미 있음", "参照が既にあります", "引用已存在"],
-  ["такий номер уже є", "number already exists", "Nummer bereits vorhanden", "el número ya existe", "numéro déjà présent", "번호가 이미 있음", "番号が既にあります", "编号已存在"]
+  ["такий номер уже є", "number already exists", "Nummer bereits vorhanden", "el número ya existe", "numéro déjà présent", "번호가 이미 있음", "番号が既にあります", "编号已存在"],
+  ["Національна валюта", "National currency", "Landeswährung", "Moneda nacional", "Monnaie nationale", "국내 통화", "自国通貨", "本币"],
+  ["Валюта каси", "Cash currency", "Kassenwährung", "Moneda de caja", "Devise de caisse", "현금 통화", "現金通貨", "现金币种"],
+  ["Перший аркуш року", "First sheet of the year", "Erstes Blatt des Jahres", "Primera hoja del año", "Première feuille de l’année", "연도별 시작 장 번호", "年初の用紙番号", "年度起始页码"],
+  ["Рядків на аркуші", "Rows per sheet", "Zeilen pro Blatt", "Filas por hoja", "Lignes par feuille", "장당 행 수", "用紙ごとの行数", "每页行数"],
+  ["0 рядків — один аркуш на день. Нумерація поновлюється щороку.", "0 rows means one sheet per day. Numbering restarts each year.", "0 Zeilen bedeutet ein Blatt pro Tag. Die Nummerierung beginnt jedes Jahr neu.", "0 filas equivale a una hoja al día. La numeración se reinicia cada año.", "0 ligne signifie une feuille par jour. La numérotation reprend chaque année.", "0행이면 하루에 한 장입니다. 번호는 매년 다시 시작합니다.", "0 行で1日1枚。番号は毎年リセットされます。", "0 行表示每天一页。每年重新编号。"],
+  ["Від’ємний залишок каси за {}. Відкрити звіт?", "Negative cash balance on {}. Open the report?", "Negativer Kassenbestand am {}. Bericht öffnen?", "Saldo de caja negativo el {}. ¿Abrir informe?", "Solde de caisse négatif le {}. Ouvrir le rapport ?", "{} 현금 잔액이 음수입니다. 보고서를 열까요?", "{} の現金残高がマイナスです。帳票を開きますか？", "{} 出现负现金余额。打开报表吗？"],
+  ["Немає валютної суми проводки.", "Foreign currency amount missing from entry.", "Fremdwährungsbetrag der Buchung fehlt.", "Falta el importe en divisa del asiento.", "Montant en devise absent de l’écriture.", "분개의 외화 금액이 없습니다.", "仕訳の外貨額がありません。", "分录缺少外币金额。"],
+  ["Перевірте період і нумерацію аркушів.", "Check the period and sheet numbering.", "Zeitraum und Blattnummerierung prüfen.", "Revise el período y la numeración de las hojas.", "Vérifiez la période et la numérotation des feuilles.", "기간과 장 번호를 확인하세요.", "期間と用紙番号を確認してください。", "请检查期间和页码。"]
 ];

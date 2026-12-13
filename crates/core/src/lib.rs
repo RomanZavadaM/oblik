@@ -36,7 +36,9 @@ pub use card::{
     account_card, journal, journal_correspondence, journal_csv, journal_groups, journal_problems,
     Card, CardRow, Correspondence, Journal, JournalFilter, JournalGroup, Link, Only,
 };
-pub use cash::{cash_days, cash_forms, CashDay, CashForms, CashLine};
+pub use cash::{
+    cash_currencies, cash_days, cash_forms, cash_report, CashDay, CashForms, CashLine, CashOptions,
+};
 pub use document::{document, Document, Section};
 pub use goods::{Goods, Row};
 pub use input::{

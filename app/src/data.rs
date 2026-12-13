@@ -291,13 +291,22 @@ pub async fn print_reset(s: State<'_, Bases>, name: String, id: String, form: St
 }
 
 #[tauri::command]
+pub async fn cash_currencies(s: State<'_, Bases>, name: String) -> R<Vec<(String, String)>> {
+    query(s, name, oblik_core::cash_currencies).await
+}
+
+#[tauri::command]
 pub async fn cash_forms(
     s: State<'_, Bases>,
     name: String,
     from: String,
     to: String,
+    options: oblik_core::CashOptions,
 ) -> R<oblik_core::CashForms> {
-    query(s, name, move |c| oblik_core::cash_forms(c, &from, &to)).await
+    query(s, name, move |c| {
+        oblik_core::cash_report(c, &from, &to, &options)
+    })
+    .await
 }
 
 /// Системний друк вікна; звідти ж можна зберегти у PDF.

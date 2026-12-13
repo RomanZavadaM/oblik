@@ -64,10 +64,13 @@
     <form class="bar" id="cash-form">
       <label>з <input type="date" id="cash-from" required></label>
       <label>по <input type="date" id="cash-to" required></label>
+      <label>Валюта каси <select id="cash-currency"></select></label>
+      <label>Перший аркуш року <input id="cash-first" type="number" min="1" max="999999" value="1" required></label>
+      <label>Рядків на аркуші <input id="cash-limit" type="number" min="0" max="9999" value="0" required></label>
       <button class="primary" value="book">Касова книга (КО-4)</button>
       <button value="journal">Журнал ордерів (КО-3)</button>
     </form>
-    <p class="hint">Аркуш книги — один на кожен день із рухом готівки; нумерація щороку з першого.</p>
+    <p class="hint">0 рядків — один аркуш на день. Нумерація поновлюється щороку.</p>
   </section>
 
   <section id="journal" hidden>
