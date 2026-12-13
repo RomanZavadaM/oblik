@@ -88,3 +88,7 @@ Antes de guardar un comprobante de pago, se comprueba el saldo de caja de la emp
 
 ## Copias
 «Copia…» en la lista de bases guarda un archivo aparte. «Quitar de la lista» no borra el archivo.
+
+## Revisión de cotizaciones
+
+En Nóminas y personal, abra la revisión de cotizaciones, elija un mes y genere la tabla. Las entradas activas se agrupan por empresa, partida y tipo de devengo. Se muestran la base y la cotización con y sin complemento. Las correcciones se mantienen separadas. No se crea XML ni se envían datos a M.E.Doc.

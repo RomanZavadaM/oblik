@@ -2064,3 +2064,39 @@ fn negative_cash_requires_confirmation_and_rolls_back_before_retry() {
     assert_eq!(count(&c, "SELECT count(*) FROM own_doc"), 1);
     assert_eq!(count(&c, "SELECT count(*) FROM entry WHERE ct=x'30'"), 1);
 }
+
+#[test]
+fn esv_review_keeps_months_companies_and_corrections_separate() {
+    let (_dir, c) = base();
+    table(
+        &c,
+        912,
+        "ЕСВПоСотрудникам",
+        "Регістр накопичення",
+        "Period:date Active:bool Организация СтатьяНалоговойДекларации ТипНачисления:num \
+         БазаВзноса:num:2 Сумма:num:2 БазаДоначисление:num:2 РезультатДоначисление:num:2",
+    );
+    c.execute_batch(
+        "INSERT INTO t912 VALUES
+         ('2026-02-01',1,'A','a',0,10000,2200,1000,220),
+         ('2026-02-28 23:59:59',1,'A','a',0,5000,1100,NULL,NULL),
+         ('2026-02-03',1,'A','a',3,-100,-22,0,0),
+         ('2026-02-03',1,'B','a',0,100,22,0,0),
+         ('2026-02-03',1,'A','b',0,100,22,0,0),
+         ('2026-02-03',0,'A','a',0,100,22,0,0),
+         ('2026-03-01',1,'A','a',0,100,22,0,0);",
+    )
+    .unwrap();
+    let rows = esv_review(&c, "2026-02").unwrap();
+    assert_eq!(rows.len(), 4);
+    assert_eq!(rows[0].records, 2);
+    assert_eq!(rows[0].base, scaled(14000, 2));
+    assert_eq!(rows[0].contribution, scaled(3080, 2));
+    assert_eq!(rows[0].total, scaled(3300, 2));
+    assert_eq!(rows[1].total, scaled(-22, 2));
+    assert!(esv_review(&c, "2026-04").unwrap().is_empty());
+    assert!(esv_review(&c, "2026-13").is_err());
+    c.execute("UPDATE src_column SET scale=0 WHERE table_id=912", [])
+        .unwrap();
+    assert!(esv_review(&c, "2026-02").is_err());
+}

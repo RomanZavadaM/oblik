@@ -88,3 +88,7 @@ Avant l’enregistrement d’un décaissement, Oblik vérifie le solde de caisse
 
 ## Sauvegardes
 « Sauvegarde… » dans la liste des bases enregistre un fichier distinct. « Retirer de la liste » ne supprime pas le fichier.
+
+## Contrôle des cotisations
+
+Dans Paie et personnel, ouvrez le contrôle des cotisations, choisissez un mois et générez le tableau. Les écritures actives sont regroupées par entreprise, poste et type de calcul. L’assiette et la cotisation sont affichées avec et sans complément. Les corrections restent séparées. Aucun XML ni envoi à M.E.Doc.

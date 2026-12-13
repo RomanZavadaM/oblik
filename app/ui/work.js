@@ -1,7 +1,7 @@
 // Вікна відкритої бази. Лише показ: усі суми й відбори рахує ядро.
 // Усі значення вставляються тільки як текст: вони походять із завантаженого файлу.
 const PAGE = 200;
-const SECTIONS = ["cash", "balance", "journal", "card", "analytics", "document", "form", "data", "policy", "timesheet", "orders"];
+const SECTIONS = ["esv", "cash", "balance", "journal", "card", "analytics", "document", "form", "data", "policy", "timesheet", "orders"];
 const view = { base: null, session: 0 };
 
 function reset(name) {
@@ -44,7 +44,7 @@ function show(section) {
 function mark() {
   const first = view.history[0] ?? view.current;
   const root = typeof first === "object" ? "document" : first;
-  const key = root === "data" ? view.menuKey : ["balance", "journal", "policy", "timesheet", "orders"].includes(root) ? root : null;
+  const key = root === "data" ? view.menuKey : ["balance", "journal", "policy", "timesheet", "orders", "cash", "esv"].includes(root) ? root : null;
   for (const b of $("tabs").children) b.classList.toggle("active", b.dataset.key === key);
   renderFlow();
 }
@@ -129,7 +129,8 @@ function renderFlow() {
 
 function tabList() {
   const own = {
-    "Зарплата і кадри": [{ key: "orders", title: T("Накази"), run: openOrders }, { key: "timesheet", title: T("Табель"), run: openTimesheet }],
+    "Зарплата і кадри": [{ key: "orders", title: T("Накази"), run: openOrders }, { key: "timesheet", title: T("Табель"), run: openTimesheet },
+      { key: "esv", title: T("Звірка ЄСВ"), run: openEsv }],
     "Банк і каса": [{ key: "cash", title: T("Касова книга"), run: openCash }],
     "Операції": [{ key: "journal", title: T("Журнал проводок"), run: openJournal }],
     "Звітність": [{ key: "balance", title: T("Відомість"), run: () => tab("balance") }],
@@ -196,7 +197,7 @@ async function openWork(name) {
   $("title").textContent = name;
   $("lock").textContent = "";
   showLock();
-  for (const id of ["balance-table", "journal-table", "journal-pager", "journal-sum", "card-table", "analytics-table", "document-body", "rows-table", "tables", "rows-pager", "group", "tabs", "flow", "policy-sections", "policy-body", "time-body", "order-body"]) $(id).replaceChildren();
+  for (const id of ["esv-table", "balance-table", "journal-table", "journal-pager", "journal-sum", "card-table", "analytics-table", "document-body", "rows-table", "tables", "rows-pager", "group", "tabs", "flow", "policy-sections", "policy-body", "time-body", "order-body"]) $(id).replaceChildren();
   Object.assign(timeView, { month: "", data: null, who: null, regimes: [], edit: null, leaves: [], leave: null });
   Object.assign(orderView, { year: "", data: null, edit: null, people: [], month: "" });
   Object.assign(policyView, { section: null, series: "", data: null, edit: null });
@@ -284,6 +285,37 @@ async function showBalance() {
 
 // журнал проводок: спершу за період відомості, далі за власний відбір
 // касова книга й журнал ордерів відкриваються одразу як друковані форми
+function openEsv() {
+  tab("esv");
+  $("esv-table").replaceChildren();
+  $("esv-month").value = ($("to").value || view.anchor || "").slice(0, 7);
+}
+
+$("esv-month").oninput = () => {
+  view.esvRequest = null;
+  $("esv-table").replaceChildren();
+};
+
+$("esv-form").onsubmit = async e => {
+  e.preventDefault();
+  const month = $("esv-month").value;
+  const request = view.esvRequest = {};
+  const out = $("esv-table");
+  out.replaceChildren();
+  const rows = await load("esv_review", { month });
+  if (!rows || request !== view.esvRequest || $("esv-month").value !== month) return;
+  if (!rows.length) {
+    out.textContent = T("За цей місяць немає активних записів ЄСВ.");
+    return;
+  }
+  const headers = [T("Організація"), T("Стаття"), T("Тип нарахування"), T("Записів"),
+    T("База без доплати"), T("Внесок без доплати"), T("База доплати"), T("Доплата ЄСВ"),
+    T("База разом"), T("ЄСВ разом")];
+  const data = rows.map(r => ({ cells: [r.organization, r.article, r.kind, String(r.records),
+    r.base, r.contribution, r.extra_base, r.extra, r.total_base, r.total] }));
+  out.replaceChildren(table(headers, data, i => i >= 3));
+};
+
 async function openCash() {
   tab("cash");
   const picker = $("cash-currency");

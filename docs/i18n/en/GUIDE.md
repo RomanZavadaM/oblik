@@ -88,3 +88,7 @@ Before saving a payment voucher, Oblik checks the company’s domestic cash acco
 
 ## Backups
 “Backup…” in the database list saves a separate database file. “Remove from list” does not delete the file.
+
+## Social contribution review
+
+Under Payroll and HR, open Social contribution review, select a month and generate the table. Active entries are grouped by company, item and accrual type. Base and contribution amounts appear both before and after top-ups. Corrections remain separate. This view does not generate XML or send anything to M.E.Doc.

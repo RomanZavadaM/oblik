@@ -291,6 +291,15 @@ pub async fn print_reset(s: State<'_, Bases>, name: String, id: String, form: St
 }
 
 #[tauri::command]
+pub async fn esv_review(
+    s: State<'_, Bases>,
+    name: String,
+    month: String,
+) -> R<Vec<oblik_core::EsvReview>> {
+    query(s, name, move |c| oblik_core::esv_review(c, &month)).await
+}
+
+#[tauri::command]
 pub async fn cash_currencies(s: State<'_, Bases>, name: String) -> R<Vec<(String, String)>> {
     query(s, name, oblik_core::cash_currencies).await
 }

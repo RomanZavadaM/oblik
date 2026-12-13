@@ -88,3 +88,7 @@ Vor dem Speichern eines Auszahlungsbelegs prüft Oblik den Bestand des Unternehm
 
 ## Sicherungen
 „Sicherung…“ in der Datenbankliste speichert eine eigene Datenbankdatei. „Aus Liste entfernen“ löscht die Datei nicht.
+
+## Prüfung der Sozialbeiträge
+
+Öffnen Sie unter Lohn und Personal die Beitragsprüfung, wählen Sie einen Monat und erstellen Sie die Tabelle. Aktive Einträge sind nach Unternehmen, Position und Abrechnungsart gruppiert. Basis und Beitrag erscheinen mit und ohne Zuschlag. Korrekturen bleiben getrennt. Es wird keine XML-Datei erstellt und nichts an M.E.Doc gesendet.

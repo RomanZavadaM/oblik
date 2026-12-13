@@ -60,6 +60,15 @@
     <div class="scroll" id="balance-table"></div>
   </section>
 
+  <section id="esv" hidden>
+    <form class="bar" id="esv-form">
+      <label>Місяць <input type="month" id="esv-month" required></label>
+      <button class="primary">Сформувати</button>
+    </form>
+    <p class="hint">Контрольні дані за місяць із регістру ЄСВ. Для подання потрібен окремий звіт.</p>
+    <div class="scroll" id="esv-table" aria-live="polite"></div>
+  </section>
+
   <section id="cash" hidden>
     <form class="bar" id="cash-form">
       <label>з <input type="date" id="cash-from" required></label>
