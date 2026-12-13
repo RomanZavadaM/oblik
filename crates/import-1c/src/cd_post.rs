@@ -1407,10 +1407,11 @@ impl Database {
         {
             let mut sample: Option<Vec<u8>> = None;
             let mut existing = None;
+            let mut ambiguous = false;
             self.scan(table, &mut |i, r| {
                 if value(table, r, "_RECORDERRREF") == Some(&posting.id[..]) {
                     if value(table, r, "_RECORDERTREF") != Some(&kind[..]) || existing.is_some() {
-                        return Err(refuse("неоднозначний службовий запис"));
+                        ambiguous = true;
                     }
                     existing = Some((i, r.to_vec()));
                 }
@@ -1422,6 +1423,9 @@ impl Database {
                     sample = Some(r.to_vec());
                 }
             })?;
+            if ambiguous {
+                return Err(refuse("неоднозначний службовий запис"));
+            }
             if let Some(mut row) = existing.as_ref().map(|(_, r)| r.clone()).or(sample) {
                 let period = sequence_time(get(table, &row, "_PERIOD")?, posting.when);
                 set(table, &mut row, "_PERIOD", &period)?;
@@ -1442,10 +1446,11 @@ impl Database {
             let type_ref = format!("{document}_RTREF");
             let mut sample: Option<Vec<u8>> = None;
             let mut existing = None;
+            let mut ambiguous = false;
             self.scan(table, &mut |i, r| {
                 if value(table, r, &reference) == Some(&posting.id[..]) {
                     if value(table, r, &type_ref) != Some(&kind[..]) || existing.is_some() {
-                        return Err(refuse("неоднозначний службовий запис"));
+                        ambiguous = true;
                     }
                     existing = Some((i, r.to_vec()));
                 }
@@ -1457,6 +1462,9 @@ impl Database {
                     sample = Some(r.to_vec());
                 }
             })?;
+            if ambiguous {
+                return Err(refuse("неоднозначний службовий запис"));
+            }
             if let Some(mut row) = existing.as_ref().map(|(_, r)| r.clone()).or(sample) {
                 set(table, &mut row, &format!("{document}_RRREF"), &posting.id)?;
                 // дані первинного документа: вхідні з самого документа, інакше його номер
