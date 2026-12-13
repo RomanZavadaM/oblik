@@ -71,6 +71,14 @@ def needed():
     for line in read("crates/core/sections.txt").splitlines():
         if line.startswith("= "):
             add(line[2:].strip(), "sections.txt")
+    # Причини відмов і підсумки обміну з файловою копією.
+    for module in ("cd_export", "cd_post", "cd_clone", "cd_insert"):
+        path = f"crates/import-1c/src/{module}.rs"
+        for found in re.finditer(r"\brefuse\(\s*" + LITERAL, read(path)):
+            add(text(found[1]), path)
+    for key in ("пропущено — {}", "проведено, нових рядків руху {}",
+                "проведення скасовано, вилучено рядків {}"):
+        add(key, "cd_post.rs")
     return keys
 
 

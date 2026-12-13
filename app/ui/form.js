@@ -332,7 +332,7 @@ async function newDocument() {
 $("new-doc").onclick = newDocument;
 $("doc-copy").onclick = async () => {
   const doc = await load("draft", { id: view.doc.id });
-  if (doc) await openForm(view.doc.form, doc, T("копія"));
+  if (doc) await openForm(view.doc.form, doc, T("на підставі"));
 };
 $("doc-edit").onclick = async () => {
   const doc = await load("own", { id: view.doc.id });

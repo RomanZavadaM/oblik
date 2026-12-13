@@ -124,7 +124,8 @@ async function toOneC(undo) {
   const question = undo
     ? T("Скасувати в копії бази 1С проведення документів, введених у базі «{}»? 1С має бути закрита.", selected)
     : T("Записати й провести в копії бази 1С документи, введені в базі «{}»? Вибирайте лише копію, 1С має бути закрита.", selected);
-  if (!await ask(question)) return;
+  const notice = T("Перед зміною поруч із файлом буде створено повну резервну копію. Зберігаються дві останні копії.");
+  if (!await ask(question + "\n\n" + notice)) return;
   document.body.classList.add("busy");
   try {
     say(T("Записую в базу 1С…"));
@@ -133,7 +134,7 @@ async function toOneC(undo) {
     const [backup, lines] = done;
     if (!backup) return say(T("У цій базі немає введених тут документів."));
     say(T("Готово."));
-    const shown = lines.map(([what, result]) => `${what} — ${result}`);
+    const shown = lines.map(([what, result]) => `${what} — ${TR(result)}`);
     shown.push(T("Копія файла 1С до запису: {}", backup));
     $("report").replaceChildren(...shown.map(line => el("li", line)));
     $("report").hidden = false;
