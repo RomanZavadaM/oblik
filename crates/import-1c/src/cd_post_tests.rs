@@ -80,7 +80,7 @@ fn a_sequence_keeps_the_end_of_day_of_its_sample() {
 
 #[test]
 fn calculation_movements_go_with_the_document() {
-    for name in ["_CRG390", "_ACCUMRG6708", "_INFORG10552", "_SEQ11439"] {
+    for name in ["_CRG390", "_ACCUMRG6708", "_INFORG1"] {
         assert!(holds_movements(name), "{name}");
     }
     for name in [
@@ -89,7 +89,42 @@ fn calculation_movements_go_with_the_document() {
         "_CRGRECALCCHNGR413",
         "_ACCUMRGT6626",
         "_DOCUMENT134",
+        "_SEQ11439",
     ] {
         assert!(!holds_movements(name), "{name}");
     }
+}
+
+#[test]
+fn retained_service_is_updated_without_duplicating_or_rekeying_it() {
+    let table = Table {
+        name: "_SEQ1".into(),
+        fields: vec![super::super::Field {
+            name: "_KEY".into(),
+            kind: FieldType::Binary,
+            nullable: false,
+            length: 1,
+            precision: 0,
+            offset: 1,
+        }],
+        record: 3,
+        data: 0,
+        blob: 0,
+        indexed: vec!["_KEY".into()],
+        index: 0,
+        indexes: vec![],
+    };
+    let mut inserts = Vec::new();
+    let mut updates = Vec::new();
+    let old = || Some((5, vec![0, 1, 2]));
+    let mut stage = |r| stage_service(&table, old(), r, &mut inserts, &mut updates);
+    stage(vec![0, 1, 2]).unwrap();
+    stage(vec![0, 1, 3]).unwrap();
+    assert!(stage(vec![0, 2, 2]).is_err());
+    assert!(inserts.is_empty());
+    assert_eq!(updates.len(), 1);
+    assert_eq!(updates[0].1, 5);
+    assert_eq!(updates[0].2, [0, 1, 3]);
+    stage_service(&table, None, vec![0, 1, 2], &mut inserts, &mut updates).unwrap();
+    assert_eq!(inserts.len(), 1);
 }

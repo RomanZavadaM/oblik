@@ -152,7 +152,6 @@ fn holds_movements(name: &str) -> bool {
     calculation
         || name.starts_with("_ACCUMRG") && !name.starts_with("_ACCUMRGT")
         || name.starts_with("_INFORG")
-        || name.starts_with("_SEQ")
 }
 
 /// Значення потрібної довжини: з позначкою «заповнено» або без неї.
@@ -269,6 +268,42 @@ struct Posting {
 }
 
 type Rows<'a> = Vec<(&'a Table, Vec<u8>)>;
+type Updates<'a> = Vec<(&'a Table, u64, Vec<u8>)>;
+
+/// Регістри даних первинного документа продовжують існувати після скасування.
+fn primary_fields(names: &Source) -> Option<[String; 5]> {
+    Some([
+        field(names, "Документ").ok()?,
+        field(names, "Номер").ok()?,
+        field(names, "Дата").ok()?,
+        field(names, "ДатаРегистратора").ok()?,
+        field(names, "НомерРегистратора").ok()?,
+    ])
+}
+
+/// Наявний рядок бере участь у повторному проведенні лише один раз.
+fn stage_service<'a>(
+    table: &'a Table,
+    existing: Option<(u64, Vec<u8>)>,
+    row: Vec<u8>,
+    inserts: &mut Rows<'a>,
+    updates: &mut Updates<'a>,
+) -> io::Result<()> {
+    if let Some((i, old)) = existing {
+        if old == row {
+            return Ok(());
+        }
+        for key in &table.indexed {
+            if get(table, &old, key)? != get(table, &row, key)? {
+                return Err(refuse("змінився ключ службового запису"));
+            }
+        }
+        updates.push((table, i, row));
+    } else {
+        inserts.push((table, row));
+    }
+    Ok(())
+}
 
 /// Підсумок масової перевірки.
 #[derive(Default)]
@@ -873,8 +908,14 @@ impl Database {
         }
         doomed.extend(analytics.iter().map(|(i, _)| (dims, *i)));
 
+        let primary: HashSet<_> = sources(base, "InfoRg[0-9]*")?
+            .into_iter()
+            .filter(|s| primary_fields(s).is_some())
+            .map(|s| s.target)
+            .collect();
         for register in tables
             .iter()
+            .filter(|t| !primary.contains(&t.name))
             .filter(|t| holds_movements(&t.name) && t.field("_RECORDERRREF").is_some())
         {
             let rows = self.located(register, "_RECORDERRREF", &id)?;
@@ -890,19 +931,6 @@ impl Database {
             }
             doomed.extend(rows.into_iter().map(|(i, _)| (register, i)));
         }
-        for names in sources(base, "InfoRg[0-9]*")? {
-            let (Ok(link), Ok(_)) = (
-                field(&names, "Документ"),
-                field(&names, "НомерРегистратора"),
-            ) else {
-                continue;
-            };
-            if let Some(register) = find(&names.target) {
-                let rows = self.located(register, &format!("{link}_RRREF"), &id)?;
-                doomed.extend(rows.into_iter().map(|(i, _)| (register, i)));
-            }
-        }
-
         // рядка залишку може не бути, якщо залишок був нульовим: тоді він заводиться
         let mut fresh: Rows = Vec::new();
         let changed = self.apply_totals(tables, &totals, &mut fresh)?;
@@ -1148,7 +1176,7 @@ impl Database {
         }
 
         self.registers(base, tables, &posting, &mut inserts, &mut totals)?;
-        self.services(base, tables, &posting, &mut inserts)?;
+        let services = self.services(base, tables, &posting, &mut inserts)?;
 
         // межа підсумків: раніші дати потребували б зміни місячних залишків
         let balances = totals
@@ -1173,7 +1201,8 @@ impl Database {
         }
 
         // пошук рядків підсумків — ще до першого запису
-        let changed = self.apply_totals(tables, &totals, &mut inserts)?;
+        let mut changed = self.apply_totals(tables, &totals, &mut inserts)?;
+        changed.extend(services);
 
         let rows = inserts.len();
         if rows == 0 {
@@ -1278,6 +1307,9 @@ impl Database {
         registers.extend(sources(base, "InfoRg[0-9]*")?);
         registers.extend(sources(base, "CRg[0-9]*")?);
         for names in registers {
+            if primary_fields(&names).is_some() {
+                continue;
+            }
             // підсумки мають лише регістри накопичення
             let turnovers = names.target.starts_with("_ACCUMRG");
             let Some(position) = names.columns.iter().position(|c| c.name == "Recorder") else {
@@ -1366,14 +1398,22 @@ impl Database {
         tables: &'a [Table],
         posting: &Posting,
         inserts: &mut Rows<'a>,
-    ) -> io::Result<()> {
+    ) -> io::Result<Updates<'a>> {
+        let mut updates = Vec::new();
         let kind = posting.kind.to_be_bytes();
         for table in tables
             .iter()
             .filter(|t| t.name.starts_with("_SEQ") && t.field("_RECORDERRREF").is_some())
         {
             let mut sample: Option<Vec<u8>> = None;
-            self.scan(table, &mut |_, r| {
+            let mut existing = None;
+            self.scan(table, &mut |i, r| {
+                if value(table, r, "_RECORDERRREF") == Some(&posting.id[..]) {
+                    if value(table, r, "_RECORDERTREF") != Some(&kind[..]) || existing.is_some() {
+                        return Err(refuse("неоднозначний службовий запис"));
+                    }
+                    existing = Some((i, r.to_vec()));
+                }
                 if value(table, r, "_RECORDERTREF") == Some(&kind[..])
                     && sample
                         .as_ref()
@@ -1382,30 +1422,33 @@ impl Database {
                     sample = Some(r.to_vec());
                 }
             })?;
-            if let Some(mut row) = sample {
+            if let Some(mut row) = existing.as_ref().map(|(_, r)| r.clone()).or(sample) {
                 let period = sequence_time(get(table, &row, "_PERIOD")?, posting.when);
                 set(table, &mut row, "_PERIOD", &period)?;
                 set(table, &mut row, "_RECORDERRREF", &posting.id)?;
-                inserts.push((table, row));
+                stage_service(table, existing, row, inserts, &mut updates)?;
             }
         }
         // дані первинного документа (зокрема касова книга): як у зразка того самого виду
         for names in sources(base, "InfoRg[0-9]*")? {
-            let (Ok(document), Ok(number), Ok(date), Ok(registered), Ok(registrar)) = (
-                field(&names, "Документ"),
-                field(&names, "Номер"),
-                field(&names, "Дата"),
-                field(&names, "ДатаРегистратора"),
-                field(&names, "НомерРегистратора"),
-            ) else {
+            let Some([document, number, date, registered, registrar]) = primary_fields(&names)
+            else {
                 continue;
             };
             let Some(table) = tables.iter().find(|t| t.name == names.target) else {
                 continue;
             };
+            let reference = format!("{document}_RRREF");
             let type_ref = format!("{document}_RTREF");
             let mut sample: Option<Vec<u8>> = None;
-            self.scan(table, &mut |_, r| {
+            let mut existing = None;
+            self.scan(table, &mut |i, r| {
+                if value(table, r, &reference) == Some(&posting.id[..]) {
+                    if value(table, r, &type_ref) != Some(&kind[..]) || existing.is_some() {
+                        return Err(refuse("неоднозначний службовий запис"));
+                    }
+                    existing = Some((i, r.to_vec()));
+                }
                 if value(table, r, &type_ref) == Some(&kind[..])
                     && sample
                         .as_ref()
@@ -1414,7 +1457,7 @@ impl Database {
                     sample = Some(r.to_vec());
                 }
             })?;
-            if let Some(mut row) = sample {
+            if let Some(mut row) = existing.as_ref().map(|(_, r)| r.clone()).or(sample) {
                 set(table, &mut row, &format!("{document}_RRREF"), &posting.id)?;
                 // дані первинного документа: вхідні з самого документа, інакше його номер
                 let (primary, when) = match &posting.incoming {
@@ -1428,10 +1471,10 @@ impl Database {
                 set(table, &mut row, &date, &when)?;
                 set(table, &mut row, &registered, &posting.when)?;
                 put_text(table, &mut row, &registrar, &posting.number)?;
-                inserts.push((table, row));
+                stage_service(table, existing, row, inserts, &mut updates)?;
             }
         }
-        Ok(())
+        Ok(updates)
     }
 }
 
