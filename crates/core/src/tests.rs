@@ -507,7 +507,15 @@ fn payment_closes_oldest_debts_and_can_be_edited_and_deleted() {
     let own_form = print(&c, &id, "ko1", Some(dir.path())).unwrap();
     assert!(own_form.own && own_form.html == "свій КО-010");
 
-    // ручна правка: показується замість заповненої, дані не міняє
+    // У проведеному ордері заборонені як збереження, так і скидання правок.
+    assert!(printed.locked && own_form.locked);
+    assert!(save_print(&c, &id, "ko1", "нова правка", None).is_err());
+    assert!(reset_print(&c, &id, "ko1").is_err());
+    // Імітуємо стан до проведення лише у вигаданому наборі даних тесту.
+    let key = unhex(&id).unwrap();
+    let set_status = "UPDATE t1 SET c6=?1 WHERE c0=?2";
+    c.execute(set_status, (0, &key)).unwrap();
+    assert!(!print(&c, &id, "ko1", None).unwrap().locked);
     save_print(&c, &id, "ko1", "виправлено", None).unwrap();
     let fixed = print(&c, &id, "ko1", None).unwrap();
     assert!(fixed.edited && !fixed.changed && fixed.html == "виправлено");
@@ -515,6 +523,13 @@ fn payment_closes_oldest_debts_and_can_be_edited_and_deleted() {
     reset_print(&c, &id, "ko1").unwrap();
     assert!(!print(&c, &id, "ko1", None).unwrap().edited);
     save_print(&c, &id, "ko1", "виправлено", None).unwrap();
+
+    c.execute(set_status, (1, &key)).unwrap();
+    let posted = print(&c, &id, "ko1", None).unwrap();
+    assert!(posted.locked && posted.edited);
+    assert_eq!(posted.current.as_deref(), Some(printed.html.as_str()));
+    assert!(reset_print(&c, &id, "ko1").is_err());
+    assert!(save_print(&c, &id, "ko1", "інший текст", None).is_err());
 
     // копіювання зливає розділену оплату в один рядок
     let copy = draft(&c, &id).unwrap();
