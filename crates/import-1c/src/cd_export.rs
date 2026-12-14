@@ -460,7 +460,62 @@ pub(super) fn source_of(input: &str) -> Option<String> {
     }
 }
 
+// Рядки за однакового підсумку можуть стосуватися різних товарів чи сум.
+fn compare_lines(
+    base: &Connection,
+    table: &Table,
+    rows: &mut [Row],
+    records: &mut [Vec<u8>],
+) -> io::Result<()> {
+    if records.len() != rows.len() {
+        return Err(refuse("різна кількість рядків документа в Oblik і 1С"));
+    }
+    rows.sort_by_key(|line| match line.get("LineNo") {
+        Some((_, Value::Integer(n))) => *n,
+        _ => 0,
+    });
+    let key = table
+        .fields
+        .iter()
+        .find(|f| f.name.starts_with("_LINENO"))
+        .map_or("_KEYFIELD", |f| f.name.as_str());
+    records.sort_by_key(|r| value(table, r, key).map(<[u8]>::to_vec));
+    for (row, record) in rows.iter().zip(records.iter()) {
+        let mut expected = record.clone();
+        overlay(base, table, &mut expected, row)?;
+        if expected != *record {
+            return Err(refuse("рядки документа в 1С відрізняються від Oblik"));
+        }
+    }
+    Ok(())
+}
+
 impl Database {
+    pub(super) fn verify_parts(
+        &mut self,
+        base: &Connection,
+        tables: &[Table],
+        own: &[u8],
+        kind: u32,
+        header: &Source,
+    ) -> io::Result<()> {
+        let wanted = HashSet::from([own.to_vec()]);
+        let id = stored(own).ok_or_else(|| refuse("неправильне посилання"))?;
+        let owner = format!("{}_IDRREF", header.target);
+        for part in sources(base, &format!("Document{kind}.*"))? {
+            let mut rows = part.rows(base, &wanted)?.remove(own).unwrap_or_default();
+            let Some(table) = tables.iter().find(|t| t.name == part.target) else {
+                if rows.is_empty() {
+                    continue;
+                }
+                return Err(refuse("у копії немає заповненої табличної частини"));
+            };
+            let mut records = self.matching(table, &owner, &id)?;
+            compare_lines(base, table, &mut rows, &mut records)?;
+        }
+        Ok(())
+    }
+
     /// Переносить усі введені в Oblik документи, яких у копії ще немає.
     /// Зразок визначає структуру, а підстава дозволяє копіювати дані.
     pub fn export_documents(&mut self, base: &Connection) -> io::Result<Vec<Moved>> {

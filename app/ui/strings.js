@@ -1,5 +1,7 @@
 // Словник: українська (основна), en, de, es, fr, ko, ja, zh-CN. Масив — чистий JSON.
 const STRINGS = [
+  ["різна кількість рядків документа в Oblik і 1С","different line counts in Oblik and 1C","unterschiedliche Zeilenzahl in Oblik und 1C","distinto número de líneas en Oblik y 1C","nombre de lignes différent dans Oblik et 1C","Oblik과 1C의 행 수가 다릅니다","Oblik と 1C の明細行数が異なります","Oblik 与 1C 的明细行数不同"],
+  ["рядки документа в 1С відрізняються від Oblik","line items differ between 1C and Oblik","Belegzeilen in 1C und Oblik weichen ab","las líneas difieren entre 1C y Oblik","les lignes diffèrent entre 1C et Oblik","1C와 Oblik의 명세 행이 다릅니다","1C と Oblik の明細が異なります","1C 与 Oblik 的明细不同"],
   ["Лише вибрані документи","Selected documents only","Nur ausgewählte Belege","Solo documentos seleccionados","Documents sélectionnés uniquement","선택한 문서만","選択した伝票のみ","仅选中的单据"],
   ["реквізити документа в 1С відрізняються від Oblik","document details differ between 1C and Oblik","Belegdaten in 1C und Oblik weichen ab","los datos difieren entre 1C y Oblik","les données diffèrent entre 1C et Oblik","1C와 Oblik의 문서 정보가 다릅니다","1C と Oblik の伝票内容が異なります","1C 与 Oblik 的单据信息不同"],
   ["документ у копії позначено на вилучення","document marked for deletion in the copy","Beleg in der Kopie zum Löschen markiert","documento marcado para eliminación en la copia","document marqué pour suppression dans la copie","사본에서 삭제 표시된 문서입니다","コピーで削除マークが付いています","副本中的单据已标记为删除"],

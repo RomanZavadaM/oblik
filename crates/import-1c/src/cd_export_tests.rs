@@ -141,4 +141,21 @@ fn fresh_rows_keep_only_the_document_type() {
     assert!(compare_header(&base, &table, &record, &order).is_err());
     order.insert("Сума".into(), ("Fld4".into(), Value::Integer(12005)));
     compare_header(&base, &table, &record, &order).unwrap();
+
+    let line = |amount| {
+        let mut row = Row::new();
+        row.insert("Сума".into(), ("Fld4".into(), Value::Integer(amount)));
+        row
+    };
+    let mut rows = [line(100), line(200)];
+    let mut records = [fresh.clone(), fresh];
+    for (row, bytes) in rows.iter().zip(records.iter_mut()) {
+        overlay(&base, &table, bytes, row).unwrap();
+    }
+    compare_lines(&base, &table, &mut rows, &mut records).unwrap();
+    let mut changed = [line(101), line(199)];
+    assert!(compare_lines(&base, &table, &mut changed, &mut records).is_err());
+    assert!(compare_lines(&base, &table, &mut rows, &mut records[..1]).is_err());
+    assert!(compare_lines(&base, &table, &mut rows[..1], &mut records).is_err());
+    compare_lines(&base, &table, &mut rows, &mut records).unwrap();
 }
