@@ -765,13 +765,15 @@ impl Database {
             .map_err(sql)?
             .collect::<Result<_, _>>()
             .map_err(sql)?;
-        self.post_ids(base, own)
+        let mut completed = 0;
+        self.post_ids(base, own, &mut completed)
     }
 
     pub(super) fn post_ids(
         &mut self,
         base: &Connection,
         own: Vec<Vec<u8>>,
+        completed: &mut usize,
     ) -> io::Result<Vec<(String, String)>> {
         if own.is_empty() {
             return Ok(Vec::new());
@@ -785,7 +787,10 @@ impl Database {
             .map(|id| {
                 let name = super::apply::title(base, &id);
                 let result = match self.post(base, &tables, &book, &samples, &id) {
-                    Ok(rows) => format!("проведено, нових рядків руху {rows}"),
+                    Ok(rows) => {
+                        *completed += 1;
+                        format!("проведено, нових рядків руху {rows}")
+                    }
                     Err(e) => format!("пропущено — {e}"),
                 };
                 (name, result)
@@ -795,6 +800,15 @@ impl Database {
 
     /// Скасовує проведення всіх введених в Oblik документів, які проведені в копії.
     pub fn unpost_documents(&mut self, base: &Connection) -> io::Result<Vec<(String, String)>> {
+        let mut completed = 0;
+        self.unpost_counted(base, &mut completed)
+    }
+
+    pub(super) fn unpost_counted(
+        &mut self,
+        base: &Connection,
+        completed: &mut usize,
+    ) -> io::Result<Vec<(String, String)>> {
         prepare(base)?;
         let own: Vec<Vec<u8>> = base
             .prepare("SELECT id FROM own_doc ORDER BY saved DESC, rowid DESC")
@@ -810,7 +824,10 @@ impl Database {
             .map(|id| {
                 let name = super::apply::title(base, &id);
                 let result = match self.unpost(base, &tables, &book, &id) {
-                    Ok(rows) => format!("проведення скасовано, вилучено рядків {rows}"),
+                    Ok(rows) => {
+                        *completed += 1;
+                        format!("проведення скасовано, вилучено рядків {rows}")
+                    }
                     Err(e) => format!("пропущено — {e}"),
                 };
                 (name, result)

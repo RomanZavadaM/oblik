@@ -146,7 +146,7 @@ async fn transfer_own(
 }
 
 /// Копія файла 1С до запису та (документ, що з ним сталося).
-type Written = (String, Vec<(String, String)>);
+type Written = (String, Vec<(String, String)>, usize);
 
 #[tauri::command]
 async fn one_c_choices(s: State<'_, Bases>, name: String) -> R<Vec<(String, String)>> {
@@ -184,7 +184,7 @@ async fn to_1c(
     })
     .await
     .map_err(err)?
-    .map(|done| Some((done.backup, done.lines)))
+    .map(|done| Some((done.backup, done.lines, done.completed)))
     .map_err(err)
 }
 

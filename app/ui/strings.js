@@ -1,5 +1,8 @@
 // Словник: українська (основна), en, de, es, fr, ko, ja, zh-CN. Масив — чистий JSON.
 const STRINGS = [
+  ["Проведено: {}. Пропущено: {}.","Posted: {}. Skipped: {}.","Gebucht: {}. Übersprungen: {}.","Contabilizados: {}. Omitidos: {}.","Comptabilisés : {}. Ignorés : {}.","전기: {}. 건너뜀: {}.","転記済み：{}。スキップ：{}。","已过账：{}。已跳过：{}。"],
+  ["Скасовано проведень: {}. Пропущено: {}.","Reversed: {}. Skipped: {}.","Storniert: {}. Übersprungen: {}.","Anulados: {}. Omitidos: {}.","Annulés : {}. Ignorés : {}.","전기 취소: {}. 건너뜀: {}.","転記取消：{}。スキップ：{}。","已撤销过账：{}。已跳过：{}。"],
+  ["Запис перервано. Резервна копія: {}. Причина: {}","Write interrupted. Backup: {}. Reason: {}","Schreibvorgang unterbrochen. Sicherung: {}. Grund: {}","Escritura interrumpida. Copia: {}. Motivo: {}","Écriture interrompue. Sauvegarde : {}. Motif : {}","기록이 중단되었습니다. 백업: {}. 이유: {}","書き込みが中断されました。バックアップ：{}。理由：{}","写入中断。备份：{}。原因：{}"],
   ["Вибрані документи змінилися. Відкрийте список 1С знову.", "Selected documents changed. Reopen the 1C list.", "Ausgewählte Belege haben sich geändert. Öffnen Sie die 1C-Liste erneut.", "Los documentos seleccionados cambiaron. Vuelva a abrir la lista de 1C.", "Les documents sélectionnés ont changé. Rouvrez la liste 1C.", "선택한 문서가 변경되었습니다. 1C 목록을 다시 여세요.", "選択した伝票が変更されました。1C の一覧を開き直してください。", "所选单据已更改。请重新打开 1C 清单。"],
   ["не перенесено — {}", "not transferred — {}", "nicht übertragen — {}", "no transferido — {}", "non transféré — {}", "전송되지 않음 — {}", "未転送 — {}", "未传输 — {}"],
   ["різна кількість рядків документа в Oblik і 1С","different line counts in Oblik and 1C","unterschiedliche Zeilenzahl in Oblik und 1C","distinto número de líneas en Oblik y 1C","nombre de lignes différent dans Oblik et 1C","Oblik과 1C의 행 수가 다릅니다","Oblik と 1C の明細行数が異なります","Oblik 与 1C 的明细行数不同"],

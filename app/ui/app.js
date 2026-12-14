@@ -157,6 +157,14 @@ function selectFor1c(rows) {
   }, { once: true }));
 }
 
+function exportSummary(undo, completed, total) {
+  const skipped = total - completed;
+  const message = undo
+    ? T("Скасовано проведень: {}. Пропущено: {}.", completed, skipped)
+    : T("Проведено: {}. Пропущено: {}.", completed, skipped);
+  return [message, skipped > 0];
+}
+
 async function toOneC(undo) {
   const rows = await invoke("one_c_choices", { name: selected });
   if (!rows.length) return say(T("Немає сумісних документів для 1С."));
@@ -176,9 +184,9 @@ async function toOneC(undo) {
     say(T("Записую в базу 1С…"));
     const done = await invoke("to_1c", { name: selected, title: T("Виберіть копію файла 1Cv8.1CD"), filter: T("Файл бази 1С"), undo, ids });
     if (!done) return say("");
-    const [backup, lines] = done;
+    const [backup, lines, completed] = done;
     if (!backup) return say(T("У цій базі немає введених тут документів."));
-    say(T("Готово."));
+    say(...exportSummary(undo, completed, ids.length));
     const shown = lines.map(([what, result]) => `${what} — ${TR(result)}`);
     shown.push(T("Копія файла 1С до запису: {}", backup));
     $("report").replaceChildren(...shown.map(line => el("li", line)));

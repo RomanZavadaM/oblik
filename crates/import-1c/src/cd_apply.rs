@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 pub struct Applied {
     /// Копія файла 1С, зроблена перед записом; порожньо, якщо писати було нічого.
     pub backup: String,
+    pub completed: usize,
     /// (документ, що з ним сталося)
     pub lines: Vec<(String, String)>,
 }
@@ -177,9 +178,29 @@ fn apply_open(file: &Path, base: &Connection, undo: bool) -> io::Result<Applied>
     let mut db = Database::open_rw(file)?;
     // На Windows утримуємо заборону стороннього запису також під час копіювання.
     let backup = backup_of(file, &mut db)?.display().to_string();
+    let mut completed = 0;
+    let lines = run_batch(&mut db, base, undo, &mut completed).map_err(|error| {
+        io::Error::new(
+            error.kind(),
+            format!("Запис перервано. Резервна копія: {backup}. Причина: {error}"),
+        )
+    })?;
+    Ok(Applied {
+        backup,
+        completed,
+        lines,
+    })
+}
+
+fn run_batch(
+    db: &mut Database,
+    base: &Connection,
+    undo: bool,
+    completed: &mut usize,
+) -> io::Result<Vec<(String, String)>> {
     let mut lines = Vec::new();
     if undo {
-        lines = db.unpost_documents(base)?;
+        lines = db.unpost_counted(base, completed)?;
     } else {
         // Зіставляємо за ID, навіть якщо назви документів однакові.
         let mut ready = Vec::new();
@@ -190,10 +211,10 @@ fn apply_open(file: &Path, base: &Connection, undo: bool) -> io::Result<Applied>
                 lines.push((moved.number, format!("не перенесено — {why}")));
             }
         }
-        lines.extend(db.post_ids(base, ready)?);
+        lines.extend(db.post_ids(base, ready, completed)?);
     }
     db.file.sync_all()?;
-    Ok(Applied { backup, lines })
+    Ok(lines)
 }
 
 #[cfg(test)]

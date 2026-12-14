@@ -111,11 +111,16 @@ fixture.write_text('<!doctype html><meta charset="utf-8">' + dialog + """
 <script>
 const $ = id => document.getElementById(id);
 """ + picker + """
+const T = (key, ...args) => key.replaceAll("{}", () => args.shift());
 (async () => {
   const rows = [["aa", "same"], ["bb", "same"]];
   const ok = $("export-ok");
   let step = 0;
   const check = value => { step++; if (!value) throw Error("selection " + step); };
+  check(exportSummary(false, 0, 2)[1]);
+  check(exportSummary(false, 1, 2)[0] === "Проведено: 1. Пропущено: 1.");
+  check(!exportSummary(false, 2, 2)[1]);
+  check(exportSummary(true, 2, 2)[0] === "Скасовано проведень: 2. Пропущено: 0.");
   let answer = selectFor1c(rows);
   check(ok.disabled);
   $("export-list").querySelectorAll("input")[1].click();
