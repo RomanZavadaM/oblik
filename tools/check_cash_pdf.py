@@ -1,5 +1,7 @@
 """Перевірка друку справжніх HTML-бланків через Chromium на вигаданих даних."""
 import os
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import re
 import subprocess
@@ -112,7 +114,8 @@ const $ = id => document.getElementById(id);
 (async () => {
   const rows = [["aa", "same"], ["bb", "same"]];
   const ok = $("export-ok");
-  const check = value => { if (!value) throw Error("selection"); };
+  let step = 0;
+  const check = value => { step++; if (!value) throw Error("selection " + step); };
   let answer = selectFor1c(rows);
   check(ok.disabled);
   $("export-list").querySelectorAll("input")[1].click();
@@ -130,12 +133,40 @@ const $ = id => document.getElementById(id);
   $("export-all").click();
   ok.click();
   check((await answer).length === 2);
-  document.body.dataset.test = "passed";
-})();
+  await fetch("/passed");
+})().catch(e => fetch("/failed-" + encodeURIComponent(e.message)));
 </script>""", encoding="utf-8")
-dom = subprocess.check_output(["google-chrome", "--headless", "--disable-gpu",
-                               f"--user-data-dir={root / 'check-selection'}",
-                               "--virtual-time-budget=3000", "--dump-dom", fixture.as_uri()],
-                              text=True, timeout=60)
-assert 'data-test="passed"' in dom, "1C selection failed"
+
+
+# Закриття dialog викликає close у наступному кадрі. Чекаємо на відповідь
+# сторінки у справжньому часі, а не на знімок DOM одразу після завантаження.
+class SelectionCheck(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path == "/":
+            data = fixture.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        if self.path == "/passed" or self.path.startswith("/failed-"):
+            self.server.outcome = self.path
+        self.send_response(204)
+        self.end_headers()
+
+
+with ThreadingHTTPServer(("127.0.0.1", 0), SelectionCheck) as server:
+    server.timeout = 1
+    server.outcome = None
+    url = f"http://127.0.0.1:{server.server_port}/"
+    with subprocess.Popen(["google-chrome", "--headless", "--disable-gpu",
+                           f"--user-data-dir={root / 'check-selection'}", url]) as browser:
+        try:
+            deadline = time.monotonic() + 30
+            while server.outcome is None and time.monotonic() < deadline:
+                server.handle_request()
+            assert server.outcome == "/passed", server.outcome
+        finally:
+            browser.terminate()
 print("1C selection OK")
