@@ -499,7 +499,17 @@ mod tests {
         let dir = std::env::var_os("OBLIK_CASH_PDF_DIR").map(std::path::PathBuf::from);
         for form in ["ko1", "ko2"] {
             let layout = super::LAYOUTS.iter().find(|l| l.id == form).unwrap();
-            for mismatch in [false, true] {
+            for (mismatch, blank) in [(false, false), (true, false), (false, true)] {
+                if blank && form != "ko1" {
+                    continue;
+                }
+                // Вноситель і контрагент різні. Для зведеного ордера поле порожнє.
+                let entered = if blank { "" } else { "Тестовий учасник" };
+                let who = super::data::cash_person(form == "ko1", entered.into(), || {
+                    Ok("Інший контрагент".to_owned())
+                })
+                .unwrap();
+                assert_eq!(who, entered);
                 let mut row = Data::default();
                 let amount = if mismatch { "120,04" } else { "120,05" };
                 row.set("n", "1").set("account", "361").set("sum", amount);
@@ -509,7 +519,7 @@ mod tests {
                     .set("number", "TEST-042")
                     .set("date", "14.12.2026")
                     .set("day", "14.12.2026")
-                    .set("person", "Тестовий учасник")
+                    .set("person", who)
                     .set("basis", "Перевірка друку на вигаданих даних")
                     .set("total", "120,05")
                     .set("currency", "грн")
@@ -519,10 +529,18 @@ mod tests {
                     .list("accounts", vec![row]);
                 let html = render(layout.template, &data).unwrap();
                 assert_eq!(html.contains("Перевірте проводки"), mismatch);
-                let copies = if form == "ko1" { 2 } else { 1 };
+                let copies = match (form, blank) {
+                    (_, true) => 0,
+                    ("ko1", false) => 2,
+                    _ => 1,
+                };
                 assert_eq!(html.matches("Тестовий учасник").count(), copies);
                 if let Some(path) = &dir {
-                    let name = format!("{form}-{mismatch}.html");
+                    let name = if blank {
+                        "ko1-blank.html".to_owned()
+                    } else {
+                        format!("{form}-{mismatch}.html")
+                    };
                     std::fs::write(path.join(name), html).unwrap();
                 }
             }

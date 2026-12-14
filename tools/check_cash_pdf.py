@@ -9,7 +9,7 @@ import subprocess
 root = Path(os.environ["OBLIK_CASH_PDF_DIR"])
 style = Path("app/ui/style.css").read_text(encoding="utf-8")
 for form in ("ko1", "ko2", "payroll"):
-    for warning in ("true", "false"):
+    for warning in (("true", "false", "blank") if form == "ko1" else ("true", "false")):
         name = f"{form}-{warning}"
         html = root / (name + ".html")
         pdf = html.with_suffix(".pdf")
@@ -46,7 +46,24 @@ for form in ("ko1", "ko2", "payroll"):
         assert "05копійок" in compact and "361" in compact, name
         assert ("Перевіртепроводки" in compact) == (warning == "true"), name
         assert ("Квитанція" in compact) == (form == "ko1"), name
-        assert compact.count("Тестовийучасник") == (2 if form == "ko1" else 1), name
+        if form == "ko1":
+            # У макеті ордер займає дві третини робочої ширини. Читаємо
+            # окремо по обидва боки лінії відриву, щоб дубль не сховав пропуск.
+            cut = round(width * 0.63)
+            for x, w, expected in [(0, cut, amount), (cut, round(width) - cut, "120,05")]:
+                part = subprocess.check_output([
+                    "pdftotext", "-r", "72", "-x", str(x), "-y", "0", "-W", str(w),
+                    "-H", str(round(height)), "-layout", pdf, "-"
+                ], text=True)
+                side = "".join(part.split())
+                for field in ("TEST-042", "14.12.2026", "00000000", "Навчальнепідприємство",
+                              "Прийнятовід:", "Перевіркадрукунавигаданихданих",
+                              expected, "05копійок"):
+                    assert field in side, (name, x, field, part)
+                assert "Іншийконтрагент" not in side, (name, x)
+                assert side.count("Тестовийучасник") == int(warning != "blank"), (name, x)
+        else:
+            assert compact.count("Тестовийучасник") == 1, name
         print(name, width, height, "OK")
 
 # Перевіряємо справжні кнопки й обробники. Немає доступу до реальної бази.

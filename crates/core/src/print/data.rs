@@ -1011,7 +1011,7 @@ pub fn collect(c: &Connection, form: &str, name: &str, id: &[u8], doc: &Record) 
 
 // Для КО-1 порожнє «Прийнято від» може бути навмисним (п. 32 Положення НБУ № 148).
 // Контрагент операції не завжди є особою, яка внесла готівку.
-fn cash_person(
+pub(super) fn cash_person(
     incoming: bool,
     entered: String,
     counterparty: impl FnOnce() -> Result<String>,
