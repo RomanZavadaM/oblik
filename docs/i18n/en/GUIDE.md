@@ -4,6 +4,12 @@
 
 🇺🇦 [Українська](../../GUIDE.md) · 🇬🇧 [English](../en/GUIDE.md) · 🇩🇪 [Deutsch](../de/GUIDE.md) · 🇪🇸 [Español](../es/GUIDE.md) · 🇫🇷 [Français](../fr/GUIDE.md) · 🇰🇷 [한국어](../ko/GUIDE.md) · 🇯🇵 [日本語](../ja/GUIDE.md) · 🇨🇳 [简体中文](../zh-CN/GUIDE.md)
 
+After moving a file, remove the old entry from the list. This leaves the file intact. Choose Add existing and select the new path. You can register each copy under a separate name.
+
+**[Test release 0.10-r6](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r6)** · Reports
+
+Open Reports in the left menu. The 12 groups use the same forms as the accounting sections. Under Standard accounting reports, open Trial balance, select a company and period, then click an account row to open its ledger. Empty groups are marked. The report builder is not yet available.
+
 ## Source verification and upgrades
 
 For Windows x64 choose the `.exe` installer or portable ZIP. For Apple Silicon Macs choose `.dmg` or ZIP. Builds are unsigned. Compare the download’s SHA-256 with `SHA256SUMS.txt`.

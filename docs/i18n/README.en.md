@@ -4,9 +4,11 @@
 
 > Translation; the Ukrainian text is authoritative.
 
-Desktop accounting written in Rust for Windows and macOS. No server; each company is a separate file.
+Desktop accounting in Rust for Windows and macOS. Each database is an independent `.oblik` file. No server is required.
 
 **[⬇ Download](https://github.com/RomanZavadaM/oblik/releases/latest)** — Windows: `*_windows-x64-portable.zip` — unpack and run `oblik.exe` (WebView2 required). macOS (Apple Silicon): `*_macos-arm64-portable.zip`. Builds are not signed.
+
+**[Test release 0.10-r6](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r6)** · Reports
 
 ## Stable release · 0.10.3
 

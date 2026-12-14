@@ -4,6 +4,12 @@
 
 🇺🇦 [Українська](../../GUIDE.md) · 🇬🇧 [English](../en/GUIDE.md) · 🇩🇪 [Deutsch](../de/GUIDE.md) · 🇪🇸 [Español](../es/GUIDE.md) · 🇫🇷 [Français](../fr/GUIDE.md) · 🇰🇷 [한국어](../ko/GUIDE.md) · 🇯🇵 [日本語](../ja/GUIDE.md) · 🇨🇳 [简体中文](../zh-CN/GUIDE.md)
 
+Entfernen Sie nach dem Verschieben den alten Listeneintrag. Die Datei bleibt erhalten. Fügen Sie die vorhandene Datei am neuen Pfad hinzu. Jede Kopie kann einen eigenen Namen erhalten.
+
+**[Testversion 0.10-r6](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r6)** · Berichte
+
+Öffnen Sie links Berichte. Die 12 Gruppen verwenden dieselben Formulare wie die Fachbereiche. Öffnen Sie unter Standardberichte der Buchhaltung die Summen- und Saldenliste. Wählen Sie Unternehmen und Zeitraum und klicken Sie für das Kontoblatt auf die Kontozeile. Leere Gruppen sind gekennzeichnet. Der Berichtsdesigner ist noch nicht verfügbar.
+
 ## Quelldatei prüfen und aktualisieren
 
 Windows x64 bietet ein `.exe`-Installationsprogramm und ein portables ZIP, Apple Silicon ein `.dmg` und ein ZIP. Die Pakete sind nicht signiert. Vergleichen Sie SHA-256 mit `SHA256SUMS.txt`.

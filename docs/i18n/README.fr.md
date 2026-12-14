@@ -4,9 +4,11 @@
 
 > Traduction ; le texte ukrainien fait foi.
 
-Comptabilité de bureau écrite en Rust pour Windows et macOS. Sans serveur ; un fichier par entreprise.
+Comptabilité de bureau en Rust pour Windows et macOS. Chaque base est un fichier `.oblik` indépendant. Aucun serveur requis.
 
 **[⬇ Télécharger](https://github.com/RomanZavadaM/oblik/releases/latest)** — Windows : `*_windows-x64-portable.zip`, décompressez et lancez `oblik.exe` (WebView2 requis). macOS (Apple Silicon) : `*_macos-arm64-portable.zip`. Non signé.
+
+**[Version de test 0.10-r6](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r6)** · Rapports
 
 ## Version stable · 0.10.3
 

@@ -4,6 +4,12 @@
 
 🇺🇦 [Українська](../../GUIDE.md) · 🇬🇧 [English](../en/GUIDE.md) · 🇩🇪 [Deutsch](../de/GUIDE.md) · 🇪🇸 [Español](../es/GUIDE.md) · 🇫🇷 [Français](../fr/GUIDE.md) · 🇰🇷 [한국어](../ko/GUIDE.md) · 🇯🇵 [日本語](../ja/GUIDE.md) · 🇨🇳 [简体中文](../zh-CN/GUIDE.md)
 
+移动文件后，请从列表移除旧记录。此操作不会删除文件。选择添加已有文件并指定新路径。每个副本可以使用独立的名称。
+
+**[测试版 0.10-r6](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r6)** · 报表
+
+在左侧菜单打开报表。12 个分组与各业务模块共用同一套表单。在标准会计报表中打开科目余额表，选择企业和期间，然后点击科目行查看明细账。空分组已标明。报表设计器尚不可用。
+
 ## 源文件校验与升级
 
 Windows x64 可选 `.exe` 安装程序或便携 ZIP，Apple Silicon Mac 可选 `.dmg` 或 ZIP。文件未签名。请将下载文件的 SHA-256 与 `SHA256SUMS.txt` 核对。

@@ -4,9 +4,11 @@
 
 > Übersetzung; maßgeblich ist der ukrainische Text.
 
-Desktop-Buchhaltung in Rust für Windows und macOS. Ohne Server; jedes Unternehmen ist eine eigene Datei.
+Desktop-Buchhaltung in Rust für Windows und macOS. Jede Datenbank ist eine eigenständige `.oblik`-Datei. Kein Server erforderlich.
 
 **[⬇ Herunterladen](https://github.com/RomanZavadaM/oblik/releases/latest)** — Windows: `*_windows-x64-portable.zip` entpacken und `oblik.exe` starten (WebView2 nötig). macOS (Apple Silicon): `*_macos-arm64-portable.zip`. Die Builds sind nicht signiert.
+
+**[Testversion 0.10-r6](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r6)** · Berichte
 
 ## Stabile Version · 0.10.3
 

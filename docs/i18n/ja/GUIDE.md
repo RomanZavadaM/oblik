@@ -4,6 +4,12 @@
 
 🇺🇦 [Українська](../../GUIDE.md) · 🇬🇧 [English](../en/GUIDE.md) · 🇩🇪 [Deutsch](../de/GUIDE.md) · 🇪🇸 [Español](../es/GUIDE.md) · 🇫🇷 [Français](../fr/GUIDE.md) · 🇰🇷 [한국어](../ko/GUIDE.md) · 🇯🇵 [日本語](../ja/GUIDE.md) · 🇨🇳 [简体中文](../zh-CN/GUIDE.md)
 
+ファイルを移動したら一覧から古い登録を外します。ファイルは削除されません。既存ファイルの追加で新しい場所を選びます。コピーごとに別の名前を付けられます。
+
+**[テスト版 0.10-r6](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r6)** · レポート
+
+左メニューのレポートを開きます。12グループから各業務画面と同じ帳票を開けます。標準会計レポートの試算表で会社と期間を選び、勘定科目の行をクリックすると元帳が開きます。空のグループは明示されます。レポート作成ツールはまだ利用できません。
+
 ## 元ファイルの確認と更新
 
 Windows x64 は `.exe` またはポータブル ZIP、Apple Silicon Mac は `.dmg` または ZIP を選択します。各ファイルは未署名です。SHA-256 を `SHA256SUMS.txt` と照合してください。

@@ -4,6 +4,12 @@
 
 🇺🇦 [Українська](../../GUIDE.md) · 🇬🇧 [English](../en/GUIDE.md) · 🇩🇪 [Deutsch](../de/GUIDE.md) · 🇪🇸 [Español](../es/GUIDE.md) · 🇫🇷 [Français](../fr/GUIDE.md) · 🇰🇷 [한국어](../ko/GUIDE.md) · 🇯🇵 [日本語](../ja/GUIDE.md) · 🇨🇳 [简体中文](../zh-CN/GUIDE.md)
 
+파일을 옮겼다면 목록에서 이전 항목을 제거하세요. 파일은 삭제되지 않습니다. 기존 파일 추가에서 새 경로를 선택하세요. 복사본마다 별도 이름을 지정할 수 있습니다.
+
+**[테스트 버전 0.10-r6](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r6)** · 보고서
+
+왼쪽 메뉴에서 보고서를 여세요. 12개 그룹에서 회계 영역과 같은 양식을 사용합니다. 표준 회계 보고서에서 시산표를 열고 회사와 기간을 선택한 후 계정 행을 클릭하면 원장이 열립니다. 빈 그룹은 별도로 표시됩니다. 보고서 작성기는 아직 사용할 수 없습니다.
+
 ## 원본 확인 및 업데이트
 
 Windows x64는 `.exe` 설치 파일 또는 휴대용 ZIP을, Apple Silicon Mac은 `.dmg` 또는 ZIP을 선택하세요. 서명되지 않은 파일입니다. SHA-256을 `SHA256SUMS.txt`와 대조하세요.

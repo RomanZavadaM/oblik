@@ -4,9 +4,11 @@
 
 > 翻訳です。ウクライナ語の原文が正となります。
 
-Rustで書かれた Windows・macOS 向けデスクトップ会計ソフトです。サーバー不要で、会社ごとに1ファイルです。
+Windows・macOS向けのRust製会計ソフトです。各データベースは独立した `.oblik` ファイルで、サーバーは不要です。
 
 **[⬇ ダウンロード](https://github.com/RomanZavadaM/oblik/releases/latest)** — Windows：`*_windows-x64-portable.zip` を展開して `oblik.exe` を実行します（WebView2 が必要）。macOS（Apple Silicon）：`*_macos-arm64-portable.zip`。署名はありません。
+
+**[テスト版 0.10-r6](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r6)** · レポート
 
 ## 安定版 · 0.10.3
 

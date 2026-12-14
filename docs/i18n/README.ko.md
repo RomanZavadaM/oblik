@@ -4,9 +4,11 @@
 
 > 번역본이며 우크라이나어 원문이 우선합니다.
 
-Windows와 macOS용 Rust 데스크톱 회계 프로그램입니다. 서버가 필요 없고 회사마다 파일 하나를 씁니다.
+Windows와 macOS용 Rust 데스크톱 회계 프로그램입니다. 각 데이터베이스는 독립된 `.oblik` 파일이며 서버가 필요 없습니다.
 
 **[⬇ 다운로드](https://github.com/RomanZavadaM/oblik/releases/latest)** — Windows: `*_windows-x64-portable.zip`을 풀고 `oblik.exe`를 실행합니다(WebView2 필요). macOS(Apple Silicon): `*_macos-arm64-portable.zip`. 서명되지 않았습니다.
+
+**[테스트 버전 0.10-r6](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r6)** · 보고서
 
 ## 안정 버전 · 0.10.3
 

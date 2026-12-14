@@ -4,6 +4,12 @@
 
 🇺🇦 [Українська](../../GUIDE.md) · 🇬🇧 [English](../en/GUIDE.md) · 🇩🇪 [Deutsch](../de/GUIDE.md) · 🇪🇸 [Español](../es/GUIDE.md) · 🇫🇷 [Français](../fr/GUIDE.md) · 🇰🇷 [한국어](../ko/GUIDE.md) · 🇯🇵 [日本語](../ja/GUIDE.md) · 🇨🇳 [简体中文](../zh-CN/GUIDE.md)
 
+Si mueve el archivo, quite la entrada anterior de la lista. El archivo se conserva. Añada el archivo existente desde la nueva ruta. Puede registrar cada copia con un nombre distinto.
+
+**[Versión de prueba 0.10-r6](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r6)** · Informes
+
+Abra Informes en el menú izquierdo. Los 12 grupos usan los mismos formularios que las áreas contables. En Informes contables estándar, abra Balance de comprobación, elija empresa y período y pulse la fila de la cuenta para ver su ficha. Los grupos vacíos están marcados. El generador aún no está disponible.
+
 ## Verificación del origen y actualización
 
 Para Windows x64 elija el instalador `.exe` o el ZIP portátil. Para Mac con Apple Silicon elija `.dmg` o ZIP. Los paquetes no están firmados. Compare el SHA-256 con `SHA256SUMS.txt`.

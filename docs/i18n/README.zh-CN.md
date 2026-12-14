@@ -4,9 +4,11 @@
 
 > 本文为译文，以乌克兰语原文为准。
 
-用 Rust 编写的 Windows 和 macOS 桌面记账软件。无需服务器，每个企业一个文件。
+用 Rust 编写的 Windows 和 macOS 桌面记账软件。每个数据库都是独立的 `.oblik` 文件，无需服务器。
 
 **[⬇ 下载](https://github.com/RomanZavadaM/oblik/releases/latest)** — Windows：解压 `*_windows-x64-portable.zip` 后运行 `oblik.exe`（需要 WebView2）。macOS（Apple Silicon）：`*_macos-arm64-portable.zip`。未签名。
+
+**[测试版 0.10-r6](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r6)** · 报表
 
 ## 稳定版 · 0.10.3
 
