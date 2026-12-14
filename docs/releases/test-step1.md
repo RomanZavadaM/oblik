@@ -1,5 +1,7 @@
 ## 🇺🇦 Українська
 
+- На штучному файлі 1CD перевіряємо, що підприємство з позначкою видалення зупиняє передачу та скасування проведення до створення резерву.
+
 - Після переведення годинника назад програма зберігає щойно створений резерв 1С і ще один попередній.
 
 - Під час вибору документів для 1С видно підприємство. Якщо в довіднику немає назви, показуємо його ідентифікатор.
@@ -37,6 +39,8 @@
 **Чому в списку два однакові номери?** Відкрийте «Банк і каса» → «Касова книга». Вкажіть початкову дату потрібного року й натисніть «Звірити номери». Навіть якщо вибрано лише березень, перевірка охопить увесь рік, окремо для кожного підприємства та виду ордера. Наприклад, серед номерів 001, 1 і 4 ви побачите два ордери з номером 1 і можливий пропуск 2–3. Натисніть номер або дату, щоб відкрити документ. Спочатку звірте його з паперовим примірником. Програма сама номерів не змінює.
 
 ## 🇬🇧 English
+
+- A synthetic 1CD test verifies that a deletion mark on the company blocks transfer and unposting before backup.
 
 - If the clock moves backwards, Oblik keeps the new 1C backup and one earlier backup.
 
@@ -76,6 +80,8 @@
 
 ## 🇩🇪 Deutsch
 
+- Ein Test mit einer künstlichen 1CD-Datei prüft, dass eine Löschmarkierung beim Unternehmen die Übertragung und die Aufhebung der Buchung vor der Sicherung stoppt.
+
 - Auch nach dem Zurückstellen der Uhr bleiben die neue 1C-Sicherung und eine frühere Sicherung erhalten.
 
 - Bei der Belegauswahl für 1C erscheint das Unternehmen oder bei fehlendem Namen seine ID.
@@ -113,6 +119,8 @@
 **Warum erscheint eine Nummer zweimal?** Unter Bank und Kasse das Kassenbuch öffnen, Startdatum wählen und Nummern prüfen. Auch bei einer Auswahl für März gilt das ganze Jahr je Unternehmen und Belegart. 001, 1 und 4 ergeben zweimal 1 und eine mögliche Lücke 2–3. Nummer oder Datum anklicken und mit dem Papierbeleg vergleichen. Die Nummern bleiben unverändert.
 
 ## 🇪🇸 Español
+
+- Una prueba con un archivo 1CD simulado verifica que una empresa marcada para eliminar bloquea el envío y la anulación del registro antes de crear la copia de seguridad.
 
 - Si se atrasa el reloj, se conserva la nueva copia de seguridad de 1C y una anterior.
 
@@ -152,6 +160,8 @@
 
 ## 🇫🇷 Français
 
+- Un test sur un fichier 1CD fictif vérifie qu’une entreprise marquée pour suppression bloque le transfert et la dévalidation avant la sauvegarde.
+
 - Même si l’horloge est retardée, la nouvelle sauvegarde 1C et une sauvegarde précédente sont conservées.
 
 - La sélection des documents pour 1C affiche l’entreprise ou son identifiant si le nom manque.
@@ -189,6 +199,8 @@
 **Pourquoi un numéro apparaît-il deux fois ?** Dans Banque et caisse, ouvrez le livre de caisse, choisissez une date de début et vérifiez les numéros. Même pour mars, le contrôle porte sur l’année entière par entreprise et type de pièce. Avec 001, 1 et 4, le 1 apparaît deux fois et 2–3 pourraient manquer. Cliquez sur le numéro ou la date et comparez avec le papier. Aucune renumérotation.
 
 ## 🇰🇷 한국어
+
+- 모의 1CD 파일로 삭제 표시된 회사의 전송과 전기 취소가 백업 전에 차단되는지 확인합니다.
 
 - 시계를 뒤로 조정해도 새 1C 백업과 이전 백업 하나를 유지합니다.
 
@@ -228,6 +240,8 @@
 
 ## 🇯🇵 日本語
 
+- テスト用 1CD ファイルで、会社に削除マークがある場合に転送と転記取消がバックアップ前に停止することを確認します。
+
 - 時計を戻した場合でも、今回の 1C バックアップと以前の 1 件を保持します。
 
 - 1C の伝票選択画面に会社名を表示します。名前がない場合は会社 ID を表示します。
@@ -265,6 +279,8 @@
 **同じ番号が二つあるのはなぜですか？** 銀行と現金から現金出納帳を開き、開始日を選んで番号を照合します。3月だけを選んでも会社・伝票種別ごとにその年全体を確認します。001、1、4なら1が二つ、2～3が欠番の候補です。番号か日付で開き原票と照合してください。番号は自動変更されません。
 
 ## 🇨🇳 简体中文
+
+- 使用模拟 1CD 文件验证企业标记为删除时，传输和取消过账均在备份前停止。
 
 - 即使系统时间被调早，也会保留本次 1C 备份和一份旧备份。
 

@@ -33,6 +33,10 @@ const DATE: [u8; 7] = [0x20, 0x26, 0x06, 0x28, 0x12, 0, 0];
 
 /// Вигаданий файл: документ, його таблична частина та журнал.
 fn file() -> (tempfile::TempDir, std::path::PathBuf) {
+    company_file(0)
+}
+
+pub(in crate::cd) fn company_file(marked: u8) -> (tempfile::TempDir, std::path::PathBuf) {
     let mut pages = vec![[0; PAGE]; 3];
     pages[0][..8].copy_from_slice(SIGNATURE);
     pages[0][8..12].copy_from_slice(&[8, 2, 14, 0]);
@@ -58,6 +62,10 @@ fn file() -> (tempfile::TempDir, std::path::PathBuf) {
     journal.extend(11u16.to_le_bytes());
     journal.extend(text("тр00-000001", 11));
     journal.push(1);
+    let mut company = vec![0];
+    company.extend(9u8..=16);
+    company.extend((1u8..=8).rev());
+    company.push(marked);
     let tables = [
         table(
             "_DOCUMENT1",
@@ -73,6 +81,11 @@ fn file() -> (tempfile::TempDir, std::path::PathBuf) {
             "_DOCUMENTJOURNAL3",
             r#"{"_DOCUMENTRREF","B",0,16,0,"CS"},{"_DATE_TIME","DT",0,0,0,"CS"},{"_NUMBER","NVC",0,11,0,"CI"},{"_POSTED","L",0,0,0,"CS"}"#,
             journal,
+        ),
+        table(
+            "_REFERENCE42",
+            r#"{"_IDRREF","B",0,16,0,"CS"},{"_MARKED","L",0,0,0,"CS"}"#,
+            company,
         ),
     ];
     let mut root = vec![0; 32];

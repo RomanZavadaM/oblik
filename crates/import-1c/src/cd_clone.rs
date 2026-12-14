@@ -178,4 +178,4 @@ impl Database {
 
 #[cfg(test)]
 #[path = "cd_clone_tests.rs"]
-mod tests;
+pub(super) mod tests;

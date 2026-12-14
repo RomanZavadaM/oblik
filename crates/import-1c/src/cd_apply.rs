@@ -250,15 +250,7 @@ fn check_companies(
     Ok(())
 }
 
-fn apply_open(file: &Path, base: &Connection, undo: bool) -> io::Result<Applied> {
-    let own: i64 = base
-        .query_row("SELECT count(*) FROM own_doc", [], |r| r.get(0))
-        .map_err(sql)?;
-    if own == 0 {
-        return Ok(Applied::default());
-    }
-    // спершу переконатися, що файл вільний (1С закрита) і це файлова база
-    let mut db = Database::open_rw(file)?;
+fn check_target(db: &mut Database, base: &Connection) -> io::Result<()> {
     let tables = db.tables()?;
     check_companies(base, |target, key| {
         let Some(table) = tables.iter().find(|t| t.name == target) else {
@@ -270,7 +262,19 @@ fn apply_open(file: &Path, base: &Connection, undo: bool) -> io::Result<Applied>
             .filter(|r| super::clone::value(table, r, "_MARKED") == Some(&[0][..]))
             .count();
         Ok(active)
-    })?;
+    })
+}
+
+fn apply_open(file: &Path, base: &Connection, undo: bool) -> io::Result<Applied> {
+    let own: i64 = base
+        .query_row("SELECT count(*) FROM own_doc", [], |r| r.get(0))
+        .map_err(sql)?;
+    if own == 0 {
+        return Ok(Applied::default());
+    }
+    // спершу переконатися, що файл вільний (1С закрита) і це файлова база
+    let mut db = Database::open_rw(file)?;
+    check_target(&mut db, base)?;
     // На Windows утримуємо заборону стороннього запису також під час копіювання.
     let backup = backup_of(file, &mut db)?.display().to_string();
     let mut completed = 0;
@@ -320,6 +324,34 @@ fn run_batch(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn company_status_in_binary_copy_is_checked_before_backup() {
+        let c = Connection::open_in_memory().unwrap();
+        c.execute_batch(
+            "CREATE TABLE own_doc(input);
+             CREATE TABLE object(id,table_id);
+             CREATE TABLE src_table(id,name,sql_name);
+             INSERT INTO src_table VALUES (7,'Организации','Reference42');
+             INSERT INTO object VALUES (X'0102030405060708090a0b0c0d0e0f10',7);
+             INSERT INTO own_doc VALUES ('{\"organization\":\"0102030405060708090a0b0c0d0e0f10\"}');",
+        )
+        .unwrap();
+        let (dir, path) = crate::cd::clone::tests::company_file(0);
+        let mut db = Database::open_rw(&path).unwrap();
+        check_target(&mut db, &c).unwrap();
+        drop(db);
+        drop(dir);
+
+        let (dir, path) = crate::cd::clone::tests::company_file(1);
+        let before = std::fs::read(&path).unwrap();
+        for undo in [false, true] {
+            let err = apply_open(&path, &c, undo).unwrap_err();
+            assert!(err.to_string().contains("активного підприємства"));
+            assert_eq!(std::fs::read(&path).unwrap(), before);
+            assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+        }
+    }
 
     #[test]
     fn company_check_requires_one_active_match() {
