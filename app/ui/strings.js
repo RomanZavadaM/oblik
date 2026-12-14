@@ -1,5 +1,7 @@
 // Словник: українська (основна), en, de, es, fr, ko, ja, zh-CN. Масив — чистий JSON.
 const STRINGS = [
+  ["Перевірте підприємство у вибраних документах.","Check the company in the selected documents.","Prüfen Sie das Unternehmen in den ausgewählten Belegen.","Compruebe la empresa en los documentos seleccionados.","Vérifiez l’entreprise dans les documents sélectionnés.","선택한 문서의 회사를 확인하세요.","選択した伝票の会社を確認してください。","请检查所选单据中的企业。"],
+  ["У копії 1С не знайдено однозначного активного підприємства.","The 1C copy must contain exactly one active match for the company.","Die 1C-Kopie muss genau einen aktiven Eintrag für das Unternehmen enthalten.","La copia de 1C debe tener una única coincidencia activa para la empresa.","La copie 1C doit contenir une seule entrée active pour cette entreprise.","1C 사본에 일치하는 활성 회사가 하나만 있어야 합니다.","1C のコピー内で該当する有効な会社が一意に特定できません。","1C 副本中必须有且仅有一家匹配的有效企业。"],
   ["додано в копію 1С — {}","added to the 1C copy — {}","zur 1C-Kopie hinzugefügt — {}","añadido a la copia de 1C — {}","ajouté à la copie 1C — {}","1C 사본에 추가됨 — {}","1C のコピーに追加 — {}","已添加到 1C 副本 — {}"],
   ["уже був у копії 1С — {}","already in the 1C copy — {}","bereits in der 1C-Kopie — {}","ya estaba en la copia de 1C — {}","déjà dans la copie 1C — {}","1C 사본에 이미 있음 — {}","1C のコピーに登録済み — {}","已在 1C 副本中 — {}"],
   ["Проведено: {}. Пропущено: {}.","Posted: {}. Skipped: {}.","Gebucht: {}. Übersprungen: {}.","Contabilizados: {}. Omitidos: {}.","Comptabilisés : {}. Ignorés : {}.","전기: {}. 건너뜀: {}.","転記済み：{}。スキップ：{}。","已过账：{}。已跳过：{}。"],

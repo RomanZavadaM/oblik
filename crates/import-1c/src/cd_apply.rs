@@ -167,6 +167,52 @@ pub fn apply(file: &Path, base: &Path, undo: bool) -> io::Result<Applied> {
     apply_open(file, &base, undo)
 }
 
+// Перевіряємо всі явно вказані підприємства до резервування та запису.
+// Збіг назв не є підставою вважати два підприємства одним і тим самим.
+fn check_companies(
+    base: &Connection,
+    mut active_matches: impl FnMut(&str, &[u8]) -> io::Result<usize>,
+) -> io::Result<()> {
+    let mut query = base.prepare("SELECT input FROM own_doc").map_err(sql)?;
+    let mut rows = query.query([]).map_err(sql)?;
+    let mut checked = std::collections::HashSet::new();
+    let invalid = || io::Error::other("Перевірте підприємство у вибраних документах.");
+    while let Some(row) = rows.next().map_err(sql)? {
+        let raw: String = row.get(0).map_err(sql)?;
+        let input: serde_json::Value = serde_json::from_str(&raw).map_err(|_| invalid())?;
+        let fields = input.as_object().ok_or_else(invalid)?;
+        let Some(company) = fields.get("organization") else {
+            continue;
+        };
+        let text = company.as_str().ok_or_else(invalid)?;
+        if text.is_empty() {
+            continue;
+        }
+        let id = super::export::hex_bytes(text).ok_or_else(invalid)?;
+        let key = super::export::stored(&id).ok_or_else(invalid)?;
+        if key == [0; 16] {
+            return Err(invalid());
+        }
+        if !checked.insert(key) {
+            continue;
+        }
+        let table: String = base
+            .query_row(
+                "SELECT s.sql_name FROM object o JOIN src_table s ON s.id=o.table_id
+                 WHERE o.id=?1 AND s.name='Организации'",
+                [&id],
+                |r| r.get(0),
+            )
+            .map_err(|_| invalid())?;
+        let target = format!("_{}", table.to_uppercase().replace('.', "_"));
+        if active_matches(&target, &key)? != 1 {
+            let reason = "У копії 1С не знайдено однозначного активного підприємства.";
+            return Err(io::Error::other(reason));
+        }
+    }
+    Ok(())
+}
+
 fn apply_open(file: &Path, base: &Connection, undo: bool) -> io::Result<Applied> {
     let own: i64 = base
         .query_row("SELECT count(*) FROM own_doc", [], |r| r.get(0))
@@ -176,6 +222,18 @@ fn apply_open(file: &Path, base: &Connection, undo: bool) -> io::Result<Applied>
     }
     // спершу переконатися, що файл вільний (1С закрита) і це файлова база
     let mut db = Database::open_rw(file)?;
+    let tables = db.tables()?;
+    check_companies(base, |target, key| {
+        let Some(table) = tables.iter().find(|t| t.name == target) else {
+            return Ok(0);
+        };
+        let records = db.matching(table, "_IDRREF", key)?;
+        let active = records
+            .iter()
+            .filter(|r| super::clone::value(table, r, "_MARKED") == Some(&[0][..]))
+            .count();
+        Ok(active)
+    })?;
     // На Windows утримуємо заборону стороннього запису також під час копіювання.
     let backup = backup_of(file, &mut db)?.display().to_string();
     let mut completed = 0;
@@ -225,6 +283,38 @@ fn run_batch(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn company_check_requires_one_active_match() {
+        let c = Connection::open_in_memory().unwrap();
+        c.execute_batch(
+            "CREATE TABLE own_doc(input);
+             CREATE TABLE object(id,table_id);
+             CREATE TABLE src_table(id,name,sql_name);
+             INSERT INTO src_table VALUES (7,'Организации','Reference42');
+             INSERT INTO object VALUES (X'0102030405060708090a0b0c0d0e0f10',7);
+             INSERT INTO own_doc VALUES ('{}'), ('{\"organization\":\"\"}');",
+        )
+        .unwrap();
+        check_companies(&c, |_, _| panic!("Не підставляти підприємство")).unwrap();
+        let add = "INSERT INTO own_doc VALUES (?1)";
+        let doc = r#"{"organization":"0102030405060708090a0b0c0d0e0f10"}"#;
+        c.execute(add, [doc]).unwrap();
+        c.execute(add, [doc]).unwrap();
+        let mut count = 0;
+        check_companies(&c, |table, key| {
+            count += 1;
+            assert_eq!(table, "_REFERENCE42");
+            assert_eq!(key[0], 9);
+            Ok(1)
+        })
+        .unwrap();
+        assert_eq!(count, 1);
+        assert!(check_companies(&c, |_, _| Ok(0)).is_err());
+        assert!(check_companies(&c, |_, _| Ok(2)).is_err());
+        c.execute(add, [r#"{"organization":"bad"}"#]).unwrap();
+        assert!(check_companies(&c, |_, _| Ok(1)).is_err());
+    }
 
     #[test]
     fn selection_excludes_internal_records() {
