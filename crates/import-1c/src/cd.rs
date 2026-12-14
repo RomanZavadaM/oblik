@@ -1,4 +1,4 @@
-//! Читання файлової бази `.1CD` (формат 8.2.14, сторінки по 4 КіБ). Запис доступний лише через open_rw.
+//! Читання файлової бази `.1CD` (формат 8.2.14, сторінки по 4 КіБ). Запис доступний через open_rw або open_current.
 use crate::events::broken;
 use crate::rows::{Cell, Kind};
 use std::collections::HashMap;
@@ -93,7 +93,57 @@ fn u32_at(data: &[u8], at: usize) -> u32 {
         .map_or(0, |b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
 }
 
+/// Стан вмісту 1CD на початку роботи. Розмір та ID не виявляють зміну поля.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Revision([u8; 32]);
+
 impl Database {
+    // Дескриптор не закриваємо між перевіркою і записом. На Unix блокування
+    // дорадче: стороння програма може його не дотримуватися.
+    fn session(path: &Path, write: bool) -> io::Result<Self> {
+        let mut options = std::fs::OpenOptions::new();
+        options.read(true).write(write);
+        #[cfg(windows)]
+        std::os::windows::fs::OpenOptionsExt::share_mode(&mut options, 0);
+        let file = options.open(path)?;
+        #[cfg(not(windows))]
+        file.try_lock().map_err(io::Error::from)?;
+        Self::open_file(file)
+    }
+
+    fn revision(&mut self) -> io::Result<Revision> {
+        use sha2::{Digest, Sha256};
+        let mut hash = Sha256::new();
+        let mut buffer = vec![0; 256 * 1024];
+        self.file.rewind()?;
+        loop {
+            let count = self.file.read(&mut buffer)?;
+            if count == 0 {
+                break;
+            }
+            hash.update(&buffer[..count]);
+        }
+        self.file.rewind()?;
+        Ok(Revision(hash.finalize().into()))
+    }
+
+    /// Читати з цього ж об’єкта, щоб відбиток відповідав прочитаній копії.
+    pub fn open_snapshot(path: &Path) -> io::Result<(Self, Revision)> {
+        let mut db = Self::session(path, false)?;
+        let revision = db.revision()?;
+        Ok((db, revision))
+    }
+
+    /// Окремий режим для копій. Без початкового відбитка запис заборонений.
+    pub fn open_current(path: &Path, expected: Option<Revision>) -> io::Result<Self> {
+        let expected = expected.ok_or_else(|| broken("Немає відбитка джерела."))?;
+        let mut db = Self::session(path, true)?;
+        if db.revision()? != expected {
+            return Err(broken("База змінилася. Повторно відкрийте її."));
+        }
+        db.enable_write()
+    }
+
     /// Відкриває файл для читання й запису. Лише для копій: оригінал не змінюють.
     pub fn open_rw(path: &Path) -> io::Result<Self> {
         let mut options = std::fs::OpenOptions::new();
@@ -104,15 +154,18 @@ impl Database {
         let file = options
             .open(path)
             .map_err(|e| io::Error::new(e.kind(), format!("Файл зайнятий або недоступний: {e}")))?;
-        let mut db = Self::open_file(file)?;
-        let header = db.page(0)?;
-        if !db.file.metadata()?.len().is_multiple_of(PAGE as u64)
-            || u64::from(u32_at(&header, 12)) != db.pages
+        Self::open_file(file)?.enable_write()
+    }
+
+    fn enable_write(mut self) -> io::Result<Self> {
+        let header = self.page(0)?;
+        if !self.file.metadata()?.len().is_multiple_of(PAGE as u64)
+            || u64::from(u32_at(&header, 12)) != self.pages
         {
             return Err(broken("Кількість сторінок не відповідає розміру файла."));
         }
-        db.writable = true;
-        Ok(db)
+        self.writable = true;
+        Ok(self)
     }
 
     pub fn open(path: &Path) -> io::Result<Self> {

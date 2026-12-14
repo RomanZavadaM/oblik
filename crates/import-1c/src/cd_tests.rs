@@ -473,3 +473,60 @@ fn sequential_account_edits_show_where_snapshots_diverge() {
     assert_eq!(title(&local), "Зміна");
     assert_eq!(title(&dir.path().join("next.oblik")), "Інша");
 }
+
+#[test]
+fn reject_stale_company_before_writing() {
+    let (_dir, path) = super::clone::tests::company_file(0);
+    let (_other, changed) = super::clone::tests::company_file(1);
+    let original = std::fs::read(&path).unwrap();
+    let newer = std::fs::read(&changed).unwrap();
+    assert_eq!(original.len(), newer.len());
+    // Одна позначка, той самий ідентифікатор підприємства.
+    let differences = original.iter().zip(&newer).filter(|(a, b)| a != b);
+    assert_eq!(differences.count(), 1);
+    let (reader, version) = Database::open_snapshot(&path).unwrap();
+    drop(reader);
+    assert!(Database::open_current(&path, None).is_err());
+    assert!(Database::open_current(&changed, Some(version)).is_err());
+    assert_eq!(std::fs::read(&changed).unwrap(), newer);
+    std::fs::write(&path, &newer).unwrap();
+    assert!(Database::open_current(&path, Some(version)).is_err());
+    assert_eq!(std::fs::read(&path).unwrap(), newer);
+    let (reader, fresh) = Database::open_snapshot(&path).unwrap();
+    drop(reader);
+    assert_ne!(fresh, version);
+    let db = Database::open_current(&path, Some(fresh)).unwrap();
+    assert!(db.writable);
+    drop(db);
+    assert_eq!(std::fs::read(&path).unwrap(), newer);
+}
+
+#[test]
+fn guarded_session_excludes_other_process() {
+    const PROBE: &str = "OBLIK_TEST_CD_SESSION_PATH";
+    if let Some(path) = std::env::var_os(PROBE) {
+        let path = std::path::Path::new(&path);
+        assert!(Database::open_snapshot(path).is_err());
+        assert!(Database::session(path, true).is_err());
+        println!("session-busy");
+        return;
+    }
+    let (_dir, path) = super::clone::tests::company_file(0);
+    let probe = || {
+        let output = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["guarded_session_excludes_other_process", "--nocapture"])
+            .env(PROBE, &path)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        let report = String::from_utf8_lossy(&output.stdout);
+        assert!(report.contains("session-busy"));
+    };
+    let (reader, version) = Database::open_snapshot(&path).unwrap();
+    probe();
+    drop(reader);
+    let writer = Database::open_current(&path, Some(version)).unwrap();
+    probe();
+    drop(writer);
+    assert!(Database::open_snapshot(&path).is_ok());
+}
