@@ -765,6 +765,17 @@ impl Database {
             .map_err(sql)?
             .collect::<Result<_, _>>()
             .map_err(sql)?;
+        self.post_ids(base, own)
+    }
+
+    pub(super) fn post_ids(
+        &mut self,
+        base: &Connection,
+        own: Vec<Vec<u8>>,
+    ) -> io::Result<Vec<(String, String)>> {
+        if own.is_empty() {
+            return Ok(Vec::new());
+        }
         prepare(base)?;
         let tables = self.tables()?;
         let book = book(base, &tables)?;

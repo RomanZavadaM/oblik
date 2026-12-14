@@ -163,15 +163,16 @@ fn apply_open(file: &Path, base: &Connection, undo: bool) -> io::Result<Applied>
     if undo {
         lines = db.unpost_documents(base)?;
     } else {
+        // Зіставляємо за ID, навіть якщо назви документів однакові.
+        let mut ready = Vec::new();
         for moved in db.export_documents(base)? {
-            if let Err(why) = moved.result {
-                // вже перенесений раніше — не помилка
-                if !why.contains("перенесений") {
-                    lines.push((moved.number, why));
-                }
+            if let Some(id) = moved.ready {
+                ready.push(id);
+            } else if let Err(why) = moved.result {
+                lines.push((moved.number, format!("не перенесено — {why}")));
             }
         }
-        lines.extend(db.post_documents(base)?);
+        lines.extend(db.post_ids(base, ready)?);
     }
     db.file.sync_all()?;
     Ok(Applied { backup, lines })

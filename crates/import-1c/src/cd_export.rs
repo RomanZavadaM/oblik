@@ -434,6 +434,46 @@ fn one_side(table: &Table, template: &[u8], journal: &Source, row: &mut Row) {
 pub struct Moved {
     pub number: String,
     pub result: Result<usize, String>,
+    pub(super) ready: Option<Vec<u8>>,
+}
+
+// Відрізняємо наявний документ від відмови за станом, а не текстом помилки.
+fn transfer_result(
+    id: Vec<u8>,
+    title: String,
+    result: io::Result<Option<(String, usize)>>,
+) -> Moved {
+    match result {
+        Ok(Some((number, rows))) => Moved {
+            number,
+            result: Ok(rows),
+            ready: Some(id),
+        },
+        Ok(None) => Moved {
+            number: title,
+            result: Err("уже перенесений".into()),
+            ready: Some(id),
+        },
+        Err(error) => Moved {
+            number: title,
+            result: Err(error.to_string()),
+            ready: None,
+        },
+    }
+}
+
+#[test]
+fn posting_eligibility_is_independent_of_message() {
+    let new = transfer_result(vec![1], "A".into(), Ok(Some(("A".into(), 2))));
+    let existing = transfer_result(vec![2], "A".into(), Ok(None));
+    let error = refuse("уже перенесений");
+    let failed = transfer_result(vec![3], "A".into(), Err(error));
+    assert_eq!(existing.result, failed.result);
+    let ids: Vec<_> = [new, existing, failed]
+        .into_iter()
+        .filter_map(|item| item.ready)
+        .collect();
+    assert_eq!(ids, [vec![1], vec![2]]);
 }
 
 struct Own {
@@ -537,16 +577,8 @@ impl Database {
         let mut done = Vec::new();
         for document in own {
             let number = super::apply::title(base, &document.id);
-            match self.export_one(base, &tables, &document) {
-                Ok((number, rows)) => done.push(Moved {
-                    number,
-                    result: Ok(rows),
-                }),
-                Err(e) => done.push(Moved {
-                    number,
-                    result: Err(e.to_string()),
-                }),
-            }
+            let result = self.export_one(base, &tables, &document);
+            done.push(transfer_result(document.id, number, result));
         }
         Ok(done)
     }
@@ -556,7 +588,7 @@ impl Database {
         base: &Connection,
         tables: &[Table],
         own: &Own,
-    ) -> io::Result<(String, usize)> {
+    ) -> io::Result<Option<(String, usize)>> {
         let kind = table_number(base, &own.id).ok_or_else(|| refuse("вид документа невідомий"))?;
         let header = sources(base, &format!("Document{kind}"))?
             .pop()
@@ -571,7 +603,7 @@ impl Database {
             .ok_or_else(|| refuse("документ порожній"))?;
         let id = stored(&own.id).ok_or_else(|| refuse("неправильне посилання"))?;
         if !self.matching(table, "_IDRREF", &id)?.is_empty() {
-            return Err(refuse("уже перенесений"));
+            return Ok(None);
         }
         // копія наявного документа бере його за зразок, документ з нуля — найсвіжіший того ж виду
         let origin = own
@@ -692,7 +724,7 @@ impl Database {
         for (table, row) in rows {
             self.insert_record(table, &row)?;
         }
-        Ok((number, count))
+        Ok(Some((number, count)))
     }
 
     /// Значення рядка бази Oblik поверх запису `.1CD`.

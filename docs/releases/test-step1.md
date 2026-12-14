@@ -1,5 +1,7 @@
 ## 🇺🇦 Українська
 
+- Якщо документ не вдалося перенести у копію 1С, Oblik показує причину один раз і не намагається його провести. Уже наявні документи проходять перевірку перед проведенням.
+
 - Перед проведенням у копії 1С звіряються підтримувані поля заголовка й рядків та їх кількість. Документи з розбіжностями пропускаються. Наявні документи не перезаписуються.
 
 - Перед записом у копію 1С або скасуванням проведення позначте потрібні документи. За замовчуванням нічого не вибрано. Внутрішні модулі Oblik залишаються в Oblik. Перевірте результат на копії.
@@ -21,6 +23,8 @@
 **Чому в списку два однакові номери?** Відкрийте «Банк і каса» → «Касова книга». Вкажіть початкову дату потрібного року й натисніть «Звірити номери». Навіть якщо вибрано лише березень, перевірка охопить увесь рік, окремо для кожного підприємства та виду ордера. Наприклад, серед номерів 001, 1 і 4 ви побачите два ордери з номером 1 і можливий пропуск 2–3. Натисніть номер або дату, щоб відкрити документ. Спочатку звірте його з паперовим примірником. Програма сама номерів не змінює.
 
 ## 🇬🇧 English
+
+- If a transfer to a 1C copy fails, Oblik reports the reason once and skips posting that document. Existing documents are checked before posting.
 
 - Before posting to a 1C copy, supported header and line fields and row counts are compared. Mismatches are skipped. Existing documents are not overwritten.
 
@@ -44,6 +48,8 @@
 
 ## 🇩🇪 Deutsch
 
+- Bei Übertragungsfehlern meldet Oblik den Grund einmal und bucht den betroffenen Beleg nicht. Bereits vorhandene Belege werden vor der Buchung geprüft.
+
 - Vor der Buchung in der 1C-Kopie werden unterstützte Kopf- und Positionsfelder sowie die Zeilenzahl verglichen. Abweichende Belege werden übersprungen. Kein Überschreiben.
 
 - Vor Buchung oder Storno in einer 1C-Kopie Belege auswählen. Keine Vorauswahl. Interne Oblik-Module bleiben in Oblik. Kopie prüfen.
@@ -65,6 +71,8 @@
 **Warum erscheint eine Nummer zweimal?** Unter Bank und Kasse das Kassenbuch öffnen, Startdatum wählen und Nummern prüfen. Auch bei einer Auswahl für März gilt das ganze Jahr je Unternehmen und Belegart. 001, 1 und 4 ergeben zweimal 1 und eine mögliche Lücke 2–3. Nummer oder Datum anklicken und mit dem Papierbeleg vergleichen. Die Nummern bleiben unverändert.
 
 ## 🇪🇸 Español
+
+- Si falla la transferencia a una copia de 1C, Oblik indica el motivo una vez y no contabiliza ese documento. Los documentos existentes se revisan antes de contabilizarlos.
 
 - Antes de contabilizar en la copia de 1C se comparan los campos admitidos de cabecera y detalle y el número de líneas. Se omiten los documentos con diferencias sin sobrescribirlos.
 
@@ -88,6 +96,8 @@
 
 ## 🇫🇷 Français
 
+- En cas d’échec du transfert dans la copie 1C, Oblik indique le motif une seule fois et ne comptabilise pas le document concerné. Les documents existants sont vérifiés avant comptabilisation.
+
 - Avant la comptabilisation dans la copie 1C, les champs pris en charge de l’en-tête et des lignes ainsi que le nombre de lignes sont comparés. Les documents divergents sont ignorés sans écrasement.
 
 - Sélectionnez les documents avant validation ou annulation dans une copie 1C. Aucune présélection. Les modules internes restent dans Oblik. Vérifiez la copie.
@@ -109,6 +119,8 @@
 **Pourquoi un numéro apparaît-il deux fois ?** Dans Banque et caisse, ouvrez le livre de caisse, choisissez une date de début et vérifiez les numéros. Même pour mars, le contrôle porte sur l’année entière par entreprise et type de pièce. Avec 001, 1 et 4, le 1 apparaît deux fois et 2–3 pourraient manquer. Cliquez sur le numéro ou la date et comparez avec le papier. Aucune renumérotation.
 
 ## 🇰🇷 한국어
+
+- 1C 사본으로 전송하지 못하면 이유를 한 번 표시하고 해당 문서의 전기를 건너뜁니다. 기존 문서는 전기 전에 확인합니다.
 
 - 1C 사본에 전기하기 전에 지원되는 헤더와 명세 필드 및 행 수를 비교합니다. 차이가 있는 문서는 건너뛰며 기존 문서를 덮어쓰지 않습니다.
 
@@ -132,6 +144,8 @@
 
 ## 🇯🇵 日本語
 
+- 1C のコピーへの転送に失敗した場合は理由を一度表示し、その伝票の転記を見送ります。既存の伝票は転記前に確認します。
+
 - 1C のコピーで転記前に対応するヘッダー・明細項目と行数を照合します。相違があれば転記を見送り、既存の伝票は上書きしません。
 
 - 1C のコピーで転記または取消を行う前に伝票を選びます。初期選択はありません。内部機能は Oblik に残ります。コピーを確認してください。
@@ -153,6 +167,8 @@
 **同じ番号が二つあるのはなぜですか？** 銀行と現金から現金出納帳を開き、開始日を選んで番号を照合します。3月だけを選んでも会社・伝票種別ごとにその年全体を確認します。001、1、4なら1が二つ、2～3が欠番の候補です。番号か日付で開き原票と照合してください。番号は自動変更されません。
 
 ## 🇨🇳 简体中文
+
+- 向 1C 副本传输失败时，Oblik 只显示一次原因并跳过该单据的过账。现有单据在过账前会经过检查。
 
 - 在 1C 副本中过账前核对支持的表头、明细字段及行数。跳过不一致的单据，不覆盖已有单据。
 
