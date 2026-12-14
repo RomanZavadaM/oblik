@@ -366,6 +366,38 @@ fn overlay(base: &Connection, table: &Table, record: &mut [u8], row: &Row) -> io
     Ok(())
 }
 
+// У копії може лишитися попередня редакція документа з тим самим ID.
+// Перевіряємо записувані реквізити на буфері, не змінюючи файл 1С.
+pub(super) fn verify_header(
+    base: &Connection,
+    source: &Source,
+    table: &Table,
+    id: &[u8],
+    record: &[u8],
+) -> io::Result<()> {
+    let wanted = HashSet::from([id.to_vec()]);
+    let mut found = source.rows(base, &wanted)?;
+    let rows = found.remove(id).unwrap_or_default();
+    let [row] = rows.as_slice() else {
+        return Err(refuse("немає однозначного заголовка документа в Oblik"));
+    };
+    compare_header(base, table, record, row)
+}
+
+fn compare_header(base: &Connection, table: &Table, record: &[u8], row: &Row) -> io::Result<()> {
+    let mut expected = record.to_vec();
+    for (field, cell) in row.values() {
+        if field.eq_ignore_ascii_case("Posted") || field.eq_ignore_ascii_case("Marked") {
+            continue;
+        }
+        put(base, table, &mut expected, field, cell)?;
+    }
+    if expected != record {
+        return Err(refuse("реквізити документа в 1С відрізняються від Oblik"));
+    }
+    Ok(())
+}
+
 /// Значення журналу беруться з шапки документа за назвами реквізитів.
 fn journal_row(journal: &Source, header: &Row) -> Row {
     let mut row = Row::new();

@@ -1119,6 +1119,10 @@ impl Database {
         if get(document, &record, "_POSTED")? != [0] {
             return Err(refuse("уже проведений"));
         }
+        if get(document, &record, "_MARKED")? != [0] {
+            return Err(refuse("документ у копії позначено на вилучення"));
+        }
+        super::export::verify_header(base, &header, document, own, &record)?;
         let incoming = match (
             field(&header, "НомерВходящегоДокумента"),
             field(&header, "ДатаВходящегоДокумента"),

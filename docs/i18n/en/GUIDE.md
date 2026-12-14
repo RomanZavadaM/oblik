@@ -85,6 +85,8 @@ The button at the top right sets the date through which (inclusive) changes are 
 
 Test branch. Close 1C and select only a separate copy of 1Cv8.1CD before posting or reversing entries. A full backup is created alongside it. The two latest backups are retained. “Create from document” carries over fields from the selected document. Transfers of new documents without a source and new payroll documents still need verification in 1C. Review each result.
 
+Select one or more documents. Nothing is selected initially. Review the list before confirming. The same selection rules apply to unposting. Oblik personnel orders, timesheets and settings stay local. Existing documents are not overwritten. Posting is skipped if supported header fields differ. Check the report, amounts and line items in the test copy.
+
 ## Cash book
 
 In Bank and cash, select the currency and period for KO-4 or KO-3. Foreign cash uses currency amounts on 302 accounts. Set the first sheet number for the year and the KO-4 row limit. Zero keeps one sheet per day. Balances carry forward between sheets. You can continue printing after a negative balance warning. Check the layout against the current form.

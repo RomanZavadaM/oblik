@@ -85,6 +85,8 @@ Die Schaltfläche oben rechts legt das Datum fest, bis zu dem (einschließlich) 
 
 Testzweig. Schließen Sie 1C und wählen Sie zum Buchen oder Stornieren nur eine separate Kopie von 1Cv8.1CD. Daneben wird eine vollständige Sicherung angelegt. Die beiden neuesten bleiben erhalten. „Aus Beleg erstellen“ übernimmt Felder des gewählten Belegs. Die Übertragung neuer Belege ohne Vorlage und neuer Lohnbelege ist in 1C noch zu prüfen. Prüfen Sie jedes Ergebnis.
 
+Wählen Sie einen oder mehrere Belege aus. Es gibt keine Vorauswahl. Prüfen Sie die Liste vor der Bestätigung, auch beim Storno. Personalverfügungen, Stundenzettel und Einstellungen bleiben in Oblik. Vorhandene Belege werden nicht überschrieben. Bei Abweichungen in unterstützten Kopffeldern entfällt die Buchung. Bericht, Beträge und Positionen in der Testkopie prüfen.
+
 ## Kassenbuch
 
 Unter Bank und Kasse wählen Sie Währung und Zeitraum für KO-4 oder KO-3. Für Fremdwährungen gelten die Fremdwährungsbeträge der Konten 302. Legen Sie die erste Blattnummer des Jahres und das Zeilenlimit für KO-4 fest. Null bedeutet ein Blatt pro Tag. Der Saldo wird übertragen. Nach einer Warnung vor negativem Bestand können Sie weiterdrucken. Prüfen Sie die aktuelle Formularvorlage.

@@ -85,6 +85,8 @@ El botón de arriba a la derecha fija la fecha hasta la que (inclusive) no se pe
 
 Rama de prueba. Cierre 1C y seleccione solo una copia independiente de 1Cv8.1CD para contabilizar o anular. Se crea una copia de seguridad completa en la misma carpeta y se mantienen las dos últimas. «Crear a partir del documento» hereda campos del documento elegido. Falta verificar en 1C el envío de documentos sin origen y de nuevas nóminas. Revise cada resultado.
 
+Seleccione uno o varios documentos. No hay selección inicial. Revise la lista antes de confirmar, también al anular. Las órdenes de personal, los partes horarios y los ajustes quedan en Oblik. No se sobrescriben documentos existentes. Si difieren los campos de cabecera admitidos, se omite la contabilización. Compruebe el informe, los importes y las líneas en la copia de prueba.
+
 ## Libro de caja
 
 En Banco y caja elija moneda y período para KO-4 o KO-3. Para divisas se usan los importes en moneda extranjera de las cuentas 302. Indique la primera hoja del año y el límite de filas de KO-4. Cero equivale a una hoja diaria. El saldo pasa a la hoja siguiente. Puede imprimir tras el aviso de saldo negativo. Compare el formulario con el vigente.

@@ -99,3 +99,43 @@ dom = subprocess.check_output(["google-chrome", "--headless", "--disable-gpu",
                               text=True, timeout=60)
 assert 'data-test="passed"' in dom, re.search(r"<body[^>]*>", dom)
 print("Print comparison controls OK")
+
+# Без Tauri, файлового діалогу та запису у 1С. Використовуємо справжнє вікно вибору.
+app = Path("app/ui/app.js").read_text(encoding="utf-8")
+picker = app[app.index("function selectFor1c("):app.index("async function toOneC(")]
+dialog = index[index.index('<dialog id="export-documents">'):index.index('<dialog id="ask">')]
+fixture = root / "choose.html"
+fixture.write_text('<!doctype html><meta charset="utf-8">' + dialog + """
+<script>
+const $ = id => document.getElementById(id);
+""" + picker + """
+(async () => {
+  const rows = [["aa", "same"], ["bb", "same"]];
+  const ok = $("export-ok");
+  const check = value => { if (!value) throw Error("selection"); };
+  let answer = selectFor1c(rows);
+  check(ok.disabled);
+  $("export-list").querySelectorAll("input")[1].click();
+  check(!ok.disabled);
+  ok.click();
+  check(JSON.stringify(await answer) === '["bb"]');
+  answer = selectFor1c(rows);
+  check(ok.disabled);
+  $("export-all").click();
+  check(!ok.disabled);
+  $("export-documents").close("cancel");
+  check((await answer).length === 0);
+  answer = selectFor1c(rows);
+  check(ok.disabled);
+  $("export-all").click();
+  ok.click();
+  check((await answer).length === 2);
+  document.body.dataset.test = "passed";
+})();
+</script>""", encoding="utf-8")
+dom = subprocess.check_output(["google-chrome", "--headless", "--disable-gpu",
+                               f"--user-data-dir={root / 'check-selection'}",
+                               "--virtual-time-budget=3000", "--dump-dom", fixture.as_uri()],
+                              text=True, timeout=60)
+assert 'data-test="passed"' in dom, "1C selection failed"
+print("1C selection OK")

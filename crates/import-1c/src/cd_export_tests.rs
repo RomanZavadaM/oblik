@@ -130,4 +130,15 @@ fn fresh_rows_keep_only_the_document_type() {
     let mut row = Row::new();
     row.insert("X".into(), ("Fld2".into(), Value::Integer(7)));
     assert!(check_parts(&base, &table, &row).is_err());
+
+    // Один і той самий ідентифікатор не гарантує однакову суму.
+    let mut order = Row::new();
+    order.insert("Сума".into(), ("Fld4".into(), Value::Integer(12005)));
+    let mut record = fresh.clone();
+    overlay(&base, &table, &mut record, &order).unwrap();
+    compare_header(&base, &table, &record, &order).unwrap();
+    order.insert("Сума".into(), ("Fld4".into(), Value::Integer(12004)));
+    assert!(compare_header(&base, &table, &record, &order).is_err());
+    order.insert("Сума".into(), ("Fld4".into(), Value::Integer(12005)));
+    compare_header(&base, &table, &record, &order).unwrap();
 }

@@ -1,5 +1,9 @@
 // Словник: українська (основна), en, de, es, fr, ko, ja, zh-CN. Масив — чистий JSON.
 const STRINGS = [
+  ["Лише вибрані документи","Selected documents only","Nur ausgewählte Belege","Solo documentos seleccionados","Documents sélectionnés uniquement","선택한 문서만","選択した伝票のみ","仅选中的单据"],
+  ["реквізити документа в 1С відрізняються від Oblik","document details differ between 1C and Oblik","Belegdaten in 1C und Oblik weichen ab","los datos difieren entre 1C y Oblik","les données diffèrent entre 1C et Oblik","1C와 Oblik의 문서 정보가 다릅니다","1C と Oblik の伝票内容が異なります","1C 与 Oblik 的单据信息不同"],
+  ["документ у копії позначено на вилучення","document marked for deletion in the copy","Beleg in der Kopie zum Löschen markiert","documento marcado para eliminación en la copia","document marqué pour suppression dans la copie","사본에서 삭제 표시된 문서입니다","コピーで削除マークが付いています","副本中的单据已标记为删除"],
+  ["немає однозначного заголовка документа в Oblik","no unique document header in Oblik","kein eindeutiger Belegkopf in Oblik","no hay cabecera única en Oblik","en-tête de document absent ou ambigu dans Oblik","Oblik에서 문서 헤더를 식별할 수 없습니다","Oblik で伝票ヘッダーを特定できません","无法唯一确定 Oblik 单据表头"],
   ["Виберіть документи для 1С","Select documents for 1C","Belege für 1C auswählen","Seleccione documentos para 1C","Sélectionnez les documents pour 1C","1C 문서 선택","1C の伝票を選択","选择用于 1C 的单据"],
   ["Усі сумісні документи","All compatible documents","Alle kompatiblen Belege","Todos los documentos compatibles","Tous les documents compatibles","호환되는 모든 문서","対応するすべての伝票","所有兼容单据"],
   ["Немає сумісних документів для 1С.","No compatible documents for 1C.","Keine kompatiblen Belege für 1C.","No hay documentos compatibles con 1C.","Aucun document compatible avec 1C.","1C와 호환되는 문서가 없습니다.","1C 対応の伝票がありません。","没有与 1C 兼容的单据。"],

@@ -166,7 +166,11 @@ async function toOneC(undo) {
     ? T("Скасувати в копії бази 1С проведення документів, введених у базі «{}»? 1С має бути закрита.", selected)
     : T("Записати й провести в копії бази 1С документи, введені в базі «{}»? Вибирайте лише копію, 1С має бути закрита.", selected);
   const notice = T("Перед зміною поруч із файлом буде створено повну резервну копію. Зберігаються дві останні копії.");
-  if (!await ask(question + "\n" + ids.length + " / " + rows.length + "\n\n" + notice)) return;
+  const chosen = new Set(ids);
+  const names = rows.filter(([id]) => chosen.has(id)).slice(0, 5).map(([, label]) => label);
+  if (ids.length > names.length) names.push("…");
+  const summary = T("Лише вибрані документи") + " (" + ids.length + " / " + rows.length + ")";
+  if (!await ask([question, summary, ...names, "", notice].join("\n"))) return;
   document.body.classList.add("busy");
   try {
     say(T("Записую в базу 1С…"));

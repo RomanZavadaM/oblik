@@ -85,6 +85,8 @@ Le bouton en haut à droite fixe la date jusqu’à laquelle (incluse) les modif
 
 Branche de test. Fermez 1C et choisissez uniquement une copie distincte de 1Cv8.1CD pour comptabiliser ou annuler. Une sauvegarde complète est créée dans le même dossier. Les deux dernières sont conservées. « Créer à partir du document » reprend les champs du document choisi. Le transfert des pièces sans source et des nouvelles pièces de paie reste à vérifier dans 1C. Examinez chaque résultat.
 
+Sélectionnez un ou plusieurs documents. Rien n’est présélectionné. Vérifiez la liste avant confirmation, y compris pour une annulation. Les décisions RH, feuilles de temps et paramètres restent dans Oblik. Les documents existants ne sont pas écrasés. La comptabilisation est ignorée si les champs d’en-tête pris en charge diffèrent. Vérifiez le rapport, les montants et les lignes dans la copie de test.
+
 ## Livre de caisse
 
 Dans Banque et caisse, choisissez la devise et la période pour KO-4 ou KO-3. La caisse en devises utilise les montants en devise des comptes 302. Indiquez le premier numéro annuel et la limite de lignes de KO-4. Zéro donne une feuille par jour. Le solde passe à la feuille suivante. Vous pouvez imprimer après l’alerte de solde négatif. Comparez avec le formulaire en vigueur.
