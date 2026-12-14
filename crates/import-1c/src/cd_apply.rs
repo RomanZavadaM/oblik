@@ -3,6 +3,7 @@
 use super::export::sql;
 use super::Database;
 use oblik_storage::rusqlite::Connection;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::{self, Seek};
 use std::path::{Path, PathBuf};
 
@@ -80,7 +81,7 @@ fn prune(file: &Path, keep: usize) -> io::Result<()> {
 fn candidates(base: &Connection) -> io::Result<Vec<(String, String)>> {
     let mut query = base
         .prepare(
-            "SELECT hex(d.id), coalesce(nullif(r.text,''),d.form), d.saved
+            "SELECT hex(d.id), coalesce(nullif(r.text,''),d.form), d.saved, d.form, d.input
              FROM main.own_doc d JOIN object o ON o.id=d.id
              JOIN src_table s ON s.id=o.table_id AND s.name=d.form
              LEFT JOIN ref r ON r.id=d.id
@@ -97,7 +98,13 @@ fn candidates(base: &Connection) -> io::Result<Vec<(String, String)>> {
         let name: String = row.get(1).map_err(sql)?;
         let saved: String = row.get(2).map_err(sql)?;
         let label = format!("{name} · {saved} · {}", &id[..8]);
-        list.push((id, label));
+        // Дві правки можуть мати однаковий час з точністю до секунди.
+        // Ця мітка живе лише між відкриттям діалогу й підтвердженням.
+        let form: String = row.get(3).map_err(sql)?;
+        let input: String = row.get(4).map_err(sql)?;
+        let mut stamp = DefaultHasher::new();
+        (&id, &label, form, input).hash(&mut stamp);
+        list.push((format!("{id}:{:016x}", stamp.finish()), label));
     }
     Ok(list)
 }
@@ -112,13 +119,21 @@ pub fn export_choices(path: &Path) -> io::Result<Vec<(String, String)>> {
 // Запис, проведення та скасування бачать один перелік документів.
 fn restrict(base: &Connection, ids: &[String]) -> io::Result<()> {
     let choices = candidates(base)?;
-    let allowed: std::collections::HashSet<_> = choices.into_iter().map(|pair| pair.0).collect();
-    if ids.is_empty() || ids.iter().any(|id| !allowed.contains(id)) {
+    let mut allowed = std::collections::HashSet::new();
+    for (key, _) in choices {
+        allowed.insert(key);
+    }
+    if ids.is_empty() {
         return Err(io::Error::other("Перевірте вибір документів для 1С."));
+    }
+    if ids.iter().any(|key| !allowed.remove(key)) {
+        let message = "Вибрані документи змінилися. Відкрийте список 1С знову.";
+        return Err(io::Error::other(message));
     }
     base.execute_batch("CREATE TEMP TABLE picked_1c (id TEXT PRIMARY KEY)")
         .map_err(sql)?;
-    for id in ids {
+    for key in ids {
+        let id = key.split_once(':').map_or(key.as_str(), |pair| pair.0);
         base.execute("INSERT INTO picked_1c VALUES (?1)", [id])
             .map_err(sql)?;
     }
@@ -138,8 +153,11 @@ pub fn apply_selected(
 ) -> io::Result<Applied> {
     let base = oblik_storage::open(base_path).map_err(|e| io::Error::other(e.to_string()))?;
     oblik_storage::objects(&base).map_err(|e| io::Error::other(e.to_string()))?;
-    restrict(&base, ids)?;
-    apply_open(file, &base, undo)
+    // Перевірка і перенесення читають один знімок SQLite. Зміни тимчасових
+    // таблиць та індексів не потрібно записувати у вихідну базу.
+    let snapshot = base.unchecked_transaction().map_err(sql)?;
+    restrict(&snapshot, ids)?;
+    apply_open(file, &snapshot, undo)
 }
 
 /// `undo` — скасувати проведення; інакше записати й провести.
@@ -202,7 +220,21 @@ mod tests {
         assert_eq!(list.len(), 2);
         assert!(restrict(&c, &[]).is_err());
         assert!(restrict(&c, &["unknown".into()]).is_err());
-        restrict(&c, std::slice::from_ref(&list[0].0)).unwrap();
+        c.execute_batch("SAVEPOINT deletion; DELETE FROM own_doc WHERE saved='2';")
+            .unwrap();
+        assert!(restrict(&c, std::slice::from_ref(&list[0].0)).is_err());
+        c.execute_batch("ROLLBACK TO deletion; RELEASE deletion;")
+            .unwrap();
+        let chosen = list[0].0.clone();
+        assert!(restrict(&c, &[chosen.clone(), chosen.clone()]).is_err());
+        let change = "UPDATE own_doc SET input=?1 WHERE saved=?2";
+        c.execute(change, ("changed", "2")).unwrap();
+        assert!(restrict(&c, std::slice::from_ref(&chosen)).is_err());
+        let current = candidates(&c).unwrap();
+        assert_ne!(current[0].0, chosen);
+        assert_eq!(current[0].1, list[0].1);
+        c.execute(change, ("unselected", "1")).unwrap();
+        restrict(&c, std::slice::from_ref(&current[0].0)).unwrap();
         let q = "SELECT saved FROM own_doc ORDER BY saved, rowid";
         let saved: String = c.query_row(q, [], |r| r.get(0)).unwrap();
         assert_eq!(saved, "2");

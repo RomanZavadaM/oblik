@@ -1,5 +1,6 @@
 // Словник: українська (основна), en, de, es, fr, ko, ja, zh-CN. Масив — чистий JSON.
 const STRINGS = [
+  ["Вибрані документи змінилися. Відкрийте список 1С знову.", "Selected documents changed. Reopen the 1C list.", "Ausgewählte Belege haben sich geändert. Öffnen Sie die 1C-Liste erneut.", "Los documentos seleccionados cambiaron. Vuelva a abrir la lista de 1C.", "Les documents sélectionnés ont changé. Rouvrez la liste 1C.", "선택한 문서가 변경되었습니다. 1C 목록을 다시 여세요.", "選択した伝票が変更されました。1C の一覧を開き直してください。", "所选单据已更改。请重新打开 1C 清单。"],
   ["не перенесено — {}", "not transferred — {}", "nicht übertragen — {}", "no transferido — {}", "non transféré — {}", "전송되지 않음 — {}", "未転送 — {}", "未传输 — {}"],
   ["різна кількість рядків документа в Oblik і 1С","different line counts in Oblik and 1C","unterschiedliche Zeilenzahl in Oblik und 1C","distinto número de líneas en Oblik y 1C","nombre de lignes différent dans Oblik et 1C","Oblik과 1C의 행 수가 다릅니다","Oblik と 1C の明細行数が異なります","Oblik 与 1C 的明细行数不同"],
   ["рядки документа в 1С відрізняються від Oblik","line items differ between 1C and Oblik","Belegzeilen in 1C und Oblik weichen ab","las líneas difieren entre 1C y Oblik","les lignes diffèrent entre 1C et Oblik","1C와 Oblik의 명세 행이 다릅니다","1C と Oblik の明細が異なります","1C 与 Oblik 的明细不同"],
