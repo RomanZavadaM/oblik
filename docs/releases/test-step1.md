@@ -1,5 +1,7 @@
 ## 🇺🇦 Українська
 
+- Під час вибору документів для 1С видно підприємство. Якщо в довіднику немає назви, показуємо його ідентифікатор.
+
 - Перед записом звіряємо ідентифікатор кожного явно вказаного підприємства. Якщо в копії 1С немає рівно одного активного збігу, зупиняємо весь пакет.
 
 - Для кожного документа звіт показує, чи його щойно додано в копію 1С, чи він уже там був. Окремо вказано результат проведення.
@@ -33,6 +35,8 @@
 **Чому в списку два однакові номери?** Відкрийте «Банк і каса» → «Касова книга». Вкажіть початкову дату потрібного року й натисніть «Звірити номери». Навіть якщо вибрано лише березень, перевірка охопить увесь рік, окремо для кожного підприємства та виду ордера. Наприклад, серед номерів 001, 1 і 4 ви побачите два ордери з номером 1 і можливий пропуск 2–3. Натисніть номер або дату, щоб відкрити документ. Спочатку звірте його з паперовим примірником. Програма сама номерів не змінює.
 
 ## 🇬🇧 English
+
+- The 1C document picker shows the company or its ID if the name is missing.
 
 - Before writing, each explicitly selected company ID must match exactly one active company in the 1C copy. Otherwise the entire batch stops.
 
@@ -68,6 +72,8 @@
 
 ## 🇩🇪 Deutsch
 
+- Bei der Belegauswahl für 1C erscheint das Unternehmen oder bei fehlendem Namen seine ID.
+
 - Vor dem Schreiben muss jede angegebene Unternehmens-ID in der 1C-Kopie genau einen aktiven Treffer haben. Sonst stoppt der gesamte Vorgang.
 
 - Der Bericht unterscheidet neue und bereits vorhandene Belege in der 1C-Kopie und zeigt das Buchungsergebnis separat.
@@ -101,6 +107,8 @@
 **Warum erscheint eine Nummer zweimal?** Unter Bank und Kasse das Kassenbuch öffnen, Startdatum wählen und Nummern prüfen. Auch bei einer Auswahl für März gilt das ganze Jahr je Unternehmen und Belegart. 001, 1 und 4 ergeben zweimal 1 und eine mögliche Lücke 2–3. Nummer oder Datum anklicken und mit dem Papierbeleg vergleichen. Die Nummern bleiben unverändert.
 
 ## 🇪🇸 Español
+
+- El selector de documentos para 1C muestra la empresa o su ID si falta el nombre.
 
 - Antes de guardar, cada ID de empresa indicado debe tener una única coincidencia activa en la copia de 1C. De lo contrario, se detiene todo el lote.
 
@@ -136,6 +144,8 @@
 
 ## 🇫🇷 Français
 
+- La sélection des documents pour 1C affiche l’entreprise ou son identifiant si le nom manque.
+
 - Avant toute écriture, chaque identifiant d’entreprise renseigné doit correspondre à une seule entreprise active dans la copie 1C. Sinon, le lot entier est bloqué.
 
 - Le rapport distingue les documents ajoutés de ceux déjà présents dans la copie 1C et indique séparément le résultat de la comptabilisation.
@@ -169,6 +179,8 @@
 **Pourquoi un numéro apparaît-il deux fois ?** Dans Banque et caisse, ouvrez le livre de caisse, choisissez une date de début et vérifiez les numéros. Même pour mars, le contrôle porte sur l’année entière par entreprise et type de pièce. Avec 001, 1 et 4, le 1 apparaît deux fois et 2–3 pourraient manquer. Cliquez sur le numéro ou la date et comparez avec le papier. Aucune renumérotation.
 
 ## 🇰🇷 한국어
+
+- 1C 문서 선택 시 회사 이름이 없으면 회사 ID가 표시됩니다. 이름이 있으면 회사 이름이 표시됩니다.
 
 - 기록 전에 지정한 각 회사 ID가 1C 사본의 활성 회사 하나와 일치해야 합니다. 그렇지 않으면 전체 작업이 중단됩니다.
 
@@ -204,6 +216,8 @@
 
 ## 🇯🇵 日本語
 
+- 1C の伝票選択画面に会社名を表示します。名前がない場合は会社 ID を表示します。
+
 - 書き込み前に、指定された各会社 ID に一致する有効な会社が 1C のコピーに 1 件だけあることを確認します。条件を満たさない場合は処理全体を停止します。
 
 - 1C のコピーに新規追加した伝票と既存の伝票を区別し、転記結果を別に表示します。
@@ -237,6 +251,8 @@
 **同じ番号が二つあるのはなぜですか？** 銀行と現金から現金出納帳を開き、開始日を選んで番号を照合します。3月だけを選んでも会社・伝票種別ごとにその年全体を確認します。001、1、4なら1が二つ、2～3が欠番の候補です。番号か日付で開き原票と照合してください。番号は自動変更されません。
 
 ## 🇨🇳 简体中文
+
+- 选择 1C 单据时显示企业名称。若无名称，则显示企业 ID。
 
 - 写入前，每个明确指定的企业 ID 必须在 1C 副本中恰好匹配一家有效企业，否则停止整批操作。
 

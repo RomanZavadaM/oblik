@@ -78,6 +78,33 @@ fn prune(file: &Path, keep: usize) -> io::Result<()> {
     Ok(())
 }
 
+// Назва з того самого довідника, за яким перевіряємо підприємство.
+// Якщо назви немає, залишаємо повний ідентифікатор для розрізнення.
+fn company_label(base: &Connection, raw: &str) -> io::Result<String> {
+    let Ok(input) = serde_json::from_str::<serde_json::Value>(raw) else {
+        return Ok(String::new());
+    };
+    let Some(text) = input.get("organization").and_then(|v| v.as_str()) else {
+        return Ok(String::new());
+    };
+    let Some(id) = super::export::hex_bytes(text) else {
+        return Ok(String::new());
+    };
+    let name: Option<String> = base
+        .query_row(
+            "SELECT CASE WHEN count(*)=1 THEN max(r.text) END
+             FROM ref r JOIN object o ON o.id=r.id
+             JOIN src_table s ON s.id=o.table_id
+             WHERE r.id=?1 AND s.name='Организации'",
+            [&id],
+            |r| r.get(0),
+        )
+        .map_err(sql)?;
+    let title = name.as_deref().unwrap_or("").trim();
+    let display = if title.is_empty() { text } else { title };
+    Ok(format!(" · {display}"))
+}
+
 // Лише заголовки власних документів з відповідником у схемі 1С.
 fn candidates(base: &Connection) -> io::Result<Vec<(String, String)>> {
     let mut query = base
@@ -98,11 +125,12 @@ fn candidates(base: &Connection) -> io::Result<Vec<(String, String)>> {
         let id: String = row.get(0).map_err(sql)?;
         let name: String = row.get(1).map_err(sql)?;
         let saved: String = row.get(2).map_err(sql)?;
-        let label = format!("{name} · {saved} · {}", &id[..8]);
+        let input: String = row.get(4).map_err(sql)?;
+        let company = company_label(base, &input)?;
+        let label = format!("{name}{company} · {saved} · {}", &id[..8]);
         // Дві правки можуть мати однаковий час з точністю до секунди.
         // Ця мітка живе лише між відкриттям діалогу й підтвердженням.
         let form: String = row.get(3).map_err(sql)?;
-        let input: String = row.get(4).map_err(sql)?;
         let mut stamp = DefaultHasher::new();
         (&id, &label, form, input).hash(&mut stamp);
         list.push((format!("{id}:{:016x}", stamp.finish()), label));
@@ -314,6 +342,35 @@ mod tests {
         assert!(check_companies(&c, |_, _| Ok(2)).is_err());
         c.execute(add, [r#"{"organization":"bad"}"#]).unwrap();
         assert!(check_companies(&c, |_, _| Ok(1)).is_err());
+    }
+
+    #[test]
+    fn selection_distinguishes_companies_and_rechecks_titles() {
+        let c = Connection::open_in_memory().unwrap();
+        c.execute_batch(
+            "CREATE TABLE own_doc(id,form,input,saved);
+             CREATE TABLE object(id,table_id);
+             CREATE TABLE src_table(id,name,sql_name);
+             CREATE TABLE ref(id,text);
+             INSERT INTO src_table VALUES (1,'receipt','Document12'),
+                 (2,'Организации','Reference42');
+             INSERT INTO object VALUES (randomblob(16),2),(randomblob(16),2);
+             INSERT INTO ref SELECT id,'Company '||rowid FROM object ORDER BY rowid;
+             INSERT INTO own_doc SELECT randomblob(16),'receipt',
+                 json_object('organization',hex(id)),'1' FROM object ORDER BY rowid;
+             INSERT INTO object SELECT id,1 FROM own_doc;",
+        )
+        .unwrap();
+        let list = candidates(&c).unwrap();
+        assert_eq!(list.len(), 2);
+        assert!(list[0].1.contains(" · Company 2 · "));
+        assert!(list[1].1.contains(" · Company 1 · "));
+        c.execute("UPDATE ref SET text='New' WHERE rowid=2", [])
+            .unwrap();
+        assert!(restrict(&c, std::slice::from_ref(&list[0].0)).is_err());
+        let current = candidates(&c).unwrap();
+        assert!(current[0].1.contains(" · New · "));
+        assert_eq!(current[1], list[1]);
     }
 
     #[test]
