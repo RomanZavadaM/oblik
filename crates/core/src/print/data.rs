@@ -323,18 +323,16 @@ fn cash_accounts(
     incoming: bool,
     total: i64,
     doc: &Record,
+    data: &mut Data,
 ) -> Result<Vec<Data>> {
-    let (cash, other) = if incoming { ("dt", "ct") } else { ("ct", "dt") };
-    c.execute_batch("CREATE INDEX IF NOT EXISTS entry_doc ON entry (doc, line)")?;
-    let mut q = c.prepare(&format!(
-        "SELECT a.code, sum(e.amount) FROM entry e
-         JOIN account a ON a.id = e.{other}
-         JOIN account k ON k.id = e.{cash} AND k.code LIKE '30%'
-         WHERE e.doc = ?1 AND e.active = 1 GROUP BY a.code ORDER BY a.code"
-    ))?;
-    let mut found: Vec<(String, i64)> = q
-        .query_map([id], |r| Ok((r.get(0)?, r.get(1)?)))?
-        .collect::<std::result::Result<_, _>>()?;
+    let currency = doc.shown(c, "ВалютаДокумента")?;
+    let unit = match currency.as_str() {
+        "" | "грн" | "UAH" => None,
+        _ => doc.reference("ВалютаДокумента"),
+    };
+    let mut found = cash_split(c, id, incoming, unit.as_deref())?;
+    let mismatch = split_mismatch(&found, total, doc.flag("Posted"));
+    data.flag("cash_mismatch", mismatch);
     if found.is_empty() {
         let account = code(c, doc.reference("СчетУчетаРасчетовСКонтрагентом"))?;
         found.push((account, total));
@@ -799,12 +797,13 @@ pub fn collect(c: &Connection, form: &str, name: &str, id: &[u8], doc: &Record) 
             };
             let whom = cash_person(incoming, doc.text(who), || doc.shown(c, "Контрагент"))?;
             let tax = vat(&rows);
+            let accounts = cash_accounts(c, id, incoming, total, doc, &mut d)?;
             d.set("person", whom)
                 .set("basis", basis)
                 .set("attachment", attachment)
                 .set("identity", doc.text("ПоДокументу"))
                 .set("vat", money(tax))
-                .list("accounts", cash_accounts(c, id, incoming, total, doc)?);
+                .list("accounts", accounts);
             amount(&mut d, doc, "total", total, c)?;
         }
         "payment" => {
@@ -1031,4 +1030,63 @@ fn cash_person_preserves_receipt_field() {
     assert_eq!(cash_person(true, name.into(), other).unwrap(), name);
     let fallback = cash_person(false, String::new(), other).unwrap();
     assert_eq!(fallback, "Контрагент");
+}
+
+// Суму беремо з касової сторони проводки, як у касовій книзі.
+fn cash_split(
+    c: &Connection,
+    id: &[u8],
+    incoming: bool,
+    unit: Option<&[u8]>,
+) -> Result<Vec<(String, i64)>> {
+    let (cash, other) = if incoming { ("dt", "ct") } else { ("ct", "dt") };
+    c.execute_batch("CREATE INDEX IF NOT EXISTS entry_doc ON entry (doc, line)")?;
+    let mut q = c.prepare(&format!(
+        "SELECT a.code,
+                CASE WHEN ?2 IS NULL THEN sum(e.amount)
+                     WHEN count(e.fx_{cash}) = count(*) THEN sum(e.fx_{cash}) END
+         FROM entry e
+         JOIN account a ON a.id = e.{other}
+         JOIN account k ON k.id = e.{cash} AND k.code LIKE '30%'
+         WHERE e.doc = ?1 AND e.active = 1
+           AND (?2 IS NULL OR e.cur_{cash} = ?2)
+         GROUP BY a.code ORDER BY a.code"
+    ))?;
+    let found = q
+        .query_map((id, unit), |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<std::result::Result<_, _>>()?;
+    Ok(found)
+}
+
+fn split_mismatch(rows: &[(String, i64)], total: i64, posted: bool) -> bool {
+    if rows.is_empty() {
+        return posted;
+    }
+    let sum: i128 = rows.iter().map(|(_, value)| i128::from(*value)).sum();
+    sum != i128::from(total)
+}
+
+#[test]
+fn cash_split_checks_both_sides() -> Result<()> {
+    let c = Connection::open_in_memory()?;
+    c.execute_batch(
+        "CREATE TABLE account(id, code);
+         CREATE TABLE entry(doc, line, active, dt, ct, amount, cur_dt, fx_dt, cur_ct, fx_ct);
+         INSERT INTO account VALUES (1,'302'), (2,'361'), (3,'372');
+         INSERT INTO entry VALUES
+         (X'01',1,1,1,2,4000,X'02',100,NULL,NULL),
+         (X'01',2,1,1,3,8000,X'02',200,NULL,NULL),
+         (X'01',3,0,1,3,8000,X'02',200,NULL,NULL),
+         (X'01',4,1,2,1,2000,NULL,NULL,X'02',50),
+         (X'01',5,1,1,3,4000,X'03',90,NULL,NULL);",
+    )?;
+    let rows = cash_split(&c, &[1], true, Some(&[2]))?;
+    assert_eq!(rows, vec![("361".into(), 100), ("372".into(), 200)]);
+    assert!(!split_mismatch(&rows, 300, true));
+    assert!(split_mismatch(&rows, 301, true));
+    assert!(!split_mismatch(&[], 300, false));
+    assert!(split_mismatch(&[], 300, true));
+    assert_eq!(cash_split(&c, &[1], false, Some(&[2]))?[0].1, 50);
+    assert_eq!(cash_split(&c, &[1], false, None)?[0].1, 2000);
+    Ok(())
 }
