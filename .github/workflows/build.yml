@@ -122,6 +122,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -165,3 +166,5 @@ jobs:
             fi
           } > notes.md
           gh release create "$tag" dist/* --prerelease --target "$GITHUB_SHA" --title "oblik $tag" --notes-file notes.md
+          # Архів утиліт зберігаємо окремо від програми, без повторного пакування.
+          python3 tools/release_1cd.py "$tag" "$GITHUB_RUN_ID" "$GITHUB_SHA"
