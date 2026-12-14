@@ -148,6 +148,15 @@ async fn transfer_own(
 /// Копія файла 1С до запису та (документ, що з ним сталося).
 type Written = (String, Vec<(String, String)>);
 
+#[tauri::command]
+async fn one_c_choices(s: State<'_, Bases>, name: String) -> R<Vec<(String, String)>> {
+    let base = with(&s, |r| Ok(r.get(&name)?.path.clone()))?;
+    tauri::async_runtime::spawn_blocking(move || oblik_import_1c::cd::export_choices(&base))
+        .await
+        .map_err(err)?
+        .map_err(err)
+}
+
 /// Записує й проводить введені документи в копії бази 1С або скасовує проведення.
 #[tauri::command]
 async fn to_1c(
@@ -157,6 +166,7 @@ async fn to_1c(
     title: String,
     filter: String,
     undo: bool,
+    ids: Vec<String>,
 ) -> R<Option<Written>> {
     let base = with(&s, |r| Ok(r.get(&name)?.path.clone()))?;
     let Some(file) = app
@@ -169,11 +179,13 @@ async fn to_1c(
         return Ok(None);
     };
     let file: PathBuf = file.into_path().map_err(err)?;
-    tauri::async_runtime::spawn_blocking(move || oblik_import_1c::cd::apply(&file, &base, undo))
-        .await
-        .map_err(err)?
-        .map(|done| Some((done.backup, done.lines)))
-        .map_err(err)
+    tauri::async_runtime::spawn_blocking(move || {
+        oblik_import_1c::cd::apply_selected(&file, &base, undo, &ids)
+    })
+    .await
+    .map_err(err)?
+    .map(|done| Some((done.backup, done.lines)))
+    .map_err(err)
 }
 
 fn safe_file_name(name: &str) -> String {
@@ -239,6 +251,7 @@ fn main() {
             set_title,
             backup_base,
             transfer_own,
+            one_c_choices,
             to_1c,
             data::export_workbook,
             data::esv_review,

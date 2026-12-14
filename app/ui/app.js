@@ -120,16 +120,57 @@ action("transfer", async () => {
   }
 });
 // введені тут документи — у КОПІЮ файлової бази 1С: записати й провести або скасувати
+function selectFor1c(rows) {
+  const dialog = $("export-documents");
+  const choices = rows.map(([id, name]) => {
+    const label = document.createElement("label");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.value = id;
+    label.append(box, " ", name);
+    return { box, label };
+  });
+  const list = $("export-list");
+  list.replaceChildren(...choices.map(row => row.label));
+  const update = () => {
+    const count = choices.filter(row => row.box.checked).length;
+    $("export-count").textContent = count + " / " + rows.length;
+    $("export-ok").disabled = !count;
+  };
+  list.onchange = () => {
+    $("export-all").checked = choices.every(row => row.box.checked);
+    update();
+  };
+  $("export-all").onchange = e => {
+    for (const { box } of choices) box.checked = e.target.checked;
+    update();
+  };
+  $("export-all").checked = false;
+  dialog.returnValue = "";
+  update();
+  dialog.showModal();
+  return new Promise(resolve => dialog.addEventListener("close", () => {
+    const ids = choices.filter(row => row.box.checked).map(row => row.box.value);
+    list.replaceChildren();
+    list.onchange = $("export-all").onchange = null;
+    resolve(dialog.returnValue === "ok" ? ids : []);
+  }, { once: true }));
+}
+
 async function toOneC(undo) {
+  const rows = await invoke("one_c_choices", { name: selected });
+  if (!rows.length) return say(T("Немає сумісних документів для 1С."));
+  const ids = await selectFor1c(rows);
+  if (!ids.length) return;
   const question = undo
     ? T("Скасувати в копії бази 1С проведення документів, введених у базі «{}»? 1С має бути закрита.", selected)
     : T("Записати й провести в копії бази 1С документи, введені в базі «{}»? Вибирайте лише копію, 1С має бути закрита.", selected);
   const notice = T("Перед зміною поруч із файлом буде створено повну резервну копію. Зберігаються дві останні копії.");
-  if (!await ask(question + "\n\n" + notice)) return;
+  if (!await ask(question + "\n" + ids.length + " / " + rows.length + "\n\n" + notice)) return;
   document.body.classList.add("busy");
   try {
     say(T("Записую в базу 1С…"));
-    const done = await invoke("to_1c", { name: selected, title: T("Виберіть копію файла 1Cv8.1CD"), filter: T("Файл бази 1С"), undo });
+    const done = await invoke("to_1c", { name: selected, title: T("Виберіть копію файла 1Cv8.1CD"), filter: T("Файл бази 1С"), undo, ids });
     if (!done) return say("");
     const [backup, lines] = done;
     if (!backup) return say(T("У цій базі немає введених тут документів."));

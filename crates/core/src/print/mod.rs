@@ -218,8 +218,27 @@ fn fill(c: &Connection, id: &[u8], form: &str, dir: Option<&Path>) -> Result<(St
         Some(dir) => own_template(dir, form, &doc.text("Date_Time"))?,
         None => None,
     };
-    let html = template::render(own.as_deref().unwrap_or(layout.template), &values)?;
+    let html = match own.as_deref() {
+        Some(custom) if matches!(form, "ko1" | "ko2") => custom_cash(custom, &values)?,
+        _ => template::render(own.as_deref().unwrap_or(layout.template), &values)?,
+    };
     Ok((html, own.is_some()))
+}
+
+// Якщо старий бланк не реагує на розбіжність, додаємо видиме попередження.
+// Власний текст попередження залишаємо без дублювання.
+fn custom_cash(custom: &str, values: &template::Data) -> Result<String> {
+    let html = template::render(custom, values)?;
+    let warning = "{{#cash_mismatch}}<p class=\"mark cash-warning\">Перевірте проводки. Сума за рахунками не підтверджена.</p>{{/cash_mismatch}}";
+    let notice = template::render(warning, values)?;
+    if !notice.is_empty() {
+        let mut normal = values.clone();
+        normal.flag("cash_mismatch", false);
+        if template::render(custom, &normal)? == html {
+            return Ok(notice + &html);
+        }
+    }
+    Ok(html)
 }
 
 /// Текст кадрового наказу.
@@ -544,6 +563,18 @@ mod tests {
                 std::fs::write(path.join(name), html).unwrap();
             }
         }
+    }
+
+    #[test]
+    fn custom_cash_without_warning() {
+        let mut data = Data::default();
+        let render = super::custom_cash;
+        assert_eq!(render("order", &data).unwrap(), "order");
+        data.flag("cash_mismatch", true);
+        let plain = render("order", &data).unwrap();
+        assert!(plain.contains("Перевірте проводки"));
+        let own = "{{#cash_mismatch}}check{{/cash_mismatch}}";
+        assert_eq!(render(own, &data).unwrap(), "check");
     }
 
     #[test]

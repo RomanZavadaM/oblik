@@ -183,3 +183,7 @@ label.field input.small { width: 5em; text-align: right; }
 #journal-more summary { cursor: pointer; }
 #journal-problems button { margin-right: 6px; }
 th.sorted { text-decoration: underline; }
+
+#export-list { max-height: 52vh; overflow: auto; min-width: min(65vw, 560px); }
+#export-list label { display: block; padding: 6px; overflow-wrap: anywhere; cursor: pointer; }
+#export-count { margin-left: 12px; font-variant-numeric: tabular-nums; }

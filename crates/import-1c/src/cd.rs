@@ -938,7 +938,7 @@ pub use export::Moved;
 
 #[path = "cd_apply.rs"]
 mod apply;
-pub use apply::{apply, Applied};
+pub use apply::{apply, apply_selected, export_choices, Applied};
 
 #[path = "cd_post.rs"]
 mod post;

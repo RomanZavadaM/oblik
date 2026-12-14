@@ -1,5 +1,7 @@
 ## 🇺🇦 Українська
 
+- Перед записом у копію 1С або скасуванням проведення позначте потрібні документи. За замовчуванням нічого не вибрано. Внутрішні модулі Oblik залишаються в Oblik. Перевірте результат на копії.
+
 - У касовій відомості замість податкового номера показано табельний, якщо він є у рядку. Перевірте та заповніть порожні реквізити перед оформленням. Банківський список збережено окремо.
 
 - Проведені КО-1 та КО-2 відкриваються з облікових даних. Збережені раніше правки можна переглянути окремо. Редагування й скидання правок заблоковані.
@@ -17,6 +19,8 @@
 **Чому в списку два однакові номери?** Відкрийте «Банк і каса» → «Касова книга». Вкажіть початкову дату потрібного року й натисніть «Звірити номери». Навіть якщо вибрано лише березень, перевірка охопить увесь рік, окремо для кожного підприємства та виду ордера. Наприклад, серед номерів 001, 1 і 4 ви побачите два ордери з номером 1 і можливий пропуск 2–3. Натисніть номер або дату, щоб відкрити документ. Спочатку звірте його з паперовим примірником. Програма сама номерів не змінює.
 
 ## 🇬🇧 English
+
+- Select documents before posting or reversing in a 1C copy. Nothing is preselected. Oblik-only modules stay in Oblik. Verify the copy.
 
 - Cash payroll uses the staff number when available. Complete blank fields before issue. The bank list remains separate.
 
@@ -36,6 +40,8 @@
 
 ## 🇩🇪 Deutsch
 
+- Vor Buchung oder Storno in einer 1C-Kopie Belege auswählen. Keine Vorauswahl. Interne Oblik-Module bleiben in Oblik. Kopie prüfen.
+
 - Die Barauszahlungsliste zeigt die Personalnummer, sofern vorhanden. Leere Felder vor der Ausgabe ergänzen. Die Bankliste bleibt separat.
 
 - Gebuchte KO-1- und KO-2-Belege öffnen sich mit den Buchungsdaten. Frühere Änderungen bleiben einsehbar. Bearbeiten und Zurücksetzen sind gesperrt.
@@ -53,6 +59,8 @@
 **Warum erscheint eine Nummer zweimal?** Unter Bank und Kasse das Kassenbuch öffnen, Startdatum wählen und Nummern prüfen. Auch bei einer Auswahl für März gilt das ganze Jahr je Unternehmen und Belegart. 001, 1 und 4 ergeben zweimal 1 und eine mögliche Lücke 2–3. Nummer oder Datum anklicken und mit dem Papierbeleg vergleichen. Die Nummern bleiben unverändert.
 
 ## 🇪🇸 Español
+
+- Seleccione documentos antes de contabilizar o anular en una copia de 1C. Sin selección inicial. Los módulos internos quedan en Oblik. Verifique la copia.
 
 - La nómina en efectivo usa el número de empleado si consta. Complete los campos vacíos antes de emitirla. La lista bancaria se mantiene aparte.
 
@@ -72,6 +80,8 @@
 
 ## 🇫🇷 Français
 
+- Sélectionnez les documents avant validation ou annulation dans une copie 1C. Aucune présélection. Les modules internes restent dans Oblik. Vérifiez la copie.
+
 - Le bordereau en espèces utilise le matricule si disponible. Remplissez les champs vides avant émission. La liste bancaire reste distincte.
 
 - Les bons KO-1 et KO-2 comptabilisés affichent les données comptables. Les modifications antérieures restent consultables sans possibilité de les modifier ni de les supprimer.
@@ -89,6 +99,8 @@
 **Pourquoi un numéro apparaît-il deux fois ?** Dans Banque et caisse, ouvrez le livre de caisse, choisissez une date de début et vérifiez les numéros. Même pour mars, le contrôle porte sur l’année entière par entreprise et type de pièce. Avec 001, 1 et 4, le 1 apparaît deux fois et 2–3 pourraient manquer. Cliquez sur le numéro ou la date et comparez avec le papier. Aucune renumérotation.
 
 ## 🇰🇷 한국어
+
+- 1C 사본에서 전기 또는 취소하기 전에 문서를 선택하세요. 기본 선택은 없습니다. 내부 모듈은 Oblik에 남습니다. 사본을 확인하세요.
 
 - 현금 지급 명세서에는 가능한 경우 사번이 표시됩니다. 발행 전에 빈 항목을 채우세요. 은행 목록은 별도입니다.
 
@@ -108,6 +120,8 @@
 
 ## 🇯🇵 日本語
 
+- 1C のコピーで転記または取消を行う前に伝票を選びます。初期選択はありません。内部機能は Oblik に残ります。コピーを確認してください。
+
 - 現金支給明細には登録済みの社員番号を表示します。発行前に空欄を記入してください。銀行振込一覧は別です。
 
 - 転記済みの KO-1 と KO-2 は会計データで開きます。以前の編集内容は閲覧のみ可能で、変更やリセットはできません。
@@ -125,6 +139,8 @@
 **同じ番号が二つあるのはなぜですか？** 銀行と現金から現金出納帳を開き、開始日を選んで番号を照合します。3月だけを選んでも会社・伝票種別ごとにその年全体を確認します。001、1、4なら1が二つ、2～3が欠番の候補です。番号か日付で開き原票と照合してください。番号は自動変更されません。
 
 ## 🇨🇳 简体中文
+
+- 在 1C 副本中过账或撤销前请选择单据。默认不选。内部模块保留在 Oblik 中。请核对副本。
 
 - 现金发放表显示已有的员工编号。签发前请补齐空白字段。银行转账清单保持独立。
 

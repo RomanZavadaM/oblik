@@ -259,6 +259,15 @@
   </div>
 </main>
 
+<dialog id="export-documents">
+  <form method="dialog">
+    <strong>Виберіть документи для 1С</strong>
+    <label><input type="checkbox" id="export-all"> <span>Усі сумісні документи</span></label>
+    <div id="export-list"></div>
+    <div><button id="export-ok" value="ok" class="primary" disabled>Гаразд</button>
+      <button value="cancel">Скасувати</button> <output id="export-count"></output></div>
+  </form>
+</dialog>
 <dialog id="ask">
   <form method="dialog">
     <label id="question" for="answer"></label>

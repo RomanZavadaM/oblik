@@ -76,9 +76,79 @@ fn prune(file: &Path, keep: usize) -> io::Result<()> {
     Ok(())
 }
 
+// Лише заголовки власних документів з відповідником у схемі 1С.
+fn candidates(base: &Connection) -> io::Result<Vec<(String, String)>> {
+    let mut query = base
+        .prepare(
+            "SELECT hex(d.id), coalesce(nullif(r.text,''),d.form), d.saved
+             FROM main.own_doc d JOIN object o ON o.id=d.id
+             JOIN src_table s ON s.id=o.table_id AND s.name=d.form
+             LEFT JOIN ref r ON r.id=d.id
+             WHERE length(d.id)=16 AND d.id<>zeroblob(16)
+               AND s.sql_name GLOB 'Document[0-9]*'
+               AND substr(s.sql_name,9) NOT GLOB '*[^0-9]*'
+             ORDER BY d.saved DESC, d.rowid DESC",
+        )
+        .map_err(sql)?;
+    let mut rows = query.query([]).map_err(sql)?;
+    let mut list = Vec::new();
+    while let Some(row) = rows.next().map_err(sql)? {
+        let id: String = row.get(0).map_err(sql)?;
+        let name: String = row.get(1).map_err(sql)?;
+        let saved: String = row.get(2).map_err(sql)?;
+        let label = format!("{name} · {saved} · {}", &id[..8]);
+        list.push((id, label));
+    }
+    Ok(list)
+}
+
+pub fn export_choices(path: &Path) -> io::Result<Vec<(String, String)>> {
+    let base = oblik_storage::open(path).map_err(|e| io::Error::other(e.to_string()))?;
+    oblik_storage::objects(&base).map_err(|e| io::Error::other(e.to_string()))?;
+    candidates(&base)
+}
+
+// Тимчасове подання тільки для окремого з’єднання експорту.
+// Запис, проведення та скасування бачать один перелік документів.
+fn restrict(base: &Connection, ids: &[String]) -> io::Result<()> {
+    let choices = candidates(base)?;
+    let allowed: std::collections::HashSet<_> = choices.into_iter().map(|pair| pair.0).collect();
+    if ids.is_empty() || ids.iter().any(|id| !allowed.contains(id)) {
+        return Err(io::Error::other("Перевірте вибір документів для 1С."));
+    }
+    base.execute_batch("CREATE TEMP TABLE picked_1c (id TEXT PRIMARY KEY)")
+        .map_err(sql)?;
+    for id in ids {
+        base.execute("INSERT INTO picked_1c VALUES (?1)", [id])
+            .map_err(sql)?;
+    }
+    base.execute_batch(
+        "CREATE TEMP VIEW own_doc AS
+         SELECT d.rowid AS rowid, d.* FROM main.own_doc d
+         JOIN picked_1c p ON p.id=hex(d.id)",
+    )
+    .map_err(sql)
+}
+
+pub fn apply_selected(
+    file: &Path,
+    base_path: &Path,
+    undo: bool,
+    ids: &[String],
+) -> io::Result<Applied> {
+    let base = oblik_storage::open(base_path).map_err(|e| io::Error::other(e.to_string()))?;
+    oblik_storage::objects(&base).map_err(|e| io::Error::other(e.to_string()))?;
+    restrict(&base, ids)?;
+    apply_open(file, &base, undo)
+}
+
 /// `undo` — скасувати проведення; інакше записати й провести.
 pub fn apply(file: &Path, base: &Path, undo: bool) -> io::Result<Applied> {
     let base = oblik_storage::open(base).map_err(|e| io::Error::other(e.to_string()))?;
+    apply_open(file, &base, undo)
+}
+
+fn apply_open(file: &Path, base: &Connection, undo: bool) -> io::Result<Applied> {
     let own: i64 = base
         .query_row("SELECT count(*) FROM own_doc", [], |r| r.get(0))
         .map_err(sql)?;
@@ -91,9 +161,9 @@ pub fn apply(file: &Path, base: &Path, undo: bool) -> io::Result<Applied> {
     let backup = backup_of(file, &mut db)?.display().to_string();
     let mut lines = Vec::new();
     if undo {
-        lines = db.unpost_documents(&base)?;
+        lines = db.unpost_documents(base)?;
     } else {
-        for moved in db.export_documents(&base)? {
+        for moved in db.export_documents(base)? {
             if let Err(why) = moved.result {
                 // вже перенесений раніше — не помилка
                 if !why.contains("перенесений") {
@@ -101,7 +171,7 @@ pub fn apply(file: &Path, base: &Path, undo: bool) -> io::Result<Applied> {
                 }
             }
         }
-        lines.extend(db.post_documents(&base)?);
+        lines.extend(db.post_documents(base)?);
     }
     db.file.sync_all()?;
     Ok(Applied { backup, lines })
@@ -110,6 +180,37 @@ pub fn apply(file: &Path, base: &Path, undo: bool) -> io::Result<Applied> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn selection_excludes_internal_records() {
+        let c = Connection::open_in_memory().unwrap();
+        c.execute_batch(
+            "CREATE TABLE own_doc(id,form,input,saved);
+             CREATE TABLE object(id,table_id);
+             CREATE TABLE src_table(id,name,sql_name);
+             CREATE TABLE ref(id,text);
+             INSERT INTO src_table VALUES (1,'receipt','Document12'),
+                 (2,'hours','Hours'),(3,'line','Document12.VT1');
+             INSERT INTO own_doc VALUES (randomblob(16),'receipt','{}','1'),
+                 (randomblob(16),'receipt','{}','2'),(randomblob(16),'hours','{}','3'),
+                 (randomblob(16),'line','{}','4');
+             INSERT INTO object SELECT d.id,s.id FROM own_doc d JOIN src_table s ON s.name=d.form;",
+        )
+        .unwrap();
+        let list = candidates(&c).unwrap();
+        assert_eq!(list.len(), 2);
+        assert!(restrict(&c, &[]).is_err());
+        assert!(restrict(&c, &["unknown".into()]).is_err());
+        restrict(&c, std::slice::from_ref(&list[0].0)).unwrap();
+        let q = "SELECT saved FROM own_doc ORDER BY saved, rowid";
+        let saved: String = c.query_row(q, [], |r| r.get(0)).unwrap();
+        assert_eq!(saved, "2");
+        for (table, expected) in [("own_doc", 1), ("main.own_doc", 4)] {
+            let query = format!("SELECT count(*) FROM {table}");
+            let n: i64 = c.query_row(&query, [], |r| r.get(0)).unwrap();
+            assert_eq!(n, expected);
+        }
+    }
 
     #[test]
     fn backup_never_overwrites_an_existing_file() {

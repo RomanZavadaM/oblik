@@ -1,5 +1,9 @@
 // Словник: українська (основна), en, de, es, fr, ko, ja, zh-CN. Масив — чистий JSON.
 const STRINGS = [
+  ["Виберіть документи для 1С","Select documents for 1C","Belege für 1C auswählen","Seleccione documentos para 1C","Sélectionnez les documents pour 1C","1C 문서 선택","1C の伝票を選択","选择用于 1C 的单据"],
+  ["Усі сумісні документи","All compatible documents","Alle kompatiblen Belege","Todos los documentos compatibles","Tous les documents compatibles","호환되는 모든 문서","対応するすべての伝票","所有兼容单据"],
+  ["Немає сумісних документів для 1С.","No compatible documents for 1C.","Keine kompatiblen Belege für 1C.","No hay documentos compatibles con 1C.","Aucun document compatible avec 1C.","1C와 호환되는 문서가 없습니다.","1C 対応の伝票がありません。","没有与 1C 兼容的单据。"],
+  ["Перевірте вибір документів для 1С.","Check the documents selected for 1C.","Auswahl für 1C prüfen.","Revise la selección para 1C.","Vérifiez la sélection pour 1C.","1C 문서 선택을 확인하세요.","1C の伝票選択を確認してください。","请检查为 1C 选择的单据。"],
   ["Проведений касовий документ доступний лише для читання.","A posted cash document is read-only.","Gebuchte Kassenbelege sind schreibgeschützt.","El comprobante de caja contabilizado es de solo lectura.","Le bon de caisse comptabilisé est en lecture seule.","전기된 현금 전표는 읽기 전용입니다.","転記済みの現金伝票は読み取り専用です。","已过账的现金凭证为只读。"],
   ["Показати поточні дані","Show current data","Aktuelle Daten anzeigen","Mostrar datos actuales","Afficher les données actuelles","현재 데이터 보기","現在のデータを表示","显示当前数据"],
   ["Показати мої правки","Show my edits","Meine Änderungen anzeigen","Mostrar mis cambios","Afficher mes modifications","내 수정 사항 보기","自分の編集内容を表示","显示我的修改"],
