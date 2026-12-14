@@ -1,5 +1,7 @@
 ## 🇺🇦 Українська
 
+- Нумерація тестових версій переходить на 0.9-r1 … 0.9-r10, потім 0.10-r1. Номер запуску GitHub залишається у журналі збірок.
+
 - Якщо документ не вдалося перенести у копію 1С, Oblik показує причину один раз і не намагається його провести. Уже наявні документи проходять перевірку перед проведенням.
 
 - Перед проведенням у копії 1С звіряються підтримувані поля заголовка й рядків та їх кількість. Документи з розбіжностями пропускаються. Наявні документи не перезаписуються.
@@ -23,6 +25,8 @@
 **Чому в списку два однакові номери?** Відкрийте «Банк і каса» → «Касова книга». Вкажіть початкову дату потрібного року й натисніть «Звірити номери». Навіть якщо вибрано лише березень, перевірка охопить увесь рік, окремо для кожного підприємства та виду ордера. Наприклад, серед номерів 001, 1 і 4 ви побачите два ордери з номером 1 і можливий пропуск 2–3. Натисніть номер або дату, щоб відкрити документ. Спочатку звірте його з паперовим примірником. Програма сама номерів не змінює.
 
 ## 🇬🇧 English
+
+- Test versions run from 0.9-r1 through 0.9-r10, then 0.10-r1. GitHub run numbers remain in the build log.
 
 - If a transfer to a 1C copy fails, Oblik reports the reason once and skips posting that document. Existing documents are checked before posting.
 
@@ -48,6 +52,8 @@
 
 ## 🇩🇪 Deutsch
 
+- Testversionen laufen von 0.9-r1 bis 0.9-r10, danach folgt 0.10-r1. GitHub-Laufnummern bleiben im Buildprotokoll.
+
 - Bei Übertragungsfehlern meldet Oblik den Grund einmal und bucht den betroffenen Beleg nicht. Bereits vorhandene Belege werden vor der Buchung geprüft.
 
 - Vor der Buchung in der 1C-Kopie werden unterstützte Kopf- und Positionsfelder sowie die Zeilenzahl verglichen. Abweichende Belege werden übersprungen. Kein Überschreiben.
@@ -71,6 +77,8 @@
 **Warum erscheint eine Nummer zweimal?** Unter Bank und Kasse das Kassenbuch öffnen, Startdatum wählen und Nummern prüfen. Auch bei einer Auswahl für März gilt das ganze Jahr je Unternehmen und Belegart. 001, 1 und 4 ergeben zweimal 1 und eine mögliche Lücke 2–3. Nummer oder Datum anklicken und mit dem Papierbeleg vergleichen. Die Nummern bleiben unverändert.
 
 ## 🇪🇸 Español
+
+- Las versiones de prueba van de 0.9-r1 a 0.9-r10 y siguen con 0.10-r1. Los números de ejecución de GitHub quedan en el registro.
 
 - Si falla la transferencia a una copia de 1C, Oblik indica el motivo una vez y no contabiliza ese documento. Los documentos existentes se revisan antes de contabilizarlos.
 
@@ -96,6 +104,8 @@
 
 ## 🇫🇷 Français
 
+- Les versions de test vont de 0.9-r1 à 0.9-r10, puis passent à 0.10-r1. Les numéros d’exécution GitHub restent dans le journal.
+
 - En cas d’échec du transfert dans la copie 1C, Oblik indique le motif une seule fois et ne comptabilise pas le document concerné. Les documents existants sont vérifiés avant comptabilisation.
 
 - Avant la comptabilisation dans la copie 1C, les champs pris en charge de l’en-tête et des lignes ainsi que le nombre de lignes sont comparés. Les documents divergents sont ignorés sans écrasement.
@@ -119,6 +129,8 @@
 **Pourquoi un numéro apparaît-il deux fois ?** Dans Banque et caisse, ouvrez le livre de caisse, choisissez une date de début et vérifiez les numéros. Même pour mars, le contrôle porte sur l’année entière par entreprise et type de pièce. Avec 001, 1 et 4, le 1 apparaît deux fois et 2–3 pourraient manquer. Cliquez sur le numéro ou la date et comparez avec le papier. Aucune renumérotation.
 
 ## 🇰🇷 한국어
+
+- 테스트 버전은 0.9-r1부터 0.9-r10까지 진행한 후 0.10-r1로 이어집니다. GitHub 실행 번호는 빌드 로그에 남습니다.
 
 - 1C 사본으로 전송하지 못하면 이유를 한 번 표시하고 해당 문서의 전기를 건너뜁니다. 기존 문서는 전기 전에 확인합니다.
 
@@ -144,6 +156,8 @@
 
 ## 🇯🇵 日本語
 
+- テスト版は 0.9-r1 から 0.9-r10 まで進み、次は 0.10-r1 です。GitHub の実行番号はビルドログに残ります。
+
 - 1C のコピーへの転送に失敗した場合は理由を一度表示し、その伝票の転記を見送ります。既存の伝票は転記前に確認します。
 
 - 1C のコピーで転記前に対応するヘッダー・明細項目と行数を照合します。相違があれば転記を見送り、既存の伝票は上書きしません。
@@ -167,6 +181,8 @@
 **同じ番号が二つあるのはなぜですか？** 銀行と現金から現金出納帳を開き、開始日を選んで番号を照合します。3月だけを選んでも会社・伝票種別ごとにその年全体を確認します。001、1、4なら1が二つ、2～3が欠番の候補です。番号か日付で開き原票と照合してください。番号は自動変更されません。
 
 ## 🇨🇳 简体中文
+
+- 测试版本从 0.9-r1 到 0.9-r10，之后为 0.10-r1。GitHub 运行编号保留在构建日志中。
 
 - 向 1C 副本传输失败时，Oblik 只显示一次原因并跳过该单据的过账。现有单据在过账前会经过检查。
 

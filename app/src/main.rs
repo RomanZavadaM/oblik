@@ -204,7 +204,7 @@ fn version() -> String {
     let number = env!("CARGO_PKG_VERSION");
     // у стабільному випуску номера тестової збірки немає
     match option_env!("OBLIK_BUILD").filter(|build| !build.is_empty()) {
-        Some(build) => format!("{number}-{build}"),
+        Some(build) => build.to_string(),
         None => number.to_string(),
     }
 }

@@ -14,11 +14,27 @@ on:
 permissions:
   contents: read
 
+# Не видавати двом одночасним збіркам одну ревізію.
+concurrency:
+  group: oblik-release-${{ github.event_name == 'pull_request' && github.run_id || 'publish' }}
+  cancel-in-progress: false
+
 jobs:
+  revision:
+    runs-on: ubuntu-latest
+    outputs:
+      display: ${{ steps.number.outputs.display }}
+      numeric: ${{ steps.number.outputs.numeric }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: number
+        run: python3 tools/revision.py
+
   test-and-build:
+    needs: revision
     env:
-      # номер тестової збірки (у стабільній порожній): заголовок вікна, назва теки й архіву
-      OBLIK_BUILD: ${{ inputs.stable != true && format('test.{0}', github.run_number) || '' }}
+      OBLIK_BUILD: ${{ inputs.stable != true && needs.revision.outputs.display || '' }}
+      OBLIK_NUMERIC: ${{ needs.revision.outputs.numeric }}
     strategy:
       fail-fast: false
       matrix:
@@ -60,14 +76,21 @@ jobs:
           tool: tauri-cli@2
       - name: Збірка програми
         working-directory: app
-        run: cargo tauri build --ci
+        shell: bash
+        run: |
+          if [ -n "$OBLIK_BUILD" ]; then
+            printf '{"version":"%s"}\n' "$OBLIK_NUMERIC" > revision.json
+            cargo tauri build --ci --config revision.json
+          else
+            cargo tauri build --ci
+          fi
       - name: Портативна версія (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $v = (Select-String -Path Cargo.toml -Pattern '^version = "(.*)"' | Select-Object -First 1).Matches.Groups[1].Value
           $name = "Oblik-$v"
-          if ($env:OBLIK_BUILD) { $name += "-$env:OBLIK_BUILD" }
+          if ($env:OBLIK_BUILD) { $name = "Oblik-$env:OBLIK_BUILD" }
           New-Item -ItemType Directory -Force "portable/$name", target/release/bundle/portable | Out-Null
           Copy-Item target/release/oblik.exe "portable/$name/"
           Set-Content "portable/$name/oblik.portable" "Portable: the base list (bases.json) is kept in this folder."
@@ -76,11 +99,11 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)
-          name="Oblik-$v${OBLIK_BUILD:+-$OBLIK_BUILD}"
+          name="Oblik-${OBLIK_BUILD:-$v}"
           mkdir -p "portable/$name" target/release/bundle/portable
           ditto target/release/bundle/macos/Oblik.app "portable/$name/Oblik.app"
           ditto -c -k --keepParent "portable/$name" "target/release/bundle/portable/${name}_macos-arm64-portable.zip"
-      # Службові утиліти для перевірки запису в копію .1CD; у реліз не йдуть (назва не oblik-*)
+      # Службові утиліти для перевірки запису в копію .1CD; окремий ZIP у тестовому випуску
       - name: Утиліти 1CD (Windows)
         if: runner.os == 'Windows'
         run: cargo build --release --locked -p oblik-import-1c -p oblik-core --examples
@@ -117,7 +140,7 @@ jobs:
 
   # Усе, що скомпільоване, іде в реліз (рішення власника). Релізи не видаляються.
   release:
-    needs: test-and-build
+    needs: [revision, test-and-build]
     if: ${{ !cancelled() && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     permissions:
@@ -133,11 +156,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           BUILD_RESULT: ${{ needs.test-and-build.result }}
+          REVISION: ${{ needs.revision.outputs.display }}
           STABLE: ${{ inputs.stable }}
         run: |
           mkdir -p dist
           find artifacts -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.zip' \) -exec cp {} dist/ \; 2>/dev/null || true
           if [ -z "$(ls -A dist)" ]; then echo "Нічого не скомпільовано"; exit 0; fi
+          if [ "$STABLE" != "true" ]; then
+            test -n "$REVISION"
+            for file in dist/*_x64-setup.exe; do
+              if [ -f "$file" ]; then mv "$file" "dist/Oblik_${REVISION}_x64-setup.exe"; fi
+            done
+            for file in dist/*_aarch64.dmg; do
+              if [ -f "$file" ]; then mv "$file" "dist/Oblik_${REVISION}_aarch64.dmg"; fi
+            done
+          fi
           cp LICENSE.md dist/LICENSE.md
           python3 tools/licenses.py > dist/THIRD_PARTY_LICENSES.txt
           (cd dist && sha256sum * > ../SHA256SUMS.txt) && mv SHA256SUMS.txt dist/
@@ -150,8 +183,7 @@ jobs:
               --title "Oblik $version" --notes-file "docs/releases/v$version.md"
             exit 0
           fi
-          tag="v${version}-test.${GITHUB_RUN_NUMBER}"
-          if [ "$GITHUB_RUN_ATTEMPT" != "1" ]; then tag="${tag}.${GITHUB_RUN_ATTEMPT}"; fi
+          tag="v${REVISION}"
           {
             echo "Тестова збірка, не підписана. Не для ведення обліку без перевірки."
             echo
