@@ -1,5 +1,7 @@
 ## 🇺🇦 Українська
 
+- У касовій відомості замість податкового номера показано табельний, якщо він є у рядку. Перевірте та заповніть порожні реквізити перед оформленням. Банківський список збережено окремо.
+
 - Проведені КО-1 та КО-2 відкриваються з облікових даних. Збережені раніше правки можна переглянути окремо. Редагування й скидання правок заблоковані.
 
 - Якщо дані або бланк змінилися після ручної правки, у вікні друку натисніть «Показати поточні дані». Кнопка «Показати мої правки» повертає збережений варіант. Для проведених касових ордерів друк доступний лише з облікових даних.
@@ -15,6 +17,8 @@
 **Чому в списку два однакові номери?** Відкрийте «Банк і каса» → «Касова книга». Вкажіть початкову дату потрібного року й натисніть «Звірити номери». Навіть якщо вибрано лише березень, перевірка охопить увесь рік, окремо для кожного підприємства та виду ордера. Наприклад, серед номерів 001, 1 і 4 ви побачите два ордери з номером 1 і можливий пропуск 2–3. Натисніть номер або дату, щоб відкрити документ. Спочатку звірте його з паперовим примірником. Програма сама номерів не змінює.
 
 ## 🇬🇧 English
+
+- Cash payroll uses the staff number when available. Complete blank fields before issue. The bank list remains separate.
 
 - Posted KO-1 and KO-2 forms open from accounting data. Earlier edits remain available for review only. Editing and resetting are disabled.
 
@@ -32,6 +36,8 @@
 
 ## 🇩🇪 Deutsch
 
+- Die Barauszahlungsliste zeigt die Personalnummer, sofern vorhanden. Leere Felder vor der Ausgabe ergänzen. Die Bankliste bleibt separat.
+
 - Gebuchte KO-1- und KO-2-Belege öffnen sich mit den Buchungsdaten. Frühere Änderungen bleiben einsehbar. Bearbeiten und Zurücksetzen sind gesperrt.
 
 - Bei Änderungen an Daten oder Vorlage wählen Sie in der Druckansicht „Aktuelle Daten anzeigen“. „Meine Änderungen anzeigen“ zeigt die gespeicherte Fassung. Gebuchte Kassenbelege werden nur aus Buchungsdaten gedruckt.
@@ -47,6 +53,8 @@
 **Warum erscheint eine Nummer zweimal?** Unter Bank und Kasse das Kassenbuch öffnen, Startdatum wählen und Nummern prüfen. Auch bei einer Auswahl für März gilt das ganze Jahr je Unternehmen und Belegart. 001, 1 und 4 ergeben zweimal 1 und eine mögliche Lücke 2–3. Nummer oder Datum anklicken und mit dem Papierbeleg vergleichen. Die Nummern bleiben unverändert.
 
 ## 🇪🇸 Español
+
+- La nómina en efectivo usa el número de empleado si consta. Complete los campos vacíos antes de emitirla. La lista bancaria se mantiene aparte.
 
 - Los comprobantes KO-1 y KO-2 contabilizados muestran los datos contables. Los cambios anteriores se pueden consultar, pero no editar ni borrar.
 
@@ -64,6 +72,8 @@
 
 ## 🇫🇷 Français
 
+- Le bordereau en espèces utilise le matricule si disponible. Remplissez les champs vides avant émission. La liste bancaire reste distincte.
+
 - Les bons KO-1 et KO-2 comptabilisés affichent les données comptables. Les modifications antérieures restent consultables sans possibilité de les modifier ni de les supprimer.
 
 - Si les données ou le modèle ont changé, choisissez « Afficher les données actuelles » dans l’aperçu. « Afficher mes modifications » rétablit la vue enregistrée. Seules les données comptables sont imprimées pour les bons de caisse comptabilisés.
@@ -79,6 +89,8 @@
 **Pourquoi un numéro apparaît-il deux fois ?** Dans Banque et caisse, ouvrez le livre de caisse, choisissez une date de début et vérifiez les numéros. Même pour mars, le contrôle porte sur l’année entière par entreprise et type de pièce. Avec 001, 1 et 4, le 1 apparaît deux fois et 2–3 pourraient manquer. Cliquez sur le numéro ou la date et comparez avec le papier. Aucune renumérotation.
 
 ## 🇰🇷 한국어
+
+- 현금 지급 명세서에는 가능한 경우 사번이 표시됩니다. 발행 전에 빈 항목을 채우세요. 은행 목록은 별도입니다.
 
 - 전기된 KO-1 및 KO-2는 회계 데이터로 열립니다. 이전 수정 사항은 조회만 가능하며 편집하거나 초기화할 수 없습니다.
 
@@ -96,6 +108,8 @@
 
 ## 🇯🇵 日本語
 
+- 現金支給明細には登録済みの社員番号を表示します。発行前に空欄を記入してください。銀行振込一覧は別です。
+
 - 転記済みの KO-1 と KO-2 は会計データで開きます。以前の編集内容は閲覧のみ可能で、変更やリセットはできません。
 
 - データや様式が変わった場合は印刷画面の「現在のデータを表示」を選びます。「自分の編集内容を表示」で保存版に戻ります。転記済みの現金伝票は会計データからのみ印刷できます。
@@ -111,6 +125,8 @@
 **同じ番号が二つあるのはなぜですか？** 銀行と現金から現金出納帳を開き、開始日を選んで番号を照合します。3月だけを選んでも会社・伝票種別ごとにその年全体を確認します。001、1、4なら1が二つ、2～3が欠番の候補です。番号か日付で開き原票と照合してください。番号は自動変更されません。
 
 ## 🇨🇳 简体中文
+
+- 现金发放表显示已有的员工编号。签发前请补齐空白字段。银行转账清单保持独立。
 
 - 已过账的 KO-1 和 KO-2 默认显示账务数据。以往的修改仅供查看，不能编辑或重置。
 

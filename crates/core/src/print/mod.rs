@@ -355,7 +355,15 @@ fn source(
 
 // Проведення є технічною межею захисту. Старі чернетки не вилучаємо.
 fn cash_locked(c: &Connection, key: &[u8], form: &str) -> Result<bool> {
-    if !matches!(form, "ko1" | "ko2") {
+    let cash = match form {
+        "ko1" | "ko2" => true,
+        "payroll" => {
+            let kind = record::kind_of(c, key)?;
+            kind.is_some_and(|(_, name)| name.ends_with("ВКассу"))
+        }
+        _ => false,
+    };
+    if !cash {
         return Ok(false);
     }
     Ok(record::object(c, Some(key.to_vec()))?.flag("Posted"))
@@ -363,7 +371,7 @@ fn cash_locked(c: &Connection, key: &[u8], form: &str) -> Result<bool> {
 
 fn check_print_edit(c: &Connection, key: &[u8], form: &str) -> Result<()> {
     if cash_locked(c, key, form)? {
-        let message = "Проведений касовий ордер доступний лише для читання.";
+        let message = "Проведений касовий документ доступний лише для читання.";
         return Err(Error(message.into()));
     }
     Ok(())
@@ -498,6 +506,42 @@ mod tests {
                     let name = format!("{form}-{mismatch}.html");
                     std::fs::write(path.join(name), html).unwrap();
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn cash_print_samples_payroll() {
+        let dir = std::env::var_os("OBLIK_CASH_PDF_DIR").map(std::path::PathBuf::from);
+        let layout = include_str!("../../forms/payroll.html");
+        for cash in [true, false] {
+            let mut rows = Vec::new();
+            for n in 1..=13 {
+                let mut row = Data::default();
+                row.set("n", n.to_string())
+                    .set("staff_number", format!("STAFF{n:02}"))
+                    .set("person", format!("Учасник {n}"))
+                    .set("tax_code", "TAXTEST")
+                    .set("account", "BANKTEST")
+                    .set("sum", "10,00");
+                rows.push(row);
+            }
+            let mut data = Data::default();
+            data.flag("cash", cash)
+                .set("number", "TEST-130")
+                .set("total", "130,00")
+                .set("count", "13")
+                .set("total_words", words::hryvnias(13000))
+                .list("cash_pages", super::data::cash_pages(&rows))
+                .list("rows", rows);
+            let html = render(layout, &data).unwrap();
+            assert_eq!(html.contains("TAXTEST"), !cash);
+            assert_eq!(html.contains("BANKTEST"), !cash);
+            assert_eq!(html.contains("STAFF13"), cash);
+            assert_eq!(html.matches("Учасник ").count(), 13);
+            if let Some(path) = &dir {
+                let name = format!("payroll-{cash}.html");
+                std::fs::write(path.join(name), html).unwrap();
             }
         }
     }

@@ -1,12 +1,49 @@
 <style>@page { size: A4 portrait; margin: 12mm; }</style>
 {{#draft}}<p class="mark">Документ не проведено</p>{{/draft}}
 {{#deleted}}<p class="mark">Документ позначено на вилучення</p>{{/deleted}}
-<h1>{{#cash}}Відомість на виплату зарплати{{/cash}}{{^cash}}Список перерахувань зарплати в банк{{/cash}} № {{number}}<br><small>від {{date}}, за {{month}}</small></h1>
+{{#cash}}
+<style>#paper .pay-page { break-before: page; } #paper .pay-page td { height: 9mm; overflow-wrap: anywhere; } #paper .pay-page table { table-layout: fixed; }</style>
+<p class="note">Додаток 1 до Положення про ведення касових операцій у національній валюті в Україні</p>
+<p><b>{{org_name}}</b><br>Ідентифікаційний код ЄДРПОУ {{org_code}}</p>
+<p>Структурний підрозділ _________________________________</p>
+<table class="grid"><thead><tr><th>Рахунок, субрахунок</th><th>Код аналітичного рахунку</th><th>Код цільового призначення</th></tr></thead>
+<tr><td>&nbsp;</td><td></td><td></td></tr></table>
+<p>До відомості № {{number}} від {{date}}</p>
+<p>У касу для оплати у строк з ______________ до ______________ 20___ року</p>
+<p>У сумі {{total_words}} ({{total}} грн)</p>
+<p class="sign">Керівник <span class="line"></span> {{director}}</p>
+<p class="sign">Головний бухгалтер <span class="line"></span> {{accountant}}</p>
+<p>«___» _____________ 20___ року</p>
+<h1>Відомість на виплату готівки № {{number}}<br><small>за {{month}}</small></h1>
+<p>Кількість аркушів _______</p>
+<p>За цією відомістю виплачено гривень <span class="line long"></span> (________ грн ___ коп.)</p>
+<p>І депоновано гривень <span class="line long"></span> (________ грн ___ коп.)</p>
+<p class="sign">Виплату здійснив <span class="line"></span> {{cashier}}</p>
+<p class="sign">Перевірив бухгалтер <span class="line"></span></p>
+{{#cash_pages}}
+<div class="pay-page">
+<h2>До відомості на виплату готівки № {{number}} за {{month}}</h2>
+<table class="grid">
+<colgroup><col style="width:7%"><col style="width:15%"><col style="width:29%"><col style="width:15%"><col style="width:17%"><col style="width:17%"></colgroup>
+<thead><tr><th>№ з/п</th><th>Табельний номер</th><th>Прізвище, ім’я, по батькові</th><th>Сума</th><th>Підпис про одержання</th><th>Примітки</th></tr>
+<tr><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr></thead>
+{{#people}}<tr><td>{{n}}</td><td>{{staff_number}}</td><td>{{person}}</td><td class="num">{{sum}}</td><td></td><td></td></tr>{{/people}}
+<tr><td colspan="3">Разом за аркушем</td><td></td><td></td><td></td></tr>
+</table>
+{{#last_page}}<p class="totals">До виплати за відомістю {{total}} грн. Осіб {{count}}</p>
+<p class="sign">Відомість склав <span class="line long"></span></p>
+<p class="sign">Відомість перевірив <span class="line long"></span></p>{{/last_page}}
+</div>
+{{/cash_pages}}
+{{/cash}}
+{{^cash}}
+<h1>Список перерахувань зарплати в банк № {{number}}<br><small>від {{date}}, за {{month}}</small></h1>
 <p><b>{{org_name}}</b><br>Ідентифікаційний код ЄДРПОУ {{org_code}}</p>
 <table class="grid">
-<thead><tr><th>№</th><th>Прізвище, ім'я, по батькові</th><th>Податковий номер</th>{{^cash}}<th>Особовий рахунок</th>{{/cash}}<th>Сума</th>{{#cash}}<th>Підпис про одержання</th>{{/cash}}</tr></thead>
-{{#rows}}<tr><td>{{n}}</td><td>{{person}}</td><td>{{tax_code}}</td>{{^cash}}<td>{{account}}</td>{{/cash}}<td class="num">{{sum}}</td>{{#cash}}<td class="space"></td>{{/cash}}</tr>{{/rows}}
+<thead><tr><th>№</th><th>Прізвище, ім'я, по батькові</th><th>Податковий номер</th><th>Особовий рахунок</th><th>Сума</th></tr></thead>
+{{#rows}}<tr><td>{{n}}</td><td>{{person}}</td><td>{{tax_code}}</td><td>{{account}}</td><td class="num">{{sum}}</td></tr>{{/rows}}
 </table>
 <p class="totals"><b>Разом: {{total}}</b></p>
 <p>Всього осіб: {{count}}, на суму <b>{{total_words}}</b></p>
-<p class="sign">Керівник <span class="line"></span> <span>{{director}}</span></p><p class="sign">Головний бухгалтер <span class="line"></span> <span>{{accountant}}</span></p>{{#cash}}<p>Виплачено: ____________ грн. Депоновано: ____________ грн.</p><p class="sign">Касир <span class="line"></span> <span>{{cashier}}</span></p>{{/cash}}
+<p class="sign">Керівник <span class="line"></span> <span>{{director}}</span></p><p class="sign">Головний бухгалтер <span class="line"></span> <span>{{accountant}}</span></p>
+{{/cash}}

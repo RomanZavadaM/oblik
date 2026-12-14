@@ -1,6 +1,6 @@
 // Словник: українська (основна), en, de, es, fr, ko, ja, zh-CN. Масив — чистий JSON.
 const STRINGS = [
-  ["Проведений касовий ордер доступний лише для читання.","A posted cash order is read-only.","Gebuchte Kassenbelege sind schreibgeschützt.","El comprobante de caja contabilizado es de solo lectura.","Le bon de caisse comptabilisé est en lecture seule.","전기된 현금 전표는 읽기 전용입니다.","転記済みの現金伝票は読み取り専用です。","已过账的现金凭证为只读。"],
+  ["Проведений касовий документ доступний лише для читання.","A posted cash document is read-only.","Gebuchte Kassenbelege sind schreibgeschützt.","El comprobante de caja contabilizado es de solo lectura.","Le bon de caisse comptabilisé est en lecture seule.","전기된 현금 전표는 읽기 전용입니다.","転記済みの現金伝票は読み取り専用です。","已过账的现金凭证为只读。"],
   ["Показати поточні дані","Show current data","Aktuelle Daten anzeigen","Mostrar datos actuales","Afficher les données actuelles","현재 데이터 보기","現在のデータを表示","显示当前数据"],
   ["Показати мої правки","Show my edits","Meine Änderungen anzeigen","Mostrar mis cambios","Afficher mes modifications","내 수정 사항 보기","自分の編集内容を表示","显示我的修改"],
   ["Поточні дані без ручних правок. Правки збережено.","Current data without manual edits. Your edits are saved.","Aktuelle Daten ohne manuelle Änderungen. Ihre Änderungen sind gespeichert.","Datos actuales sin cambios manuales. Sus cambios están guardados.","Données actuelles sans modifications manuelles. Vos modifications sont conservées.","수동 수정 전의 현재 데이터입니다. 수정 사항은 저장되어 있습니다.","手動編集を含まない現在のデータです。編集内容は保存されています。","当前数据不含手动修改。修改已保存。"],

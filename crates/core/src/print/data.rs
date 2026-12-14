@@ -921,6 +921,7 @@ pub fn collect(c: &Connection, form: &str, name: &str, id: &[u8], doc: &Record) 
                 row.set("n", (rows.len() + 1).to_string())
                     .set("person", person.text("Description"))
                     .set("tax_code", person.text("КодПоДРФО"))
+                    .set("staff_number", r.text("ТабельныйНомер"))
                     .set("account", r.text("НомерЛицевогоСчета"))
                     .set("sum", money(sum));
                 rows.push(row);
@@ -933,6 +934,9 @@ pub fn collect(c: &Connection, form: &str, name: &str, id: &[u8], doc: &Record) 
                 if !name.is_empty() {
                     d.set(field, name);
                 }
+            }
+            if name.ends_with("Кассу") {
+                d.list("cash_pages", cash_pages(&rows));
             }
             d.set("count", rows.len().to_string())
                 .list("rows", rows)
@@ -1126,4 +1130,22 @@ fn cash_unit_distinguishes_missing_reference_from_local_currency() -> Result<()>
     assert!(cash_unit("", Some(vec![2])).is_err());
     assert!(cash_unit("EUR", None).is_err());
     Ok(())
+}
+
+// Залишаємо місце для підписів та підсумку на кожному аркуші.
+// Старі власні шаблони можуть і далі використовувати суцільний список rows.
+pub(super) fn cash_pages(rows: &[Data]) -> Vec<Data> {
+    let mut pages = Vec::new();
+    for chunk in rows.chunks(12) {
+        let mut page = Data::default();
+        page.list("people", chunk.to_vec());
+        pages.push(page);
+    }
+    if pages.is_empty() {
+        pages.push(Data::default());
+    }
+    if let Some(last) = pages.last_mut() {
+        last.flag("last_page", true);
+    }
+    pages
 }
