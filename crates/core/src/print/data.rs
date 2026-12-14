@@ -797,10 +797,7 @@ pub fn collect(c: &Connection, form: &str, name: &str, id: &[u8], doc: &Record) 
             } else {
                 "Выдать"
             };
-            let mut whom = doc.text(who);
-            if whom.is_empty() {
-                whom = doc.shown(c, "Контрагент")?;
-            }
+            let whom = cash_person(incoming, doc.text(who), || doc.shown(c, "Контрагент"))?;
             let tax = vat(&rows);
             d.set("person", whom)
                 .set("basis", basis)
@@ -1010,4 +1007,28 @@ pub fn collect(c: &Connection, form: &str, name: &str, id: &[u8], doc: &Record) 
         _ => {}
     }
     Ok(d)
+}
+
+// Для КО-1 порожнє «Прийнято від» може бути навмисним (п. 32 Положення НБУ № 148).
+// Контрагент операції не завжди є особою, яка внесла готівку.
+fn cash_person(
+    incoming: bool,
+    entered: String,
+    counterparty: impl FnOnce() -> Result<String>,
+) -> Result<String> {
+    if !incoming && entered.is_empty() {
+        counterparty()
+    } else {
+        Ok(entered)
+    }
+}
+
+#[test]
+fn cash_person_preserves_receipt_field() {
+    let other = || Ok("Контрагент".to_owned());
+    assert_eq!(cash_person(true, String::new(), other).unwrap(), "");
+    let name = "Вкладник";
+    assert_eq!(cash_person(true, name.into(), other).unwrap(), name);
+    let fallback = cash_person(false, String::new(), other).unwrap();
+    assert_eq!(fallback, "Контрагент");
 }
