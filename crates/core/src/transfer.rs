@@ -488,6 +488,8 @@ fn move_data(from: &Connection, to: &Connection) -> Result<Transfer> {
     // заборону закритого періоду ставимо останньою, щоб вона не завадила перенесенню
     let kept = rows(
         from,
+        // source.1cd.sha256 залишається від нового імпорту, інакше старий
+        // відбиток дозволив би запис у невідповідну копію.
         "SELECT key, value FROM settings
          WHERE key IN ('logo', 'lock', 'martial_from', 'martial_to')",
     )?;

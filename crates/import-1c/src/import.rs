@@ -56,7 +56,7 @@ pub fn import(source: &Path, target: &Path, progress: &mut dyn FnMut(Progress)) 
 /// Звідки беруться дані.
 enum Source {
     Dump(Box<dyn BufRead>),
-    File(cd::Database),
+    File(cd::Database, cd::Revision),
 }
 
 impl Source {
@@ -65,7 +65,8 @@ impl Source {
         let mut head = [0; 8];
         std::fs::File::open(path)?.read_exact(&mut head)?;
         Ok(if &head == cd::SIGNATURE {
-            Source::File(cd::Database::open(path)?)
+            let (db, revision) = cd::Database::open_snapshot(path)?;
+            Source::File(db, revision)
         } else {
             Source::Dump(Box::new(crate::open(path)?))
         })
@@ -74,7 +75,7 @@ impl Source {
     fn fill(self, base: &Path, progress: &mut dyn FnMut(Progress)) -> Result<Summary> {
         match self {
             Source::Dump(input) => fill(Events::new(input), base, progress),
-            Source::File(db) => fill_file(db, base, progress),
+            Source::File(db, revision) => fill_file(db, revision, base, progress),
         }
     }
 }
@@ -267,6 +268,7 @@ fn stored_files(
 
 fn fill_file(
     mut db: cd::Database,
+    revision: cd::Revision,
     base: &Path,
     progress: &mut dyn FnMut(Progress),
 ) -> Result<Summary> {
@@ -348,6 +350,12 @@ fn fill_file(
             }
         }
     }
+    // На Unix інші програми можуть ігнорувати блокування файла.
+    // Якщо за час читання байти змінилися, не публікуємо змішаний знімок.
+    if db.revision()? != revision {
+        return Err(broken("База змінилася. Повторно відкрийте її.").into());
+    }
+    revision.save(&tx)?;
     finish_base(tx, summary, total, progress)
 }
 

@@ -530,3 +530,75 @@ fn guarded_session_excludes_other_process() {
     drop(writer);
     assert!(Database::open_snapshot(&path).is_ok());
 }
+
+#[test]
+fn imported_revision_survives_reopen_and_rejects_changes_before_backup() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("sample.1CD");
+    let local = dir.path().join("test.oblik");
+    std::fs::write(&source, accounting_sample()).unwrap();
+    crate::import(&source, &local, &mut |_| {}).unwrap();
+    let db = oblik_storage::open(&local).unwrap();
+    let initial = Revision::load(&db).unwrap().unwrap();
+    let insert = "INSERT INTO own_doc VALUES (randomblob(16), 'sample', '{}', '1')";
+    db.execute(insert, []).unwrap();
+    drop(db);
+
+    // Закриваємо обидва файли. В іншому сеансі змінюємо одне поле.
+    let mut other = Database::open_current(&source, Some(initial)).unwrap();
+    let table = other
+        .tables()
+        .unwrap()
+        .into_iter()
+        .find(|t| t.name == "_ACC1")
+        .unwrap();
+    let key = ("_IDRREF", id(1));
+    let field = ("_DESCRIPTION", "Інша");
+    assert!(other.patch(&table, (key.0, &key.1), field).unwrap());
+    drop(other);
+    let changed = std::fs::read(&source).unwrap();
+    for undo in [false, true] {
+        let error = apply(&source, &local, undo).unwrap_err();
+        assert!(error.to_string().contains("База змінилася"));
+        assert_eq!(std::fs::read(&source).unwrap(), changed);
+    }
+    let db = oblik_storage::open(&local).unwrap();
+    assert_eq!(Revision::load(&db).unwrap(), Some(initial));
+    let delete = "DELETE FROM settings WHERE key = 'source.1cd.sha256'";
+    db.execute(delete, []).unwrap();
+    drop(db);
+    let error = apply(&source, &local, false).unwrap_err();
+    assert!(error.to_string().contains("Немає відбитка"));
+    assert_eq!(std::fs::read(&source).unwrap(), changed);
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 2);
+}
+
+#[test]
+fn saved_revision_allows_next_session_only_on_updated_copy() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("copy.1CD");
+    let local = dir.path().join("test.oblik");
+    std::fs::write(&source, accounting_sample()).unwrap();
+    crate::import(&source, &local, &mut |_| {}).unwrap();
+    let db = oblik_storage::open(&local).unwrap();
+    let initial = Revision::load(&db).unwrap();
+    let mut file = Database::open_current(&source, initial).unwrap();
+    let table = file
+        .tables()
+        .unwrap()
+        .into_iter()
+        .find(|t| t.name == "_ACC1")
+        .unwrap();
+    let key = id(1);
+    let field = ("_DESCRIPTION", "Зміна");
+    assert!(file.patch(&table, ("_IDRREF", &key), field).unwrap());
+    file.file.sync_all().unwrap();
+    file.revision().unwrap().save(&db).unwrap();
+    drop(file);
+    drop(db);
+    let db = oblik_storage::open(&local).unwrap();
+    let current = Revision::load(&db).unwrap();
+    assert_ne!(initial, current);
+    assert!(Database::open_current(&source, current).is_ok());
+    assert!(Database::open_current(&source, initial).is_err());
+}

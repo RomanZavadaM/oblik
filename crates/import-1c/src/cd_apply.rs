@@ -191,11 +191,12 @@ pub fn apply_selected(
 ) -> io::Result<Applied> {
     let base = oblik_storage::open(base_path).map_err(|e| io::Error::other(e.to_string()))?;
     oblik_storage::objects(&base).map_err(|e| io::Error::other(e.to_string()))?;
-    // Перевірка і перенесення читають один знімок SQLite. Зміни тимчасових
-    // таблиць та індексів не потрібно записувати у вихідну базу.
+    // Після успіху зберігаємо новий відбиток. Вибірка існує лише в цьому з’єднанні.
     let snapshot = base.unchecked_transaction().map_err(sql)?;
     restrict(&snapshot, ids)?;
-    apply_open(file, &snapshot, undo)
+    let result = apply_open(file, &snapshot, undo)?;
+    snapshot.commit().map_err(sql)?;
+    Ok(result)
 }
 
 /// `undo` — скасувати проведення; інакше записати й провести.
@@ -272,13 +273,19 @@ fn apply_open(file: &Path, base: &Connection, undo: bool) -> io::Result<Applied>
     if own == 0 {
         return Ok(Applied::default());
     }
-    // спершу переконатися, що файл вільний (1С закрита) і це файлова база
-    let mut db = Database::open_rw(file)?;
+    // Не прив’язуємо стару базу або імпорт .dt до довільного файла заднім числом.
+    let expected = super::Revision::load(base)?;
+    let mut db = Database::open_current(file, expected)?;
     check_target(&mut db, base)?;
     // На Windows утримуємо заборону стороннього запису також під час копіювання.
     let backup = backup_of(file, &mut db)?.display().to_string();
     let mut completed = 0;
-    let lines = run_batch(&mut db, base, undo, &mut completed).map_err(|error| {
+    let batch = run_batch(&mut db, base, undo, &mut completed);
+    let lines = batch.and_then(|lines| {
+        db.revision()?.save(base)?;
+        Ok(lines)
+    });
+    let lines = lines.map_err(|error| {
         io::Error::new(
             error.kind(),
             format!("Запис перервано. Резервна копія: {backup}. Причина: {error}"),
@@ -329,7 +336,8 @@ mod tests {
     fn company_status_in_binary_copy_is_checked_before_backup() {
         let c = Connection::open_in_memory().unwrap();
         c.execute_batch(
-            "CREATE TABLE own_doc(input);
+            "CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT);
+             CREATE TABLE own_doc(input);
              CREATE TABLE object(id,table_id);
              CREATE TABLE src_table(id,name,sql_name);
              INSERT INTO src_table VALUES (7,'Организации','Reference42');
@@ -345,6 +353,9 @@ mod tests {
 
         let (dir, path) = crate::cd::clone::tests::company_file(1);
         let before = std::fs::read(&path).unwrap();
+        let (reader, version) = Database::open_snapshot(&path).unwrap();
+        drop(reader);
+        version.save(&c).unwrap();
         for undo in [false, true] {
             let err = apply_open(&path, &c, undo).unwrap_err();
             assert!(err.to_string().contains("активного підприємства"));

@@ -97,6 +97,41 @@ fn u32_at(data: &[u8], at: usize) -> u32 {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Revision([u8; 32]);
 
+impl Revision {
+    // Відбиток належить цьому знімку. Його не переносять зі старої бази.
+    pub(crate) fn save(self, base: &oblik_storage::rusqlite::Connection) -> io::Result<()> {
+        let sql = "INSERT OR REPLACE INTO settings (key, value)
+                   VALUES ('source.1cd.sha256', hex(?1))";
+        let value = self.0.as_slice();
+        base.execute(sql, [value]).map_err(export::sql)?;
+        Ok(())
+    }
+
+    fn load(base: &oblik_storage::rusqlite::Connection) -> io::Result<Option<Self>> {
+        use oblik_storage::rusqlite::OptionalExtension;
+        let sql = "SELECT value FROM settings WHERE key = 'source.1cd.sha256'";
+        let value: Option<String> = base
+            .query_row(sql, [], |r| r.get(0))
+            .optional()
+            .map_err(export::sql)?;
+        let Some(text) = value else {
+            return Ok(None);
+        };
+        if text.len() != 64 || !text.is_ascii() {
+            return Ok(None);
+        }
+        let mut bytes = [0; 32];
+        for (i, byte) in bytes.iter_mut().enumerate() {
+            let start = i * 2;
+            let Ok(n) = u8::from_str_radix(&text[start..start + 2], 16) else {
+                return Ok(None);
+            };
+            *byte = n;
+        }
+        Ok(Some(Self(bytes)))
+    }
+}
+
 impl Database {
     // Дескриптор не закриваємо між перевіркою і записом. На Unix блокування
     // дорадче: стороння програма може його не дотримуватися.
@@ -111,7 +146,7 @@ impl Database {
         Self::open_file(file)
     }
 
-    fn revision(&mut self) -> io::Result<Revision> {
+    pub(crate) fn revision(&mut self) -> io::Result<Revision> {
         use sha2::{Digest, Sha256};
         let mut hash = Sha256::new();
         let mut buffer = vec![0; 256 * 1024];
