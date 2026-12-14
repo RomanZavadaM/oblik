@@ -504,7 +504,11 @@ mod tests {
                     continue;
                 }
                 // Вноситель і контрагент різні. Для зведеного ордера поле порожнє.
-                let entered = if blank { "" } else { "Тестовий учасник" };
+                let entered = if blank {
+                    ""
+                } else {
+                    "Тестовий учасник"
+                };
                 let who = super::data::cash_person(form == "ko1", entered.into(), || {
                     Ok("Інший контрагент".to_owned())
                 })
