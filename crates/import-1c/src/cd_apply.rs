@@ -48,31 +48,40 @@ fn backup_of(file: &Path, db: &mut Database) -> io::Result<PathBuf> {
     name.push(format!(".before-oblik-{seconds}"));
     let target = PathBuf::from(name);
     copy_once(&mut db.file, &target)?;
-    prune(file, 2)?;
+    prune(file, seconds)?;
     Ok(target)
 }
 
 /// Прибирає давніші копії цього файла, зроблені тут же; чужих файлів не чіпає.
-fn prune(file: &Path, keep: usize) -> io::Result<()> {
+fn prune(file: &Path, current: u64) -> io::Result<()> {
     let (Some(folder), Some(name)) = (file.parent(), file.file_name().and_then(|n| n.to_str()))
     else {
         return Ok(());
+    };
+    let folder = if folder.as_os_str().is_empty() {
+        Path::new(".")
+    } else {
+        folder
     };
     let prefix = format!("{name}.before-oblik-");
     let mut copies: Vec<(u64, PathBuf)> = std::fs::read_dir(folder)?
         .filter_map(|entry| {
             let entry = entry.ok()?;
-            let seconds = entry
-                .file_name()
-                .to_str()?
-                .strip_prefix(&prefix)?
-                .parse()
-                .ok()?;
+            if !entry.file_type().ok()?.is_file() {
+                return None;
+            }
+            let filename = entry.file_name();
+            let suffix = filename.to_str()?.strip_prefix(&prefix)?;
+            let seconds = suffix.parse::<u64>().ok()?;
+            // Після зміни годинника поточний резерв може мати найменшу мітку.
+            if seconds == current || seconds.to_string() != suffix {
+                return None;
+            }
             Some((seconds, entry.path()))
         })
         .collect();
     copies.sort_by(|a, b| b.cmp(a));
-    for (_, old) in copies.into_iter().skip(keep) {
+    for (_, old) in copies.into_iter().skip(1) {
         std::fs::remove_file(old)?;
     }
     Ok(())
@@ -435,6 +444,24 @@ mod tests {
     }
 
     #[test]
+    fn clock_rollback_preserves_current_backup() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("1Cv8.1CD");
+        let path = |s: &str| dir.path().join(format!("1Cv8.1CD.before-oblik-{s}"));
+        for stamp in ["100", "200", "300", "+1", "001"] {
+            std::fs::write(path(stamp), stamp).unwrap();
+        }
+        std::fs::create_dir(path("400")).unwrap();
+        prune(&file, 100).unwrap();
+        assert_eq!(std::fs::read(path("100")).unwrap(), b"100");
+        assert!(!path("200").exists());
+        assert!(path("300").is_file());
+        assert!(path("400").is_dir());
+        assert!(path("+1").is_file());
+        assert!(path("001").is_file());
+    }
+
+    #[test]
     fn only_the_two_latest_copies_remain() {
         let dir = tempfile::tempdir().unwrap();
         let file = dir.path().join("1Cv8.1CD");
@@ -448,7 +475,7 @@ mod tests {
         ] {
             std::fs::write(dir.path().join(name), name).unwrap();
         }
-        prune(&file, 2).unwrap();
+        prune(&file, 300).unwrap();
         let mut left: Vec<String> = std::fs::read_dir(dir.path())
             .unwrap()
             .map(|e| e.unwrap().file_name().into_string().unwrap())
