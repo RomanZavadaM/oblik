@@ -7,7 +7,8 @@
 <p><b>{{org_name}}</b><br>Ідентифікаційний код ЄДРПОУ {{org_code}}</p>
 <h1>Прибутковий касовий ордер № {{number}}<br><small>від {{date}}</small></h1>
 <table class="grid">
-<thead><tr><th>№ з/п</th><th>Кореспондуючий рахунок, субрахунок</th><th>Код аналітичного рахунку</th><th>Сума</th><th>Код цільового призначення</th><th>Примітка</th></tr></thead>
+<thead><tr><th>№ з/п</th><th>Кореспондуючий рахунок, субрахунок</th><th>Код аналітичного рахунку</th><th>Сума цифрами</th><th>Код цільового призначення</th><th>Примітки</th></tr>
+<tr class="center"><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr></thead>
 {{#accounts}}<tr><td>{{n}}</td><td class="center">{{account}}</td><td></td><td class="num">{{sum}}</td><td></td><td></td></tr>{{/accounts}}
 </table>
 <p>Прийнято від: <u>{{person}}</u></p>
@@ -25,7 +26,7 @@
 <p>Сума: <b>{{total}} {{currency}}</b></p>
 <p>{{total_words}}</p>
 <p>У тому числі ПДВ: {{vat}} грн</p>
-<p>М. П.</p>
+<p>М. П. (за наявності)</p>
 <p class="sign">Головний бухгалтер <span class="line"></span> <span>{{accountant}}</span></p><p class="sign">Касир <span class="line"></span> <span>{{cashier}}</span></p>
 </div>
 </div>
