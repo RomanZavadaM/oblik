@@ -1,5 +1,7 @@
 // Словник: українська (основна), en, de, es, fr, ko, ja, zh-CN. Масив — чистий JSON.
 const STRINGS = [
+  ["додано в копію 1С — {}","added to the 1C copy — {}","zur 1C-Kopie hinzugefügt — {}","añadido a la copia de 1C — {}","ajouté à la copie 1C — {}","1C 사본에 추가됨 — {}","1C のコピーに追加 — {}","已添加到 1C 副本 — {}"],
+  ["уже був у копії 1С — {}","already in the 1C copy — {}","bereits in der 1C-Kopie — {}","ya estaba en la copia de 1C — {}","déjà dans la copie 1C — {}","1C 사본에 이미 있음 — {}","1C のコピーに登録済み — {}","已在 1C 副本中 — {}"],
   ["Проведено: {}. Пропущено: {}.","Posted: {}. Skipped: {}.","Gebucht: {}. Übersprungen: {}.","Contabilizados: {}. Omitidos: {}.","Comptabilisés : {}. Ignorés : {}.","전기: {}. 건너뜀: {}.","転記済み：{}。スキップ：{}。","已过账：{}。已跳过：{}。"],
   ["Скасовано проведень: {}. Пропущено: {}.","Reversed: {}. Skipped: {}.","Storniert: {}. Übersprungen: {}.","Anulados: {}. Omitidos: {}.","Annulés : {}. Ignorés : {}.","전기 취소: {}. 건너뜀: {}.","転記取消：{}。スキップ：{}。","已撤销过账：{}。已跳过：{}。"],
   ["Запис перервано. Резервна копія: {}. Причина: {}","Write interrupted. Backup: {}. Reason: {}","Schreibvorgang unterbrochen. Sicherung: {}. Grund: {}","Escritura interrumpida. Copia: {}. Motivo: {}","Écriture interrompue. Sauvegarde : {}. Motif : {}","기록이 중단되었습니다. 백업: {}. 이유: {}","書き込みが中断されました。バックアップ：{}。理由：{}","写入中断。备份：{}。原因：{}"],

@@ -10,6 +10,33 @@ use oblik_storage::rusqlite::{types::Value, Connection};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io;
 
+// Стан перенесення прив’язано до ID, а не назви чи номера документа.
+pub(super) enum Transfer {
+    Standalone,
+    Inserted,
+    Existing,
+}
+
+impl Transfer {
+    fn report(self, result: String) -> String {
+        match self {
+            Self::Standalone => result,
+            Self::Inserted => format!("додано в копію 1С — {result}"),
+            Self::Existing => format!("уже був у копії 1С — {result}"),
+        }
+    }
+}
+
+#[test]
+fn skipped_posting_keeps_transfer_outcome() {
+    let reason = "пропущено — помилка";
+    let added = Transfer::Inserted.report(reason.into());
+    let existing = Transfer::Existing.report(reason.into());
+    assert!(added.starts_with("додано") && added.ends_with(reason));
+    assert!(existing.starts_with("уже був") && existing.ends_with(reason));
+    assert_eq!(Transfer::Standalone.report(reason.into()), reason);
+}
+
 /// Позначка поточних підсумків: період, до якого входять усі рухи.
 const CURRENT: [u8; 7] = [0x39, 0x99, 0x11, 0x01, 0, 0, 0];
 
@@ -766,13 +793,14 @@ impl Database {
             .collect::<Result<_, _>>()
             .map_err(sql)?;
         let mut completed = 0;
-        self.post_ids(base, own, &mut completed)
+        let rows = own.into_iter().map(|id| (id, Transfer::Standalone));
+        self.post_ids(base, rows.collect(), &mut completed)
     }
 
     pub(super) fn post_ids(
         &mut self,
         base: &Connection,
-        own: Vec<Vec<u8>>,
+        own: Vec<(Vec<u8>, Transfer)>,
         completed: &mut usize,
     ) -> io::Result<Vec<(String, String)>> {
         if own.is_empty() {
@@ -784,7 +812,7 @@ impl Database {
         let samples = self.samples(&book)?;
         Ok(own
             .into_iter()
-            .map(|id| {
+            .map(|(id, transfer)| {
                 let name = super::apply::title(base, &id);
                 let result = match self.post(base, &tables, &book, &samples, &id) {
                     Ok(rows) => {
@@ -793,7 +821,7 @@ impl Database {
                     }
                     Err(e) => format!("пропущено — {e}"),
                 };
-                (name, result)
+                (name, transfer.report(result))
             })
             .collect())
     }

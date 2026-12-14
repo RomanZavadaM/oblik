@@ -1,5 +1,7 @@
 ## 🇺🇦 Українська
 
+- Для кожного документа звіт показує, чи його щойно додано в копію 1С, чи він уже там був. Окремо вказано результат проведення.
+
 - Підсумок обміну з 1С показує кількість успішних проведень або скасувань і кількість пропущених документів. Якщо запис перервався після резервування, повідомлення вказує шлях до копії.
 
 - Якщо вибраний документ змінився або його видалено до підтвердження, Oblik зупиняє всю передачу до відкриття файла 1С. Відкрийте список і виберіть документи знову.
@@ -29,6 +31,8 @@
 **Чому в списку два однакові номери?** Відкрийте «Банк і каса» → «Касова книга». Вкажіть початкову дату потрібного року й натисніть «Звірити номери». Навіть якщо вибрано лише березень, перевірка охопить увесь рік, окремо для кожного підприємства та виду ордера. Наприклад, серед номерів 001, 1 і 4 ви побачите два ордери з номером 1 і можливий пропуск 2–3. Натисніть номер або дату, щоб відкрити документ. Спочатку звірте його з паперовим примірником. Програма сама номерів не змінює.
 
 ## 🇬🇧 English
+
+- Each report line distinguishes newly added documents from those already in the 1C copy and shows the posting result separately.
 
 - The 1C summary counts successful postings or reversals and skipped documents. If writing fails after backup, the error shows the backup path.
 
@@ -60,6 +64,8 @@
 
 ## 🇩🇪 Deutsch
 
+- Der Bericht unterscheidet neue und bereits vorhandene Belege in der 1C-Kopie und zeigt das Buchungsergebnis separat.
+
 - Die 1C-Übersicht zählt Buchungen oder Stornos und übersprungene Belege. Bei Schreibfehlern nach der Sicherung erscheint der Sicherungspfad.
 
 - Wird ein ausgewählter Beleg vor der Bestätigung geändert oder gelöscht, stoppt Oblik vor dem Öffnen der 1C-Datei. Öffnen Sie die Liste und wählen Sie erneut.
@@ -89,6 +95,8 @@
 **Warum erscheint eine Nummer zweimal?** Unter Bank und Kasse das Kassenbuch öffnen, Startdatum wählen und Nummern prüfen. Auch bei einer Auswahl für März gilt das ganze Jahr je Unternehmen und Belegart. 001, 1 und 4 ergeben zweimal 1 und eine mögliche Lücke 2–3. Nummer oder Datum anklicken und mit dem Papierbeleg vergleichen. Die Nummern bleiben unverändert.
 
 ## 🇪🇸 Español
+
+- El informe distingue los documentos nuevos de los existentes en la copia de 1C y muestra aparte el resultado de contabilización.
 
 - El resumen de 1C indica las contabilizaciones o anulaciones realizadas y los documentos omitidos. Si falla la escritura tras crear la copia, se muestra su ruta.
 
@@ -120,6 +128,8 @@
 
 ## 🇫🇷 Français
 
+- Le rapport distingue les documents ajoutés de ceux déjà présents dans la copie 1C et indique séparément le résultat de la comptabilisation.
+
 - Le bilan 1C indique les validations ou annulations réussies et les documents ignorés. En cas d’échec après sauvegarde, son chemin est affiché.
 
 - Si un document sélectionné est modifié ou supprimé avant confirmation, Oblik arrête le lot avant d’ouvrir le fichier 1C. Rouvrez la liste et refaites la sélection.
@@ -149,6 +159,8 @@
 **Pourquoi un numéro apparaît-il deux fois ?** Dans Banque et caisse, ouvrez le livre de caisse, choisissez une date de début et vérifiez les numéros. Même pour mars, le contrôle porte sur l’année entière par entreprise et type de pièce. Avec 001, 1 et 4, le 1 apparaît deux fois et 2–3 pourraient manquer. Cliquez sur le numéro ou la date et comparez avec le papier. Aucune renumérotation.
 
 ## 🇰🇷 한국어
+
+- 보고서에서 1C 사본의 신규 문서와 기존 문서를 구분하고 전기 결과를 별도로 표시합니다.
 
 - 1C 요약에는 성공한 전기 또는 취소 건수와 건너뛴 문서 수가 표시됩니다. 백업 후 기록 실패 시 백업 경로가 표시됩니다.
 
@@ -180,6 +192,8 @@
 
 ## 🇯🇵 日本語
 
+- 1C のコピーに新規追加した伝票と既存の伝票を区別し、転記結果を別に表示します。
+
 - 1C の結果には転記または取消の成功件数とスキップ件数が表示されます。バックアップ後の書き込み失敗時は保存先を表示します。
 
 - 確定前に選択した伝票が変更または削除された場合、1C ファイルを開く前に処理を中止します。一覧から選び直してください。
@@ -209,6 +223,8 @@
 **同じ番号が二つあるのはなぜですか？** 銀行と現金から現金出納帳を開き、開始日を選んで番号を照合します。3月だけを選んでも会社・伝票種別ごとにその年全体を確認します。001、1、4なら1が二つ、2～3が欠番の候補です。番号か日付で開き原票と照合してください。番号は自動変更されません。
 
 ## 🇨🇳 简体中文
+
+- 报告区分新增单据和 1C 副本中已有的单据，并分别显示过账结果。
 
 - 1C 汇总显示成功过账或撤销的数量以及跳过的单据数。备份后若写入失败，将显示备份路径。
 

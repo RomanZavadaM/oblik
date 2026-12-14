@@ -206,7 +206,12 @@ fn run_batch(
         let mut ready = Vec::new();
         for moved in db.export_documents(base)? {
             if let Some(id) = moved.ready {
-                ready.push(id);
+                let status = if moved.result.is_ok() {
+                    super::post::Transfer::Inserted
+                } else {
+                    super::post::Transfer::Existing
+                };
+                ready.push((id, status));
             } else if let Err(why) = moved.result {
                 lines.push((moved.number, format!("не перенесено — {why}")));
             }
