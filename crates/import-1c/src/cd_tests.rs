@@ -117,8 +117,7 @@ fn id(n: u8) -> Vec<u8> {
     vec![n; 16]
 }
 
-#[test]
-fn imports_a_file_base() {
+fn accounting_sample() -> Vec<u8> {
     // блок 0 зарезервований; кожне значення тут вміщується в один блок
     let mut blob = vec![0; 256];
     let mut store = |data: Vec<u8>| {
@@ -156,7 +155,7 @@ fn imports_a_file_base() {
         packed(-12345, 15),
     ]
     .concat();
-    let bytes = build(
+    build(
         vec![
             ("CONFIG", storage.clone(), vec![file(object, &described)]),
             ("PARAMS", storage, vec![file("DBNames", &numbers)]),
@@ -185,8 +184,12 @@ fn imports_a_file_base() {
             ),
         ],
         &blob,
-    );
+    )
+}
 
+#[test]
+fn imports_a_file_base() {
+    let bytes = accounting_sample();
     let dir = tempfile::tempdir().unwrap();
     let source = dir.path().join("1Cv8.1CD");
     std::fs::write(&source, bytes).unwrap();
@@ -409,4 +412,64 @@ fn packed_numbers_round_trip_through_the_patch() {
         .position(|w| w == expected)
         .unwrap();
     assert!(at > 0);
+}
+
+#[test]
+fn sequential_account_edits_show_where_snapshots_diverge() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("sample.1CD");
+    let local = dir.path().join("initial.oblik");
+    let original = accounting_sample();
+    std::fs::write(&source, &original).unwrap();
+    let title = |path: &std::path::Path| -> String {
+        let db = oblik_storage::open(path).unwrap();
+        let sql = "SELECT title FROM account WHERE code = '311'";
+        db.query_row(sql, [], |row| row.get(0)).unwrap()
+    };
+    crate::import(&source, &local, &mut |_| {}).unwrap();
+    assert_eq!(title(&local), "Назва");
+
+    // Контрольна зміна лише в SQLite. Це межа сховищ, не команда інтерфейсу.
+    let db = oblik_storage::open(&local).unwrap();
+    let sql = "UPDATE account SET title = ?1 WHERE code = '311'";
+    assert_eq!(db.execute(sql, ["Зміна"]).unwrap(), 1);
+    drop(db);
+    let saved = title(&local);
+    assert_eq!(saved, "Зміна");
+    assert_eq!(std::fs::read(&source).unwrap(), original);
+
+    // Окремо перевіряємо низькорівневий запис у штучну 1CD і наступну
+    // сторонню зміну. Жоден із цих кроків не запускає платформу 1С.
+    for (name, value) in [("first.oblik", saved.as_str()), ("next.oblik", "Інша")] {
+        let mut file = Database::open_rw(&source).unwrap();
+        #[cfg(windows)]
+        assert!(Database::open_rw(&source).is_err());
+        let accounts = file
+            .tables()
+            .unwrap()
+            .into_iter()
+            .find(|t| t.name == "_ACC1")
+            .unwrap();
+        let key = id(1);
+        let updated = file
+            .patch(&accounts, ("_IDRREF", &key), ("_DESCRIPTION", value))
+            .unwrap();
+        assert!(updated);
+        file.file.sync_all().unwrap();
+        drop(file);
+
+        let fresh = dir.path().join(name);
+        let summary = crate::import(&source, &fresh, &mut |_| {}).unwrap();
+        assert_eq!((summary.accounts, summary.entries), (2, 1));
+        assert_eq!(title(&fresh), value);
+        let check = oblik_storage::open(&fresh).unwrap();
+        let query = "SELECT e.amount, a.title FROM entry e JOIN account a ON a.id = e.ct";
+        let row: (i64, String) = check
+            .query_row(query, [], |r| Ok((r.get(0)?, r.get(1)?)))
+            .unwrap();
+        assert_eq!(row, (-12345, "Назва".into()));
+    }
+    // Попередній знімок не можна вважати актуальним після зовнішньої зміни.
+    assert_eq!(title(&local), "Зміна");
+    assert_eq!(title(&dir.path().join("next.oblik")), "Інша");
 }
