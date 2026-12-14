@@ -5,7 +5,7 @@ use super::template::Data;
 use super::words;
 use crate::{card::entry_row, card::ENTRY_COLUMNS, scaled};
 use oblik_storage::rusqlite::{Connection, OptionalExtension};
-use oblik_storage::Result;
+use oblik_storage::{Error, Result};
 
 fn money(kopecks: i64) -> String {
     scaled(kopecks, 2)
@@ -326,10 +326,7 @@ fn cash_accounts(
     data: &mut Data,
 ) -> Result<Vec<Data>> {
     let currency = doc.shown(c, "ВалютаДокумента")?;
-    let unit = match currency.as_str() {
-        "" | "грн" | "UAH" => None,
-        _ => doc.reference("ВалютаДокумента"),
-    };
+    let unit = cash_unit(&currency, doc.reference("ВалютаДокумента"))?;
     let mut found = cash_split(c, id, incoming, unit.as_deref())?;
     let mismatch = split_mismatch(&found, total, doc.flag("Posted"));
     data.flag("cash_mismatch", mismatch);
@@ -1032,6 +1029,16 @@ fn cash_person_preserves_receipt_field() {
     assert_eq!(fallback, "Контрагент");
 }
 
+// Порожнє поле старого документа і втрачений запис довідника мають різний зміст.
+fn cash_unit(name: &str, id: Option<Vec<u8>>) -> Result<Option<Vec<u8>>> {
+    match (name.trim(), id) {
+        ("", None) | ("грн" | "UAH", _) => Ok(None),
+        ("", Some(_)) => Err(Error("Не знайдено валюту ордера в довіднику.".into())),
+        (_, None) => Err(Error("Не вказано код валюти ордера.".into())),
+        (_, id) => Ok(id),
+    }
+}
+
 // Суму беремо з касової сторони проводки, як у касовій книзі.
 fn cash_split(
     c: &Connection,
@@ -1052,9 +1059,17 @@ fn cash_split(
            AND (?2 IS NULL OR e.cur_{cash} = ?2)
          GROUP BY a.code ORDER BY a.code"
     ))?;
-    let found = q
-        .query_map((id, unit), |r| Ok((r.get(0)?, r.get(1)?)))?
-        .collect::<std::result::Result<_, _>>()?;
+    let mut rows = q.query((id, unit))?;
+    let mut found = Vec::new();
+    while let Some(row) = rows.next()? {
+        let code: String = row.get(0)?;
+        let value = row.get::<_, Option<i64>>(1)?.ok_or_else(|| {
+            Error(format!(
+                "Рахунок {code}. У проводці бракує суми у валюті ордера. Перевірте проводки."
+            ))
+        })?;
+        found.push((code, value));
+    }
     Ok(found)
 }
 
@@ -1088,5 +1103,27 @@ fn cash_split_checks_both_sides() -> Result<()> {
     assert!(split_mismatch(&[], 300, true));
     assert_eq!(cash_split(&c, &[1], false, Some(&[2]))?[0].1, 50);
     assert_eq!(cash_split(&c, &[1], false, None)?[0].1, 2000);
+    // SQL SUM пропускає NULL. Частковий підсумок не можна видавати за повний.
+    c.execute_batch(
+        "INSERT INTO entry VALUES (X'01',6,1,1,2,6000,X'02',NULL,NULL,NULL);
+         UPDATE entry SET fx_ct = NULL WHERE line = 4;",
+    )?;
+    for incoming in [true, false] {
+        let error = cash_split(&c, &[1], incoming, Some(&[2])).unwrap_err();
+        assert!(error.to_string().contains("бракує суми"));
+    }
+    assert_eq!(cash_split(&c, &[1], true, None)?[0].1, 10000);
+    c.execute_batch("UPDATE entry SET fx_dt = 0 WHERE line = 6;")?;
+    assert_eq!(cash_split(&c, &[1], true, Some(&[2]))?[0].1, 100);
+    Ok(())
+}
+
+#[test]
+fn cash_unit_distinguishes_missing_reference_from_local_currency() -> Result<()> {
+    assert_eq!(cash_unit("", None)?, None);
+    assert_eq!(cash_unit("UAH", Some(vec![1]))?, None);
+    assert_eq!(cash_unit("USD", Some(vec![2]))?, Some(vec![2]));
+    assert!(cash_unit("", Some(vec![2])).is_err());
+    assert!(cash_unit("EUR", None).is_err());
     Ok(())
 }
