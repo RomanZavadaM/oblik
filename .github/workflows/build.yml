@@ -169,12 +169,18 @@ jobs:
           # Архів утиліт зберігаємо окремо від програми, без повторного пакування.
           python3 tools/release_1cd.py "$tag" "$GITHUB_RUN_ID" "$GITHUB_SHA"
           bash tools/verify_release.sh "$tag"
-      - name: Звірити раніше опубліковані пакети 175–180
-        if: github.run_number == 181 && github.ref_name == 'step1-import'
+
+  cash-pdf:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Друк КО-1 і КО-2 у PDF на вигаданих даних
         env:
-          GH_TOKEN: ${{ github.token }}
+          OBLIK_CASH_PDF_DIR: ${{ runner.temp }}
         run: |
-          python3 tools/release_1cd.py v0.8.1-test.179 49237127942 394387bb008415cea5c92b035e86128f3c7c8ffe
-          for n in {175..180}; do
-            bash tools/verify_release.sh "v0.8.1-test.$n"
-          done
+          if ! command -v pdftotext || ! command -v pdfinfo; then
+            sudo apt-get update -qq
+            sudo apt-get install -y poppler-utils
+          fi
+          cargo test --locked -p oblik-core --lib cash_print_samples
+          python3 tools/check_cash_pdf.py

@@ -437,6 +437,41 @@ mod tests {
     }
 
     #[test]
+    fn cash_print_samples() {
+        let dir = std::env::var_os("OBLIK_CASH_PDF_DIR").map(std::path::PathBuf::from);
+        for form in ["ko1", "ko2"] {
+            let layout = super::LAYOUTS.iter().find(|l| l.id == form).unwrap();
+            for mismatch in [false, true] {
+                let mut row = Data::default();
+                let amount = if mismatch { "120,04" } else { "120,05" };
+                row.set("n", "1").set("account", "361").set("sum", amount);
+                let mut data = Data::default();
+                data.set("org_name", "Навчальне підприємство")
+                    .set("org_code", "00000000")
+                    .set("number", "TEST-042")
+                    .set("date", "14.12.2026")
+                    .set("day", "14.12.2026")
+                    .set("person", "Тестовий учасник")
+                    .set("basis", "Перевірка друку на вигаданих даних")
+                    .set("total", "120,05")
+                    .set("currency", "грн")
+                    .set("vat", "0,00")
+                    .set("total_words", words::hryvnias(12005))
+                    .flag("cash_mismatch", mismatch)
+                    .list("accounts", vec![row]);
+                let html = render(layout.template, &data).unwrap();
+                assert_eq!(html.contains("Перевірте проводки"), mismatch);
+                let copies = if form == "ko1" { 2 } else { 1 };
+                assert_eq!(html.matches("Тестовий учасник").count(), copies);
+                if let Some(path) = &dir {
+                    let name = format!("{form}-{mismatch}.html");
+                    std::fs::write(path.join(name), html).unwrap();
+                }
+            }
+        }
+    }
+
+    #[test]
     fn amounts_in_words() {
         assert_eq!(words::hryvnias(0), "Нуль гривень 00 копійок");
         assert_eq!(words::hryvnias(101), "Одна гривня 01 копійка");

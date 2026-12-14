@@ -153,7 +153,7 @@ summary { cursor: pointer; padding: 3px 0; }
 #paper .line.long { min-width: 360px; }
 #paper .sign { margin-top: 14px; }
 #paper .columns { display: flex; gap: 24px; }
-#paper .columns > div { flex: 1; }
+#paper .columns > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 #paper .columns > .wide { flex: 2; }
 #paper .right { text-align: right; }
 #paper .slip { border-bottom: 1px dashed #000; padding-bottom: 8px; margin-bottom: 8px; break-inside: avoid; }
@@ -164,7 +164,8 @@ summary { cursor: pointer; padding: 3px 0; }
   #print { position: static; display: block; padding: 0; }
   #paper { overflow: visible; border: 0; padding: 0; font-size: 11pt; }
   #paper tr { break-inside: avoid; }
-  #paper .mark { display: none; }
+  #paper .mark:not(.cash-warning) { display: none; }
+  #paper .cash-warning { color: #000; font-weight: bold; }
 }
 
 .grid-box.timesheet th, .grid-box.timesheet td { padding: 1px 2px; text-align: center; }
