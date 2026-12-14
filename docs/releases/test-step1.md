@@ -1,5 +1,7 @@
 ## 🇺🇦 Українська
 
+- КО-1 і КО-2 звіряють суми за рахунками у валюті документа. КО-1 зберігає порожнє «Прийнято від». Утиліти 1CD для Windows завантажуються окремо з релізу.
+
 **Тестові зміни після v0.8.1. Працюйте тільки з окремою копією даних.**
 
 - Порожній документ і створення на підставі розділено. Перед перенесенням перевіряються реквізити й структура файла. Прийняття нових документів у 1С ще належить перевірити.
@@ -9,6 +11,8 @@
 **Чому в списку два однакові номери?** Відкрийте «Банк і каса» → «Касова книга». Вкажіть початкову дату потрібного року й натисніть «Звірити номери». Навіть якщо вибрано лише березень, перевірка охопить увесь рік, окремо для кожного підприємства та виду ордера. Наприклад, серед номерів 001, 1 і 4 ви побачите два ордери з номером 1 і можливий пропуск 2–3. Натисніть номер або дату, щоб відкрити документ. Спочатку звірте його з паперовим примірником. Програма сама номерів не змінює.
 
 ## 🇬🇧 English
+
+- KO-1 and KO-2 check amounts in the document currency. KO-1 preserves an empty payer field. Windows 1CD tools are a separate release download.
 
 **Test changes since v0.8.1. Use a separate copy of your data.**
 
@@ -20,6 +24,8 @@
 
 ## 🇩🇪 Deutsch
 
+- KO-1 und KO-2 prüfen Beträge in der Belegwährung. Bei KO-1 bleibt ein leeres Einzahlerfeld leer. Die Windows-Tools für 1CD sind separat im Release verfügbar.
+
 **Teständerungen seit v0.8.1. Nur mit einer separaten Datenkopie arbeiten.**
 
 - Leere Belege und Belege auf Grundlage vorhandener Daten werden getrennt erstellt. Beim Export werden Felder und Dateistruktur geprüft. Die Übernahme neuer Belege in 1C ist noch zu prüfen.
@@ -29,6 +35,8 @@
 **Warum erscheint eine Nummer zweimal?** Unter Bank und Kasse das Kassenbuch öffnen, Startdatum wählen und Nummern prüfen. Auch bei einer Auswahl für März gilt das ganze Jahr je Unternehmen und Belegart. 001, 1 und 4 ergeben zweimal 1 und eine mögliche Lücke 2–3. Nummer oder Datum anklicken und mit dem Papierbeleg vergleichen. Die Nummern bleiben unverändert.
 
 ## 🇪🇸 Español
+
+- KO-1 y KO-2 verifican los importes en la moneda del documento. KO-1 conserva vacío el campo del pagador si no se indicó. Las herramientas 1CD para Windows se descargan por separado.
 
 **Cambios de prueba desde v0.8.1. Utilice una copia independiente de los datos.**
 
@@ -40,6 +48,8 @@
 
 ## 🇫🇷 Français
 
+- KO-1 et KO-2 vérifient les montants dans la devise du document. KO-1 conserve le champ du payeur vide si aucun nom n’est saisi. Les outils 1CD pour Windows sont disponibles séparément.
+
 **Changements en test depuis v0.8.1. Travaillez sur une copie distincte des données.**
 
 - Créer une pièce vierge et partir d’une pièce existante sont deux actions distinctes. Les champs et la structure du fichier sont contrôlés avant export. La prise en charge des nouvelles pièces dans 1C reste à vérifier.
@@ -49,6 +59,8 @@
 **Pourquoi un numéro apparaît-il deux fois ?** Dans Banque et caisse, ouvrez le livre de caisse, choisissez une date de début et vérifiez les numéros. Même pour mars, le contrôle porte sur l’année entière par entreprise et type de pièce. Avec 001, 1 et 4, le 1 apparaît deux fois et 2–3 pourraient manquer. Cliquez sur le numéro ou la date et comparez avec le papier. Aucune renumérotation.
 
 ## 🇰🇷 한국어
+
+- KO-1과 KO-2는 문서 통화로 금액을 확인합니다. KO-1은 입금자 빈칸을 유지합니다. Windows용 1CD 도구는 릴리스에서 별도로 다운로드할 수 있습니다.
 
 **v0.8.1 이후 테스트 변경 사항입니다. 데이터의 별도 복사본만 사용하세요.**
 
@@ -60,6 +72,8 @@
 
 ## 🇯🇵 日本語
 
+- KO-1 と KO-2 は伝票通貨で金額を照合します。KO-1 は入金者欄が空なら空欄のままにします。Windows 用 1CD ツールはリリースから個別にダウンロードできます。
+
 **v0.8.1以降のテスト変更です。データの別コピーを使用してください。**
 
 - 空の伝票作成と既存伝票に基づく作成を分けました。転送前に項目とファイル構造を確認します。新規伝票が1Cで受け入れられるかは未確認です。
@@ -69,6 +83,8 @@
 **同じ番号が二つあるのはなぜですか？** 銀行と現金から現金出納帳を開き、開始日を選んで番号を照合します。3月だけを選んでも会社・伝票種別ごとにその年全体を確認します。001、1、4なら1が二つ、2～3が欠番の候補です。番号か日付で開き原票と照合してください。番号は自動変更されません。
 
 ## 🇨🇳 简体中文
+
+- KO-1 和 KO-2 按单据币种核对金额。KO-1 保留空白的付款人字段。Windows 版 1CD 工具可从发布页面单独下载。
 
 **v0.8.1 之后的测试更改。请仅使用独立数据副本。**
 

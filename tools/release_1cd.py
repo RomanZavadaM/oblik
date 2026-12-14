@@ -53,8 +53,3 @@ def publish(tag, run, commit):
 
 if __name__ == "__main__":
     publish(*sys.argv[1:])
-    # Одноразове перенесення вже зібраних пакетів без зміни тегів.
-    if sys.argv[1] == "v0.8.1-test.178":
-        publish("v0.8.1-test.176", "49233279961", "c03192d63fae2c8ae3145d95b73107396aa766dc")
-        publish("v0.8.1-test.177", "49235515914", "394387bb008415cea5c92b035e86128f3c7c8ffe")
-        publish("v0.8.1-test.175", "49232995581", "91fae1406990b1b719b03c0080f311043728dd06")
