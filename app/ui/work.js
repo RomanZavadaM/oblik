@@ -1,7 +1,7 @@
 // Вікна відкритої бази. Лише показ: усі суми й відбори рахує ядро.
 // Усі значення вставляються тільки як текст: вони походять із завантаженого файлу.
 const PAGE = 200;
-const SECTIONS = ["closing", "esv", "cash", "balance", "journal", "card", "analytics", "document", "form", "data", "policy", "timesheet", "orders"];
+const SECTIONS = ["reports", "closing", "esv", "cash", "balance", "journal", "card", "analytics", "document", "form", "data", "policy", "timesheet", "orders"];
 const view = { base: null, session: 0 };
 
 function reset(name) {
@@ -44,7 +44,7 @@ function show(section) {
 function mark() {
   const first = view.history[0] ?? view.current;
   const root = typeof first === "object" ? "document" : first;
-  const key = root === "data" ? view.menuKey : ["balance", "journal", "policy", "timesheet", "orders", "cash", "esv", "closing"].includes(root) ? root : null;
+  const key = root === "data" ? view.menuKey : ["reports", "balance", "journal", "policy", "timesheet", "orders", "cash", "esv", "closing"].includes(root) ? root : null;
   for (const b of $("tabs").children) b.classList.toggle("active", b.dataset.key === key);
   renderFlow();
 }
@@ -136,7 +136,8 @@ function tabList() {
       { key: "closing", title: T("Перед закриттям місяця"), run: openClosing }],
     "Звітність": [{ key: "balance", title: T("Відомість"), run: () => tab("balance") }],
   };
-  const list = [], tail = [];
+  // Обидва входи використовують ті самі обробники та відбори.
+  const list = [{ key: "reports", title: T("Звіти"), run: () => openReports(own) }], tail = [];
   view.sections.forEach((s, i) => {
     const to = TAIL_SECTIONS.includes(s.title) ? tail : list;
     to.push({ key: `s${i}`, title: TR(s.title), run: () => openMenu(`s${i}`, s.groups) });
@@ -148,6 +149,43 @@ function tabList() {
     { key: "policy", title: T("Облікова політика"), run: openPolicy },
     { key: "all", title: T("Усі дані"), run: openAll });
   return list;
+}
+
+function openReports(own) {
+  const actions = new Map(Object.values(own).flat().map(item => [item.key, item]));
+  const groups = [
+    [T("Стандартні бухгалтерські"), ["balance","journal","closing"]],
+    [T("Банк і каса"), ["cash"]],
+    [T("Взаєморозрахунки"), []],
+    [T("Товари та матеріали"), []],
+    [T("Основні засоби"), []],
+    [T("Зарплата і кадри"), ["timesheet","esv"]],
+    [T("Податкові"), ["esv"]],
+    [T("Фінансова звітність"), []],
+    [T("Управлінські звіти"), []],
+    [T("Універсальний конструктор"), []],
+    [T("Вибрані та власні звіти"), []],
+    [T("Архів сформованих і поданих звітів"), []],
+  ];
+  const grid = $("report-groups");
+  grid.replaceChildren();
+  // Доступні звіти йдуть першими. Порожні групи не мають кнопок.
+  for (const [title, keys] of groups.sort((a, b) => Number(!a[1].length) - Number(!b[1].length))) {
+    const group = el("div", undefined, "report-group");
+    group.append(el("h3", title));
+    for (const key of keys) {
+      const item = actions.get(key);
+      const button = el("button", key === "balance" ? T("Оборотно-сальдова відомість") : item.title);
+      button.type = "button";
+      button.onclick = item.run;
+      group.append(button);
+    }
+    if (keys.includes("balance")) group.append(el("small", T("Виберіть рахунок у відомості, щоб відкрити його картку."), "hint"));
+    if (!keys.length) group.append(el("small", T("Поки немає звітів"), "hint"));
+    grid.append(group);
+  }
+  tab("reports");
+  grid.scrollTop = 0;
 }
 
 function renderTabs() {

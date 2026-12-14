@@ -1,5 +1,7 @@
 ## 🇺🇦 Українська
 
+- 0.10-r6 — У меню «Звіти» зібрано наявні форми у 12 групах. У відомості виберіть рахунок для перегляду картки. Порожні групи позначено окремо.
+
 - 0.10-r5 — Список баз відхиляє повторний шлях після його уточнення. Якщо зберегти список не вдалося, попередні записи залишаються. Переміщений файл підключайте вручну.
 
 **[0.10.3](v0.10.3.md) · Стабільна версія**
@@ -49,6 +51,8 @@
 **Чому в списку два однакові номери?** Відкрийте «Банк і каса» → «Касова книга». Вкажіть початкову дату потрібного року й натисніть «Звірити номери». Навіть якщо вибрано лише березень, перевірка охопить увесь рік, окремо для кожного підприємства та виду ордера. Наприклад, серед номерів 001, 1 і 4 ви побачите два ордери з номером 1 і можливий пропуск 2–3. Натисніть номер або дату, щоб відкрити документ. Спочатку звірте його з паперовим примірником. Програма сама номерів не змінює.
 
 ## 🇬🇧 English
+
+- 0.10-r6 — Reports groups existing forms into 12 categories. Select an account in the trial balance to open its ledger. Empty categories are marked.
 
 - 0.10-r5 — The list rejects duplicate resolved paths. Failed saves keep the previous list. Reconnect moved files manually.
 
@@ -100,6 +104,8 @@ Import creates a separate `.oblik` file. Changes there do not automatically upda
 
 ## 🇩🇪 Deutsch
 
+- 0.10-r6 — Berichte bündelt vorhandene Formulare in 12 Gruppen. Wählen Sie ein Konto in der Saldenliste für das Kontoblatt. Leere Gruppen sind gekennzeichnet.
+
 - 0.10-r5 — Doppelte aufgelöste Pfade werden abgelehnt. Bei Speicherfehlern bleibt die bisherige Liste erhalten. Verschobene Dateien manuell neu einbinden.
 
 **[0.10.3](v0.10.3.md) · Stabile Version**
@@ -149,6 +155,8 @@ Der Import legt eine eigene Datei `.oblik` an. Änderungen darin aktualisieren `
 **Warum erscheint eine Nummer zweimal?** Unter Bank und Kasse das Kassenbuch öffnen, Startdatum wählen und Nummern prüfen. Auch bei einer Auswahl für März gilt das ganze Jahr je Unternehmen und Belegart. 001, 1 und 4 ergeben zweimal 1 und eine mögliche Lücke 2–3. Nummer oder Datum anklicken und mit dem Papierbeleg vergleichen. Die Nummern bleiben unverändert.
 
 ## 🇪🇸 Español
+
+- 0.10-r6 — Informes reúne los formularios en 12 grupos. Seleccione una cuenta en el balance para abrir su ficha. Se indican los grupos vacíos.
 
 - 0.10-r5 — Se rechazan las rutas duplicadas tras resolverlas. Si falla el guardado, se conserva la lista anterior. Vuelva a conectar manualmente los archivos movidos.
 
@@ -200,6 +208,8 @@ La importación crea un archivo `.oblik` independiente. Los cambios no actualiza
 
 ## 🇫🇷 Français
 
+- 0.10-r6 — Rapports rassemble les formulaires en 12 groupes. Sélectionnez un compte dans la balance pour ouvrir sa fiche. Les groupes vides sont signalés.
+
 - 0.10-r5 — Les chemins identiques après résolution sont refusés. En cas d’échec de l’enregistrement, la liste précédente est conservée. Reconnectez manuellement les fichiers déplacés.
 
 **[0.10.3](v0.10.3.md) · Version stable**
@@ -249,6 +259,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 **Pourquoi un numéro apparaît-il deux fois ?** Dans Banque et caisse, ouvrez le livre de caisse, choisissez une date de début et vérifiez les numéros. Même pour mars, le contrôle porte sur l’année entière par entreprise et type de pièce. Avec 001, 1 et 4, le 1 apparaît deux fois et 2–3 pourraient manquer. Cliquez sur le numéro ou la date et comparez avec le papier. Aucune renumérotation.
 
 ## 🇰🇷 한국어
+
+- 0.10-r6 — 보고서 메뉴에는 12개 그룹이 있습니다. 시산표에서 계정을 선택하면 원장이 열립니다. 빈 그룹은 별도로 표시됩니다.
 
 - 0.10-r5 — 경로를 확인한 후 중복 경로를 거부합니다. 저장에 실패하면 기존 목록이 유지됩니다. 이동한 파일은 수동으로 다시 연결하세요.
 
@@ -300,6 +312,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 
 ## 🇯🇵 日本語
 
+- 0.10-r6 — レポートを12グループに整理しました。試算表で勘定科目を選ぶと元帳が開きます。空のグループにはその旨を表示します。
+
 - 0.10-r5 — 解決後のパスが重複する場合は登録できません。保存に失敗しても元の一覧が残ります。移動したファイルは手動で再接続してください。
 
 **[0.10.3](v0.10.3.md) · 安定版**
@@ -349,6 +363,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 **同じ番号が二つあるのはなぜですか？** 銀行と現金から現金出納帳を開き、開始日を選んで番号を照合します。3月だけを選んでも会社・伝票種別ごとにその年全体を確認します。001、1、4なら1が二つ、2～3が欠番の候補です。番号か日付で開き原票と照合してください。番号は自動変更されません。
 
 ## 🇨🇳 简体中文
+
+- 0.10-r6 — 报表菜单包含12个分组。在科目余额表中选择科目可打开明细账。空分组已标明。
 
 - 0.10-r5 — 列表会拒绝解析后重复的路径。保存失败时保留原列表。请手动重新连接已移动的文件。
 

@@ -187,3 +187,15 @@ th.sorted { text-decoration: underline; }
 #export-list { max-height: 52vh; overflow: auto; min-width: min(65vw, 560px); }
 #export-list label { display: block; padding: 6px; overflow-wrap: anywhere; cursor: pointer; }
 #export-count { margin-left: 12px; font-variant-numeric: tabular-nums; }
+
+#report-groups {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  align-content: start; gap: 12px; padding: 12px; background: var(--paper);
+}
+.report-group {
+  display: flex; flex-direction: column; gap: 8px; padding: 14px;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--panel);
+}
+.report-group h3 { margin: 0 0 4px; font-size: 1rem; overflow-wrap: anywhere; }
+.report-group button { text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.report-group small { white-space: normal; }
