@@ -46,3 +46,56 @@ for form in ("ko1", "ko2", "payroll"):
         assert ("Квитанція" in compact) == (form == "ko1"), name
         assert compact.count("Тестовийучасник") == (2 if form == "ko1" else 1), name
         print(name, width, height, "OK")
+
+# Перевіряємо справжні кнопки й обробники. Немає доступу до реальної бази.
+index = Path("app/ui/index.html").read_text(encoding="utf-8")
+ui = index[index.index('<div id="print"'):index.index('<script src="strings.js"')]
+work = Path("app/ui/work.js").read_text(encoding="utf-8")
+handlers = work[work.index("const sheet ="):work.index("async function accountCard(")]
+fixture = root / "compare.html"
+fixture.write_text(
+    '<!doctype html><meta charset="utf-8">' + ui + """<script>
+const $ = id => document.getElementById(id);
+const T = text => text;
+let writes = 0, prints = 0;
+const view = {base: "sample"};
+const invoke = async () => { writes++; };
+const load = async (command, args) => {
+  if (command === "print_window") { prints++; return; }
+  return {html: "manual", current: "source", edited: true, changed: true,
+          own: false, locked: args.form === "ko1"};
+};
+""" + handlers + """
+(async () => {
+  function check(ok, reason) { if (!ok) throw Error(reason); }
+  await openPrint("demo", "ko1");
+  check($("paper").innerHTML === "source", "posted source");
+  check($("print-edit").hidden && $("print-reset").hidden, "posted lock");
+  check(!$("print-compare").hidden, "compare");
+  $("print-compare").click();
+  check($("paper").innerHTML === "manual", "archive");
+  $("print-run").click();
+  check(prints === 0 && $("print-run").disabled, "archive print");
+  $("print-compare").click();
+  $("print-run").click();
+  check(prints === 1 && $("paper").innerHTML === "source", "source print");
+  await closePrint();
+  await openPrint("demo", "bill");
+  check($("paper").innerHTML === "manual" && !$("print-edit").hidden, "editable");
+  $("print-compare").click();
+  check($("print-edit").hidden && $("paper").innerHTML === "source", "preview");
+  $("print-compare").click();
+  $("print-edit").click();
+  check($("print-compare").hidden, "editing");
+  $("paper").textContent = "unsaved";
+  $("print-cancel").click();
+  check($("paper").innerHTML === "manual" && writes === 0, "unchanged");
+  document.body.dataset.test = "passed";
+})().catch(e => { document.body.dataset.error = String(e); });
+</script>""", encoding="utf-8")
+dom = subprocess.check_output(["google-chrome", "--headless", "--disable-gpu",
+                               f"--user-data-dir={root / 'check-compare'}",
+                               "--virtual-time-budget=2000", "--dump-dom", fixture.as_uri()],
+                              text=True, timeout=60)
+assert 'data-test="passed"' in dom, re.search(r"<body[^>]*>", dom)
+print("Print comparison controls OK")
