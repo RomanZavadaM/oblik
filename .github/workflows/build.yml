@@ -168,42 +168,13 @@ jobs:
           gh release create "$tag" dist/* --prerelease --target "$GITHUB_SHA" --title "oblik $tag" --notes-file notes.md
           # Архів утиліт зберігаємо окремо від програми, без повторного пакування.
           python3 tools/release_1cd.py "$tag" "$GITHUB_RUN_ID" "$GITHUB_SHA"
-          if [ "$GITHUB_RUN_NUMBER" = 180 ]; then
-            python3 tools/release_1cd.py v0.8.1-test.179 49237127942 394387bb008415cea5c92b035e86128f3c7c8ffe
-          fi
-
-  recover-177:
-    if: github.run_number == 180 && github.ref_name == 'step1-import'
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: 49235515914
-          pattern: oblik-*
-          path: original
-      - name: Відновити випуск 177 з оригінальних файлів
+          bash tools/verify_release.sh "$tag"
+      - name: Звірити раніше опубліковані пакети 175–180
+        if: github.run_number == 181 && github.ref_name == 'step1-import'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
-          python3 tools/release_1cd.py v0.8.1-test.175 49232995581 91fae1406990b1b719b03c0080f311043728dd06
-          sha=394387bb008415cea5c92b035e86128f3c7c8ffe
-          test "$(gh api repos/{owner}/{repo}/actions/runs/49235515914 --jq .head_sha)" = "$sha"
-          test "$(git ls-remote origin refs/heads/release-source/test-177 | cut -f1)" = "$sha"
-          mkdir restored
-          find original -type f \( -name '*.zip' -o -name '*.exe' -o -name '*.dmg' \) -exec cp {} restored/ \;
-          test -s restored/Oblik-0.8.1-test.177_windows-x64-portable.zip
-          test -s restored/Oblik-0.8.1-test.177_macos-arm64-portable.zip
-          test "$(ls restored | wc -l)" = 4
-          cp LICENSE.md restored/
-          python3 tools/licenses.py > restored/THIRD_PARTY_LICENSES.txt
-          (cd restored && sha256sum * > ../SHA256SUMS.txt)
-          mv SHA256SUMS.txt restored/
-          echo "КО-1 і КО-2. Виправлено друк валютних сум, додано попередження про розбіжність із проводками. Лише для окремої копії даних. Оригінальні файли збірки https://github.com/RomanZavadaM/oblik/actions/runs/49235515914" > recovered.md
-          gh release create v0.8.1-test.177 restored/* --target "$sha" --prerelease --title "oblik v0.8.1-test.177" --notes-file recovered.md
-          python3 tools/release_1cd.py v0.8.1-test.177 49235515914 "$sha"
+          python3 tools/release_1cd.py v0.8.1-test.179 49237127942 394387bb008415cea5c92b035e86128f3c7c8ffe
+          for n in {175..180}; do
+            bash tools/verify_release.sh "v0.8.1-test.$n"
+          done
