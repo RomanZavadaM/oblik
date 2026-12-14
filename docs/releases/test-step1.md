@@ -1,6 +1,8 @@
 ## 🇺🇦 Українська
 
-- Якщо дані або бланк змінилися після ручної правки, у вікні друку натисніть «Показати поточні дані». Кнопка «Показати мої правки» повертає збережений варіант. Друкується видимий варіант.
+- Проведені КО-1 та КО-2 відкриваються з облікових даних. Збережені раніше правки можна переглянути окремо. Редагування й скидання правок заблоковані.
+
+- Якщо дані або бланк змінилися після ручної правки, у вікні друку натисніть «Показати поточні дані». Кнопка «Показати мої правки» повертає збережений варіант. Для проведених касових ордерів друк доступний лише з облікових даних.
 
 - КО-1 і КО-2 звіряють суми за рахунками у валюті документа. КО-1 зберігає порожнє «Прийнято від». Утиліти 1CD для Windows завантажуються окремо з релізу.
 
@@ -14,7 +16,9 @@
 
 ## 🇬🇧 English
 
-- If data or the template changed after editing, select Show current data in print preview. Show my edits restores the saved view. The visible version prints.
+- Posted KO-1 and KO-2 forms open from accounting data. Earlier edits remain available for review only. Editing and resetting are disabled.
+
+- If data or the template changed after editing, select Show current data in print preview. Show my edits restores the saved view. Posted cash orders print from accounting data only.
 
 - KO-1 and KO-2 check amounts in the document currency. KO-1 preserves an empty payer field. Windows 1CD tools are a separate release download.
 
@@ -28,7 +32,9 @@
 
 ## 🇩🇪 Deutsch
 
-- Bei Änderungen an Daten oder Vorlage wählen Sie in der Druckansicht „Aktuelle Daten anzeigen“. „Meine Änderungen anzeigen“ zeigt die gespeicherte Fassung. Gedruckt wird die sichtbare Version.
+- Gebuchte KO-1- und KO-2-Belege öffnen sich mit den Buchungsdaten. Frühere Änderungen bleiben einsehbar. Bearbeiten und Zurücksetzen sind gesperrt.
+
+- Bei Änderungen an Daten oder Vorlage wählen Sie in der Druckansicht „Aktuelle Daten anzeigen“. „Meine Änderungen anzeigen“ zeigt die gespeicherte Fassung. Gebuchte Kassenbelege werden nur aus Buchungsdaten gedruckt.
 
 - KO-1 und KO-2 prüfen Beträge in der Belegwährung. Bei KO-1 bleibt ein leeres Einzahlerfeld leer. Die Windows-Tools für 1CD sind separat im Release verfügbar.
 
@@ -42,7 +48,9 @@
 
 ## 🇪🇸 Español
 
-- Si cambiaron los datos o la plantilla, pulse «Mostrar datos actuales» en la vista de impresión. «Mostrar mis cambios» recupera la vista guardada. Se imprime la versión visible.
+- Los comprobantes KO-1 y KO-2 contabilizados muestran los datos contables. Los cambios anteriores se pueden consultar, pero no editar ni borrar.
+
+- Si cambiaron los datos o la plantilla, pulse «Mostrar datos actuales» en la vista de impresión. «Mostrar mis cambios» recupera la vista guardada. Los comprobantes de caja contabilizados solo se imprimen con datos contables.
 
 - KO-1 y KO-2 verifican los importes en la moneda del documento. KO-1 conserva vacío el campo del pagador si no se indicó. Las herramientas 1CD para Windows se descargan por separado.
 
@@ -56,7 +64,9 @@
 
 ## 🇫🇷 Français
 
-- Si les données ou le modèle ont changé, choisissez « Afficher les données actuelles » dans l’aperçu. « Afficher mes modifications » rétablit la vue enregistrée. La version visible sera imprimée.
+- Les bons KO-1 et KO-2 comptabilisés affichent les données comptables. Les modifications antérieures restent consultables sans possibilité de les modifier ni de les supprimer.
+
+- Si les données ou le modèle ont changé, choisissez « Afficher les données actuelles » dans l’aperçu. « Afficher mes modifications » rétablit la vue enregistrée. Seules les données comptables sont imprimées pour les bons de caisse comptabilisés.
 
 - KO-1 et KO-2 vérifient les montants dans la devise du document. KO-1 conserve le champ du payeur vide si aucun nom n’est saisi. Les outils 1CD pour Windows sont disponibles séparément.
 
@@ -70,7 +80,9 @@
 
 ## 🇰🇷 한국어
 
-- 데이터나 양식이 변경되면 인쇄 화면에서 ‘현재 데이터 보기’를 누르세요. ‘내 수정 사항 보기’로 저장된 화면으로 돌아갑니다. 표시 중인 버전이 인쇄됩니다.
+- 전기된 KO-1 및 KO-2는 회계 데이터로 열립니다. 이전 수정 사항은 조회만 가능하며 편집하거나 초기화할 수 없습니다.
+
+- 데이터나 양식이 변경되면 인쇄 화면에서 ‘현재 데이터 보기’를 누르세요. ‘내 수정 사항 보기’로 저장된 화면으로 돌아갑니다. 전기된 현금 전표는 회계 데이터로만 인쇄됩니다.
 
 - KO-1과 KO-2는 문서 통화로 금액을 확인합니다. KO-1은 입금자 빈칸을 유지합니다. Windows용 1CD 도구는 릴리스에서 별도로 다운로드할 수 있습니다.
 
@@ -84,7 +96,9 @@
 
 ## 🇯🇵 日本語
 
-- データや様式が変わった場合は印刷画面の「現在のデータを表示」を選びます。「自分の編集内容を表示」で保存版に戻ります。表示中の版が印刷されます。
+- 転記済みの KO-1 と KO-2 は会計データで開きます。以前の編集内容は閲覧のみ可能で、変更やリセットはできません。
+
+- データや様式が変わった場合は印刷画面の「現在のデータを表示」を選びます。「自分の編集内容を表示」で保存版に戻ります。転記済みの現金伝票は会計データからのみ印刷できます。
 
 - KO-1 と KO-2 は伝票通貨で金額を照合します。KO-1 は入金者欄が空なら空欄のままにします。Windows 用 1CD ツールはリリースから個別にダウンロードできます。
 
@@ -98,7 +112,9 @@
 
 ## 🇨🇳 简体中文
 
-- 数据或模板更新后，在打印预览中选择“显示当前数据”。选择“显示我的修改”可返回保存的版本。打印的是当前显示的版本。
+- 已过账的 KO-1 和 KO-2 默认显示账务数据。以往的修改仅供查看，不能编辑或重置。
+
+- 数据或模板更新后，在打印预览中选择“显示当前数据”。选择“显示我的修改”可返回保存的版本。已过账的现金凭证仅可按账务数据打印。
 
 - KO-1 和 KO-2 按单据币种核对金额。KO-1 保留空白的付款人字段。Windows 版 1CD 工具可从发布页面单独下载。
 

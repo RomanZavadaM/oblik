@@ -728,12 +728,15 @@ const sheet = { id: null, form: null, before: null, edited: false, changed: fals
 
 function printState() {
   const editing = sheet.before !== null;
-  $("print-edit").hidden = editing || sheet.preview;
+  const archived = sheet.locked && sheet.edited && !sheet.preview;
+  $("print-locked").hidden = !sheet.locked;
+  $("print-run").disabled = archived;
+  $("print-edit").hidden = editing || sheet.preview || sheet.locked;
   $("print-compare").hidden = editing || sheet.current == null;
   $("print-compare").textContent = sheet.preview ? T("Показати мої правки") : T("Показати поточні дані");
   $("print-current").hidden = !sheet.preview;
   $("print-save").hidden = $("print-cancel").hidden = !editing;
-  $("print-reset").hidden = editing || sheet.preview || !sheet.edited;
+  $("print-reset").hidden = sheet.locked || editing || sheet.preview || !sheet.edited;
   $("print-reset").textContent = T("Повернути з даних");
   delete $("print-reset").dataset.sure;
   $("print-edited").hidden = sheet.preview || !sheet.edited;
@@ -745,8 +748,9 @@ async function openPrint(id, form) {
   const printed = await load("print_form", { id, form });
   if (!printed) return;
   Object.assign(sheet, { id, form, before: null, edited: printed.edited, changed: printed.changed });
-  Object.assign(sheet, { current: printed.current, manual: printed.html, preview: false });
-  $("paper").innerHTML = printed.html;
+  const preview = printed.locked && printed.current != null;
+  Object.assign(sheet, { current: printed.current, manual: printed.html, preview, locked: printed.locked });
+  $("paper").innerHTML = preview ? printed.current : printed.html;
   $("print-own").hidden = !printed.own;
   $("print-error").textContent = "";
   printState();
@@ -799,6 +803,7 @@ $("print-compare").onclick = () => {
 $("print-close").onclick = closePrint;
 $("print-run").onclick = () => load("print_window");
 $("print-edit").onclick = () => {
+  if (sheet.locked || sheet.preview) return;
   sheet.before = $("paper").innerHTML;
   printState();
   $("paper").focus();
@@ -811,6 +816,7 @@ $("print-cancel").onclick = () => {
 };
 // ручна робота зникає лише після повторного натискання
 $("print-reset").onclick = async () => {
+  if (sheet.locked || sheet.preview) return;
   const button = $("print-reset");
   if (!button.dataset.sure) {
     button.dataset.sure = "1";

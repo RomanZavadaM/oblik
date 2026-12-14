@@ -160,6 +160,7 @@ pub struct Printed {
     pub changed: bool,
     /// Поточний бланк для порівняння без вилучення ручних правок.
     pub current: Option<String>,
+    pub locked: bool,
 }
 
 /// Форми, які можна надрукувати з документа.
@@ -352,6 +353,22 @@ fn source(
     Ok((key, crate::logo::add(c, form, html)?, own))
 }
 
+// Проведення є технічною межею захисту. Старі чернетки не вилучаємо.
+fn cash_locked(c: &Connection, key: &[u8], form: &str) -> Result<bool> {
+    if !matches!(form, "ko1" | "ko2") {
+        return Ok(false);
+    }
+    Ok(record::object(c, Some(key.to_vec()))?.flag("Posted"))
+}
+
+fn check_print_edit(c: &Connection, key: &[u8], form: &str) -> Result<()> {
+    if cash_locked(c, key, form)? {
+        let message = "Проведений касовий ордер доступний лише для читання.";
+        return Err(Error(message.into()));
+    }
+    Ok(())
+}
+
 /// Друкована форма документа: виправлена вручну, якщо така збережена.
 /// `dir` — тека з бланками користувача.
 pub fn print(c: &Connection, id: &str, form: &str, dir: Option<&Path>) -> Result<Printed> {
@@ -363,17 +380,24 @@ pub fn print(c: &Connection, id: &str, form: &str, dir: Option<&Path>) -> Result
             |r| Ok((r.get(0)?, r.get(1)?)),
         )
         .optional()?;
-    Ok(print_versions(source, own, saved))
+    let locked = cash_locked(c, &key, form)?;
+    Ok(print_versions(source, own, saved, locked))
 }
 
-fn print_versions(source: String, own: bool, saved: Option<(String, String)>) -> Printed {
+fn print_versions(
+    source: String,
+    own: bool,
+    saved: Option<(String, String)>,
+    locked: bool,
+) -> Printed {
     match saved {
         Some((html, from)) => Printed {
             html,
             own,
             edited: true,
             changed: from != source,
-            current: (from != source).then_some(source),
+            current: (locked || from != source).then_some(source),
+            locked,
         },
         None => Printed {
             html: source,
@@ -381,6 +405,7 @@ fn print_versions(source: String, own: bool, saved: Option<(String, String)>) ->
             edited: false,
             changed: false,
             current: None,
+            locked,
         },
     }
 }
@@ -394,6 +419,7 @@ pub fn save_print(
     dir: Option<&Path>,
 ) -> Result<()> {
     let (key, source, _) = source(c, id, form, dir)?;
+    check_print_edit(c, &key, form)?;
     c.execute(
         "INSERT OR REPLACE INTO print_edit (doc, form, html, source, saved)
          VALUES (?1, ?2, ?3, ?4, datetime('now'))",
@@ -409,6 +435,7 @@ pub fn reset_print(c: &Connection, id: &str, form: &str) -> Result<()> {
     } else {
         unhex(id)?
     };
+    check_print_edit(c, &key, form)?;
     c.execute(
         "DELETE FROM print_edit WHERE doc = ?1 AND form = ?2",
         (key, form),
@@ -424,14 +451,18 @@ mod tests {
     #[test]
     fn print_comparison_keeps_manual_edits() {
         let saved = Some(("manual".into(), "old".into()));
-        let view = super::print_versions("new".into(), true, saved.clone());
+        let view = super::print_versions("new".into(), true, saved.clone(), false);
         assert!(view.changed && view.edited && view.own);
         assert_eq!(view.html, "manual");
         assert_eq!(view.current.as_deref(), Some("new"));
-        let same = super::print_versions("old".into(), false, saved);
+        let locked = super::print_versions("old".into(), false, saved.clone(), true);
+        assert!(locked.locked);
+        assert_eq!(locked.current.as_deref(), Some("old"));
+        assert_eq!(locked.html, "manual");
+        let same = super::print_versions("old".into(), false, saved, false);
         assert_eq!(same.html, "manual");
         assert!(!same.changed && same.current.is_none());
-        let fresh = super::print_versions("new".into(), false, None);
+        let fresh = super::print_versions("new".into(), false, None, false);
         assert_eq!(fresh.html, "new");
         assert!(!fresh.edited && fresh.current.is_none());
     }
