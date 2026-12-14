@@ -1,8 +1,22 @@
 # Benutzerhandbuch
 
-**Teständerungen seit v0.8.1. Nur mit einer separaten Datenkopie arbeiten.**
+**Oblik 0.10.3 · Stabile Version**
 
 🇺🇦 [Українська](../../GUIDE.md) · 🇬🇧 [English](../en/GUIDE.md) · 🇩🇪 [Deutsch](../de/GUIDE.md) · 🇪🇸 [Español](../es/GUIDE.md) · 🇫🇷 [Français](../fr/GUIDE.md) · 🇰🇷 [한국어](../ko/GUIDE.md) · 🇯🇵 [日本語](../ja/GUIDE.md) · 🇨🇳 [简体中文](../zh-CN/GUIDE.md)
+
+## Quelldatei prüfen und aktualisieren
+
+Windows x64 bietet ein `.exe`-Installationsprogramm und ein portables ZIP, Apple Silicon ein `.dmg` und ein ZIP. Die Pakete sind nicht signiert. Vergleichen Sie SHA-256 mit `SHA256SUMS.txt`.
+
+**Der Import legt eine eigene Datei `.oblik` an. Änderungen darin aktualisieren `1Cv8.1CD` nicht automatisch. Schließen Sie 1C und arbeiten Sie mit einer separaten Kopie. Öffnen Sie die Datenbank nie gleichzeitig in beiden Programmen.**
+
+Sichern Sie vor dem Update die Datei `.oblik` und verwahren Sie die ursprüngliche 1CD getrennt. Der Import vergleicht die SHA-256-Prüfsumme vor und nach dem Lesen. Bei großen Dateien dauert das länger. Vor dem Schreiben oder Aufheben einer Buchung prüft Oblik die Datei erneut und speichert nach Erfolg die neue Prüfsumme.
+
+Bei geänderter Datenbank halten Sie an. Bewahren Sie beide Dateien auf, importieren Sie eine aktuelle 1CD-Kopie unter neuem Namen und vergleichen Sie Belege und Salden. Alte Datenbanken ohne Prüfsumme und `.dt`-Importe bleiben lesbar. Schreiben in 1CD ist dann gesperrt. Prüfen Sie vor der Übernahme eigener Daten auf Duplikate.
+
+Nach einem Abbruch nicht sofort erneut schreiben. Bewahren Sie den Bericht, beide Dateien und die Sicherung `.before-oblik-…` auf. Prüfen Sie das Ergebnis an einer weiteren Kopie. Automatische Wiederherstellung und der vollständige Wechsel zwischen 1C und Oblik sind noch nicht bestätigt.
+
+[Änderungsübersicht](../../releases/v0.10.3.md)
 
 ## Sprache
 Wählen Sie die Sprache oben rechts in der Datenbankliste. Die Wahl wird gespeichert. Übersetzt wird nur die Anzeige des Programms: Namen von Konten, Belegen und Feldern aus der 1C-Konfiguration sowie Stammdaten bleiben wie in der Datenbank.
@@ -83,7 +97,11 @@ Die Schaltfläche oben rechts legt das Datum fest, bis zu dem (einschließlich) 
 
 ## Schreiben und Buchen in der 1C-Basis
 
-Testzweig. Schließen Sie 1C und wählen Sie zum Buchen oder Stornieren nur eine separate Kopie von 1Cv8.1CD. Daneben wird eine vollständige Sicherung angelegt. Die beiden neuesten bleiben erhalten. „Aus Beleg erstellen“ übernimmt Felder des gewählten Belegs. Die Übertragung neuer Belege ohne Vorlage und neuer Lohnbelege ist in 1C noch zu prüfen. Prüfen Sie jedes Ergebnis.
+Schließen Sie 1C und wählen Sie zum Buchen oder Stornieren nur eine separate Kopie von 1Cv8.1CD. Daneben wird eine vollständige Sicherung angelegt. Die beiden neuesten bleiben erhalten. „Aus Beleg erstellen“ übernimmt Felder des gewählten Belegs. Die Übertragung neuer Belege ohne Vorlage und neuer Lohnbelege ist in 1C noch zu prüfen. Prüfen Sie jedes Ergebnis.
+
+Bei der Belegauswahl für 1C erscheint das Unternehmen oder bei fehlendem Namen seine ID. Vor dem Schreiben muss jede angegebene Unternehmens-ID in der 1C-Kopie genau einen aktiven Treffer haben. Sonst stoppt der gesamte Vorgang. Der Bericht unterscheidet neue und bereits vorhandene Belege in der 1C-Kopie und zeigt das Buchungsergebnis separat.
+
+Einzelne Belegvorgänge in einer 1CD-Kopie sind möglich. Ein vollständiger Export fehlt. Prüfen Sie jeden Beleg im Bericht und in 1C. Umsatzsteuer, Urlaubs- und Krankengeld, Warenverkauf und gesetzliche Meldungen sind noch unvollständig.
 
 Wählen Sie einen oder mehrere Belege aus. Es gibt keine Vorauswahl. Prüfen Sie die Liste vor der Bestätigung, auch beim Storno. Personalverfügungen, Stundenzettel und Einstellungen bleiben in Oblik. Vorhandene Belege werden nicht überschrieben. Bei Abweichungen in unterstützten Kopffeldern entfällt die Buchung. Bericht, Beträge und Positionen in der Testkopie prüfen.
 

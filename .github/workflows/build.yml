@@ -20,7 +20,24 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Разовий запуск штатної стабільної збірки за рішенням власника для 0.10.3.
+  # Перевіряємо попередній main і поточну вершину перед workflow_dispatch.
+  stable-0103:
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == 'a1501728fc23d18dca25ad562c0c589d5f1b5631' && github.event.head_commit.message == 'Oblik 0.10.3 — стабільний випуск 0.10-r3 та документація вісьмома мовами' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Запустити стабільну збірку 0.10.3 з main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          gh workflow run build.yml --repo "$GITHUB_REPOSITORY" --ref main -f stable=true
+
   revision:
+    if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == 'a1501728fc23d18dca25ad562c0c589d5f1b5631' && github.event.head_commit.message == 'Oblik 0.10.3 — стабільний випуск 0.10-r3 та документація вісьмома мовами') }}
     runs-on: ubuntu-latest
     outputs:
       display: ${{ steps.number.outputs.display }}
@@ -140,8 +157,8 @@ jobs:
 
   # Усе, що скомпільоване, іде в реліз (рішення власника). Релізи не видаляються.
   release:
-    needs: [revision, test-and-build]
-    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+    needs: [revision, test-and-build, cash-pdf]
+    if: ${{ !cancelled() && needs.revision.result == 'success' && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -155,6 +172,7 @@ jobs:
       - name: Реліз
         env:
           GH_TOKEN: ${{ github.token }}
+          PDF_RESULT: ${{ needs.cash-pdf.result }}
           BUILD_RESULT: ${{ needs.test-and-build.result }}
           REVISION: ${{ needs.revision.outputs.display }}
           STABLE: ${{ inputs.stable }}
@@ -179,8 +197,16 @@ jobs:
             # лише з main і лише коли всі перевірки та обидві збірки успішні
             [ "$GITHUB_REF_NAME" = "main" ] || { echo "Стабільний випуск лише з main"; exit 1; }
             [ "$BUILD_RESULT" = "success" ] || { echo "Збірка не пройшла"; exit 1; }
+            test "$PDF_RESULT" = success
+            test "$(find dist -type f | wc -l)" -eq 7
             gh release create "v$version" dist/* --latest --target "$GITHUB_SHA" \
               --title "Oblik $version" --notes-file "docs/releases/v$version.md"
+            mkdir verify-stable
+            gh release download "v$version" --dir verify-stable
+            cmp dist/SHA256SUMS.txt verify-stable/SHA256SUMS.txt
+            (cd verify-stable && sha256sum -c SHA256SUMS.txt)
+            for archive in verify-stable/*-portable.zip; do unzip -tq "$archive"; done
+            test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "v$version"
             exit 0
           fi
           tag="v${REVISION}"
@@ -203,6 +229,7 @@ jobs:
           bash tools/verify_release.sh "$tag"
 
   cash-pdf:
+    needs: revision
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

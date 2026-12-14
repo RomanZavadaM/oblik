@@ -1,8 +1,22 @@
 # Guide d’utilisation
 
-**Changements en test depuis v0.8.1. Travaillez sur une copie distincte des données.**
+**Oblik 0.10.3 · Version stable**
 
 🇺🇦 [Українська](../../GUIDE.md) · 🇬🇧 [English](../en/GUIDE.md) · 🇩🇪 [Deutsch](../de/GUIDE.md) · 🇪🇸 [Español](../es/GUIDE.md) · 🇫🇷 [Français](../fr/GUIDE.md) · 🇰🇷 [한국어](../ko/GUIDE.md) · 🇯🇵 [日本語](../ja/GUIDE.md) · 🇨🇳 [简体中文](../zh-CN/GUIDE.md)
+
+## Vérification de la source et mise à jour
+
+Sous Windows x64, choisissez l’installeur `.exe` ou le ZIP portable. Sur Mac Apple Silicon, choisissez `.dmg` ou ZIP. Les fichiers ne sont pas signés. Comparez le SHA-256 à `SHA256SUMS.txt`.
+
+**L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas automatiquement à jour `1Cv8.1CD`. Fermez 1C et travaillez sur une copie séparée. N’ouvrez jamais la même base dans les deux applications à la fois.**
+
+Avant la mise à jour, sauvegardez `.oblik` et conservez le fichier 1CD d’origine à part. L’import compare les empreintes SHA-256 avant et après lecture. Cette étape prend du temps sur les grandes bases. Oblik vérifie le fichier avant toute écriture ou annulation de validation et enregistre la nouvelle empreinte en cas de succès.
+
+Si la base a changé, arrêtez-vous. Conservez les deux fichiers, importez une copie récente du fichier 1CD sous un autre nom et comparez pièces et soldes. Les anciennes bases sans empreinte et les imports `.dt` restent consultables, mais l’écriture dans 1CD est bloquée. Recherchez les doublons avant de transférer vos données.
+
+Après une interruption, ne relancez pas immédiatement l’écriture. Gardez le rapport, les deux fichiers et la sauvegarde `.before-oblik-…`. Vérifiez le résultat sur une autre copie. La récupération automatique et le cycle complet entre 1C et Oblik restent à valider.
+
+[Résumé des changements](../../releases/v0.10.3.md)
 
 ## Langue
 Choisissez la langue en haut à droite de la liste des bases. Le choix est mémorisé. Seul l’affichage du programme est traduit : les noms de comptes, documents et champs issus de la configuration 1C et les données des référentiels restent tels que dans la base.
@@ -83,7 +97,11 @@ Le bouton en haut à droite fixe la date jusqu’à laquelle (incluse) les modif
 
 ## Écriture et validation dans la base 1C
 
-Branche de test. Fermez 1C et choisissez uniquement une copie distincte de 1Cv8.1CD pour comptabiliser ou annuler. Une sauvegarde complète est créée dans le même dossier. Les deux dernières sont conservées. « Créer à partir du document » reprend les champs du document choisi. Le transfert des pièces sans source et des nouvelles pièces de paie reste à vérifier dans 1C. Examinez chaque résultat.
+Fermez 1C et choisissez uniquement une copie distincte de 1Cv8.1CD pour comptabiliser ou annuler. Une sauvegarde complète est créée dans le même dossier. Les deux dernières sont conservées. « Créer à partir du document » reprend les champs du document choisi. Le transfert des pièces sans source et des nouvelles pièces de paie reste à vérifier dans 1C. Examinez chaque résultat.
+
+La sélection des documents pour 1C affiche l’entreprise ou son identifiant si le nom manque. Avant toute écriture, chaque identifiant d’entreprise renseigné doit correspondre à une seule entreprise active dans la copie 1C. Sinon, le lot entier est bloqué. Le rapport distingue les documents ajoutés de ceux déjà présents dans la copie 1C et indique séparément le résultat de la comptabilisation.
+
+Certaines opérations sur les pièces sont disponibles dans une copie 1CD. L’export complet de la base reste indisponible. Contrôlez chaque résultat dans le rapport et dans 1C. La TVA, les congés payés, les indemnités maladie, les ventes de marchandises et les déclarations réglementaires restent incomplètes.
 
 Sélectionnez un ou plusieurs documents. Rien n’est présélectionné. Vérifiez la liste avant confirmation, y compris pour une annulation. Les décisions RH, feuilles de temps et paramètres restent dans Oblik. Les documents existants ne sont pas écrasés. La comptabilisation est ignorée si les champs d’en-tête pris en charge diffèrent. Vérifiez le rapport, les montants et les lignes dans la copie de test.
 

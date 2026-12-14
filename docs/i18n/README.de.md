@@ -1,4 +1,4 @@
-# oblik
+# Oblik
 
 🇺🇦 [Українська](../../README.md) · 🇬🇧 [English](README.en.md) · 🇩🇪 [Deutsch](README.de.md) · 🇪🇸 [Español](README.es.md) · 🇫🇷 [Français](README.fr.md) · 🇰🇷 [한국어](README.ko.md) · 🇯🇵 [日本語](README.ja.md) · 🇨🇳 [简体中文](README.zh-CN.md)
 
@@ -8,9 +8,11 @@ Desktop-Buchhaltung in Rust für Windows und macOS. Ohne Server; jedes Unternehm
 
 **[⬇ Herunterladen](https://github.com/RomanZavadaM/oblik/releases/latest)** — Windows: `*_windows-x64-portable.zip` entpacken und `oblik.exe` starten (WebView2 nötig). macOS (Apple Silicon): `*_macos-arm64-portable.zip`. Die Builds sind nicht signiert.
 
-## Im Testzweig · `step1-import`
+## Stabile Version · 0.10.3
 
-**Teständerungen seit v0.8.1. Nur mit einer separaten Datenkopie arbeiten.**
+**Der Import legt eine eigene Datei `.oblik` an. Änderungen darin aktualisieren `1Cv8.1CD` nicht automatisch. Schließen Sie 1C und arbeiten Sie mit einer separaten Kopie. Öffnen Sie die Datenbank nie gleichzeitig in beiden Programmen.**
+
+Sichern Sie vor dem Update die Datei `.oblik` und verwahren Sie die ursprüngliche 1CD getrennt. Der Import vergleicht die SHA-256-Prüfsumme vor und nach dem Lesen. Bei großen Dateien dauert das länger. Vor dem Schreiben oder Aufheben einer Buchung prüft Oblik die Datei erneut und speichert nach Erfolg die neue Prüfsumme.
 
 Die Unternehmensauswahl der Saldenliste gilt auch für Kontoblatt und Analyse. Im Kassenbuch lassen sich Währung, erste Blattnummer und Zeilenzahl wählen sowie doppelte Belegnummern finden. Bei negativem Kassenbestand in Landeswährung erscheint vor der Auszahlung ein Hinweis.
 
@@ -18,9 +20,9 @@ Der Stundenzettel markiert zu prüfende Tage. Zeiterfassung, Beitragsprüfung un
 
 Leere Belege und Belege auf Grundlage vorhandener Daten werden getrennt erstellt. Beim Export werden Felder und Dateistruktur geprüft. Die Übernahme neuer Belege in 1C ist noch zu prüfen.
 
-[Änderungsübersicht](../releases/test-step1.md)
+[Änderungsübersicht](../releases/v0.10.3.md)
 
-## Funktionen · v0.8.1
+## Funktionen · v0.10.3
 - Buchhaltungsbereiche in der linken Leiste und der Hinweis „Ablauf“ mit der Reihenfolge der Belege je Bereich;
 - Import aus 1C: `.dt`-Export oder Datei `1Cv8.1CD` (8.2.14);
 - Saldenliste, Kontenblätter und Belegansicht, Analytik, Journale, Suche;
@@ -38,8 +40,8 @@ Leere Belege und Belege auf Grundlage vorhandener Daten werden getrennt erstellt
 - Kassenbuch (KO-4) und Journal der Kassenbelege (KO-3);
 - erfasste Belege direkt in eine Kopie der 1C-Basis (`1Cv8.1CD`) schreiben, buchen und Buchung aufheben;
 
-## Noch nicht vorhanden · v0.8.1
-MwSt., Urlaubs- und Krankengeld, Warenverkauf, gesetzliche Berichte, weitere Formulare; in die 1C-Basis gelangen nur Kopien vorhandener Belege; die Übertragung neuer Lohnbelege ist noch nicht geprüft. **An einer Datenkopie prüfen.**
+## Noch nicht vorhanden · v0.10.3
+Einzelne Belegvorgänge in einer 1CD-Kopie sind möglich. Ein vollständiger Export fehlt. Prüfen Sie jeden Beleg im Bericht und in 1C. Umsatzsteuer, Urlaubs- und Krankengeld, Warenverkauf und gesetzliche Meldungen sind noch unvollständig.
 
 📘 [Benutzerhandbuch](de/GUIDE.md)
 

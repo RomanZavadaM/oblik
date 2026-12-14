@@ -2209,7 +2209,7 @@ dependencies = [
 
 [[package]]
 name = "oblik-app"
-version = "0.8.1"
+version = "0.10.3"
 dependencies = [
  "oblik-core",
  "oblik-import-1c",
@@ -2222,7 +2222,7 @@ dependencies = [
 
 [[package]]
 name = "oblik-core"
-version = "0.8.1"
+version = "0.10.3"
 dependencies = [
  "crc32fast",
  "oblik-storage",
@@ -2233,7 +2233,7 @@ dependencies = [
 
 [[package]]
 name = "oblik-import-1c"
-version = "0.8.1"
+version = "0.10.3"
 dependencies = [
  "flate2",
  "oblik-storage",
@@ -2244,7 +2244,7 @@ dependencies = [
 
 [[package]]
 name = "oblik-storage"
-version = "0.8.1"
+version = "0.10.3"
 dependencies = [
  "rusqlite",
  "serde",

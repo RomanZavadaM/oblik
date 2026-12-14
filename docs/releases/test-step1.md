@@ -1,5 +1,13 @@
 ## 🇺🇦 Українська
 
+**[0.10.3](v0.10.3.md) · Стабільна версія**
+
+Імпорт створює окремий файл `.oblik`. Зміни в ньому не оновлюють `1Cv8.1CD` автоматично. Закрийте 1С і працюйте з окремою копією. Не відкривайте одну базу одночасно в обох програмах.
+
+- 0.10-r3 — Перед оновленням зробіть копію `.oblik` і збережіть вихідну 1CD окремо. Імпорт звіряє SHA-256 файла до й після читання. Для великої бази це потребує додаткового часу. Перед записом або скасуванням проведення Oblik повторно перевіряє файл. Після успішної операції зберігається новий відбиток.
+  Якщо база змінилася, зупиніться. Збережіть обидва файли, імпортуйте актуальну копію 1CD під новою назвою й звірте документи та залишки. У старій базі без відбитка або після імпорту `.dt` перегляд залишається доступним, а запис у 1CD заблоковано. Перед перенесенням власних даних перевірте дублікати.
+- 0.9-r9 — Для проведених КО-1 і КО-2 друкуються облікові дані. Попередні ручні правки можна переглянути окремо. Звірте суму з проводками у валюті документа. У КО-1 перевірте вносителя в ордері й квитанції. Програма не заповнює порожнє поле назвою контрагента. У касовій відомості перевірте табельні номери.
+
 - На штучному файлі 1CD перевіряємо, що підприємство з позначкою видалення зупиняє передачу та скасування проведення до створення резерву.
 
 - Після переведення годинника назад програма зберігає щойно створений резерв 1С і ще один попередній.
@@ -39,6 +47,14 @@
 **Чому в списку два однакові номери?** Відкрийте «Банк і каса» → «Касова книга». Вкажіть початкову дату потрібного року й натисніть «Звірити номери». Навіть якщо вибрано лише березень, перевірка охопить увесь рік, окремо для кожного підприємства та виду ордера. Наприклад, серед номерів 001, 1 і 4 ви побачите два ордери з номером 1 і можливий пропуск 2–3. Натисніть номер або дату, щоб відкрити документ. Спочатку звірте його з паперовим примірником. Програма сама номерів не змінює.
 
 ## 🇬🇧 English
+
+**[0.10.3](v0.10.3.md) · Stable release**
+
+Import creates a separate `.oblik` file. Changes there do not automatically update `1Cv8.1CD`. Close 1C and work on a separate copy. Never open the same database in both applications at once.
+
+- 0.10-r3 — Before upgrading, back up `.oblik` and keep the original 1CD separately. Import compares the file’s SHA-256 before and after reading it. This takes extra time for large databases. Oblik checks again before writing or reversing a posting and saves a new fingerprint after success.
+  If the database changed, stop. Keep both files, import a current copy of the 1CD under a new name and compare documents and balances. Older databases without a fingerprint and `.dt` imports remain readable, but writing to 1CD is blocked. Check for duplicates before transferring local data.
+- 0.9-r9 — Posted KO-1 and KO-2 forms print from accounting records. You can view earlier manual edits separately. Compare the amount with postings in the document currency. Check the payer on both the KO-1 voucher and the receipt. An empty payer stays blank even if a counterparty exists. Check employee numbers on cash payroll sheets.
 
 - A synthetic 1CD test verifies that a deletion mark on the company blocks transfer and unposting before backup.
 
@@ -80,6 +96,14 @@
 
 ## 🇩🇪 Deutsch
 
+**[0.10.3](v0.10.3.md) · Stabile Version**
+
+Der Import legt eine eigene Datei `.oblik` an. Änderungen darin aktualisieren `1Cv8.1CD` nicht automatisch. Schließen Sie 1C und arbeiten Sie mit einer separaten Kopie. Öffnen Sie die Datenbank nie gleichzeitig in beiden Programmen.
+
+- 0.10-r3 — Sichern Sie vor dem Update die Datei `.oblik` und verwahren Sie die ursprüngliche 1CD getrennt. Der Import vergleicht die SHA-256-Prüfsumme vor und nach dem Lesen. Bei großen Dateien dauert das länger. Vor dem Schreiben oder Aufheben einer Buchung prüft Oblik die Datei erneut und speichert nach Erfolg die neue Prüfsumme.
+  Bei geänderter Datenbank halten Sie an. Bewahren Sie beide Dateien auf, importieren Sie eine aktuelle 1CD-Kopie unter neuem Namen und vergleichen Sie Belege und Salden. Alte Datenbanken ohne Prüfsumme und `.dt`-Importe bleiben lesbar. Schreiben in 1CD ist dann gesperrt. Prüfen Sie vor der Übernahme eigener Daten auf Duplikate.
+- 0.9-r9 — Gebuchte KO-1 und KO-2 werden aus den Buchungsdaten gedruckt. Frühere manuelle Änderungen lassen sich separat ansehen. Vergleichen Sie die Beträge in Belegwährung. Prüfen Sie den Einzahler auf KO-1 und Quittung. Ein leeres Feld wird nicht durch den Geschäftspartner ersetzt. Prüfen Sie die Personalnummern auf der Barauszahlungsliste.
+
 - Ein Test mit einer künstlichen 1CD-Datei prüft, dass eine Löschmarkierung beim Unternehmen die Übertragung und die Aufhebung der Buchung vor der Sicherung stoppt.
 
 - Auch nach dem Zurückstellen der Uhr bleiben die neue 1C-Sicherung und eine frühere Sicherung erhalten.
@@ -119,6 +143,14 @@
 **Warum erscheint eine Nummer zweimal?** Unter Bank und Kasse das Kassenbuch öffnen, Startdatum wählen und Nummern prüfen. Auch bei einer Auswahl für März gilt das ganze Jahr je Unternehmen und Belegart. 001, 1 und 4 ergeben zweimal 1 und eine mögliche Lücke 2–3. Nummer oder Datum anklicken und mit dem Papierbeleg vergleichen. Die Nummern bleiben unverändert.
 
 ## 🇪🇸 Español
+
+**[0.10.3](v0.10.3.md) · Versión estable**
+
+La importación crea un archivo `.oblik` independiente. Los cambios no actualizan automáticamente `1Cv8.1CD`. Cierre 1C y trabaje con una copia separada. Nunca abra la misma base en ambas aplicaciones a la vez.
+
+- 0.10-r3 — Antes de actualizar, haga una copia de `.oblik` y conserve aparte el 1CD original. La importación compara el SHA-256 antes y después de leer el archivo. En bases grandes lleva más tiempo. Oblik vuelve a comprobarlo antes de escribir o anular una contabilización y guarda la nueva huella si la operación termina correctamente.
+  Si la base cambió, deténgase. Conserve ambos archivos, importe una copia actual de 1CD con otro nombre y coteje documentos y saldos. Las bases antiguas sin huella y las importaciones `.dt` se pueden consultar, pero se bloquea la escritura en 1CD. Compruebe posibles duplicados antes de transferir datos propios.
+- 0.9-r9 — Los formularios KO-1 y KO-2 contabilizados se imprimen con los datos contables. Las ediciones anteriores se consultan aparte. Compare los importes en la moneda del documento. Compruebe el pagador tanto en el KO-1 como en el recibo. Si está vacío, no se sustituye por la contraparte. Revise los números de empleado en la nómina en efectivo.
 
 - Una prueba con un archivo 1CD simulado verifica que una empresa marcada para eliminar bloquea el envío y la anulación del registro antes de crear la copia de seguridad.
 
@@ -160,6 +192,14 @@
 
 ## 🇫🇷 Français
 
+**[0.10.3](v0.10.3.md) · Version stable**
+
+L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas automatiquement à jour `1Cv8.1CD`. Fermez 1C et travaillez sur une copie séparée. N’ouvrez jamais la même base dans les deux applications à la fois.
+
+- 0.10-r3 — Avant la mise à jour, sauvegardez `.oblik` et conservez le fichier 1CD d’origine à part. L’import compare les empreintes SHA-256 avant et après lecture. Cette étape prend du temps sur les grandes bases. Oblik vérifie le fichier avant toute écriture ou annulation de validation et enregistre la nouvelle empreinte en cas de succès.
+  Si la base a changé, arrêtez-vous. Conservez les deux fichiers, importez une copie récente du fichier 1CD sous un autre nom et comparez pièces et soldes. Les anciennes bases sans empreinte et les imports `.dt` restent consultables, mais l’écriture dans 1CD est bloquée. Recherchez les doublons avant de transférer vos données.
+- 0.9-r9 — Les pièces KO-1 et KO-2 validées sont imprimées à partir des données comptables. Les modifications manuelles antérieures restent consultables séparément. Comparez les montants dans la devise de la pièce. Vérifiez le nom du déposant sur le KO-1 et le reçu. Le tiers ne remplace pas un déposant absent. Vérifiez les matricules sur la feuille de paie en espèces.
+
 - Un test sur un fichier 1CD fictif vérifie qu’une entreprise marquée pour suppression bloque le transfert et la dévalidation avant la sauvegarde.
 
 - Même si l’horloge est retardée, la nouvelle sauvegarde 1C et une sauvegarde précédente sont conservées.
@@ -199,6 +239,14 @@
 **Pourquoi un numéro apparaît-il deux fois ?** Dans Banque et caisse, ouvrez le livre de caisse, choisissez une date de début et vérifiez les numéros. Même pour mars, le contrôle porte sur l’année entière par entreprise et type de pièce. Avec 001, 1 et 4, le 1 apparaît deux fois et 2–3 pourraient manquer. Cliquez sur le numéro ou la date et comparez avec le papier. Aucune renumérotation.
 
 ## 🇰🇷 한국어
+
+**[0.10.3](v0.10.3.md) · 안정 버전**
+
+가져오면 별도의 `.oblik` 파일이 생성됩니다. 여기서 수정해도 `1Cv8.1CD`가 자동으로 갱신되지는 않습니다. 1C를 종료하고 별도 사본으로 작업하세요. 두 프로그램에서 같은 데이터베이스를 동시에 열지 마세요.
+
+- 0.10-r3 — 업데이트 전에 `.oblik`을 백업하고 원본 1CD를 따로 보관하세요. 가져오기 전후에 파일의 SHA-256을 비교하므로 큰 파일은 시간이 더 걸립니다. Oblik은 기록 또는 전기 취소 전에 다시 확인하고 성공하면 새 지문을 저장합니다.
+  데이터베이스가 변경되었다면 작업을 중단하세요. 두 파일을 보관한 뒤 최신 1CD 사본을 새 이름으로 가져와 문서와 잔액을 대조하세요. 지문이 없는 이전 데이터베이스와 `.dt`로 가져온 자료는 조회할 수 있지만 1CD에 쓸 수 없습니다. 자체 데이터를 옮기기 전에 중복을 확인하세요.
+- 0.9-r9 — 전기된 KO-1과 KO-2는 회계 데이터로 인쇄됩니다. 이전 수동 수정본은 따로 볼 수 있습니다. 문서 통화 기준으로 분개 금액과 대조하세요. KO-1과 영수증의 입금자를 모두 확인하세요. 입금자가 비어 있어도 거래처 이름으로 대체하지 않습니다. 현금 급여 지급 명세서의 사번도 확인하세요.
 
 - 모의 1CD 파일로 삭제 표시된 회사의 전송과 전기 취소가 백업 전에 차단되는지 확인합니다.
 
@@ -240,6 +288,14 @@
 
 ## 🇯🇵 日本語
 
+**[0.10.3](v0.10.3.md) · 安定版**
+
+インポートすると別の `.oblik` ファイルが作成されます。変更は `1Cv8.1CD` に自動反映されません。1C を終了し、別のコピーで作業してください。両方のアプリで同じデータベースを同時に開かないでください。
+
+- 0.10-r3 — 更新前に `.oblik` をバックアップし、元の 1CD を別に保管します。インポート時に読み取り前後の SHA-256 を比較するため、大きなファイルでは時間がかかります。書き込みや転記取消の前にも照合し、成功後に新しい値を保存します。
+  データベースが変更された場合は作業を止めます。両ファイルを残し、最新の 1CD のコピーを別名で取り込んで伝票と残高を照合します。照合値がない旧データベースや `.dt` からの取込結果は閲覧できますが、1CD には書き込めません。独自データの移行前に重複を確認してください。
+- 0.9-r9 — 転記済みの KO-1 と KO-2 は会計データから印刷します。過去の手修正は別に表示できます。伝票通貨で仕訳額を照合し、KO-1 と受領証の入金者を確認します。空欄は取引先名で補いません。給与の現金支払明細では従業員番号を確認してください。
+
 - テスト用 1CD ファイルで、会社に削除マークがある場合に転送と転記取消がバックアップ前に停止することを確認します。
 
 - 時計を戻した場合でも、今回の 1C バックアップと以前の 1 件を保持します。
@@ -279,6 +335,14 @@
 **同じ番号が二つあるのはなぜですか？** 銀行と現金から現金出納帳を開き、開始日を選んで番号を照合します。3月だけを選んでも会社・伝票種別ごとにその年全体を確認します。001、1、4なら1が二つ、2～3が欠番の候補です。番号か日付で開き原票と照合してください。番号は自動変更されません。
 
 ## 🇨🇳 简体中文
+
+**[0.10.3](v0.10.3.md) · 稳定版**
+
+导入会创建独立的 `.oblik` 文件。所做的修改不会自动更新 `1Cv8.1CD`。请关闭 1C，使用单独的副本进行操作。不要在两个应用中同时打开同一数据库。
+
+- 0.10-r3 — 升级前请备份 `.oblik`，并单独保留原始 1CD 文件。导入时会比较读取前后的 SHA-256，大型文件需要更多时间。Oblik 在写入或取消过账前再次校验，成功后保存新的指纹。
+  如果数据库已更改，请停止操作。保留两个文件，以新名称导入最新的 1CD 副本，并核对单据和余额。没有指纹的旧数据库和从 `.dt` 导入的数据仍可查看，但无法写入 1CD。迁移自有数据前请检查重复记录。
+- 0.9-r9 — 已过账的 KO-1 和 KO-2 使用会计数据打印。以前的手动修改可单独查看。请按单据币种核对分录金额，并检查 KO-1 和收据上的缴款人。缴款人为空时不会用往来单位名称填充。请核对现金工资发放表中的员工编号。
 
 - 使用模拟 1CD 文件验证企业标记为删除时，传输和取消过账均在备份前停止。
 

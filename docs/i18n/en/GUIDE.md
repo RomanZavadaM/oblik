@@ -1,8 +1,22 @@
 # User guide
 
-**Test changes since v0.8.1. Use a separate copy of your data.**
+**Oblik 0.10.3 · Stable release**
 
 🇺🇦 [Українська](../../GUIDE.md) · 🇬🇧 [English](../en/GUIDE.md) · 🇩🇪 [Deutsch](../de/GUIDE.md) · 🇪🇸 [Español](../es/GUIDE.md) · 🇫🇷 [Français](../fr/GUIDE.md) · 🇰🇷 [한국어](../ko/GUIDE.md) · 🇯🇵 [日本語](../ja/GUIDE.md) · 🇨🇳 [简体中文](../zh-CN/GUIDE.md)
+
+## Source verification and upgrades
+
+For Windows x64 choose the `.exe` installer or portable ZIP. For Apple Silicon Macs choose `.dmg` or ZIP. Builds are unsigned. Compare the download’s SHA-256 with `SHA256SUMS.txt`.
+
+**Import creates a separate `.oblik` file. Changes there do not automatically update `1Cv8.1CD`. Close 1C and work on a separate copy. Never open the same database in both applications at once.**
+
+Before upgrading, back up `.oblik` and keep the original 1CD separately. Import compares the file’s SHA-256 before and after reading it. This takes extra time for large databases. Oblik checks again before writing or reversing a posting and saves a new fingerprint after success.
+
+If the database changed, stop. Keep both files, import a current copy of the 1CD under a new name and compare documents and balances. Older databases without a fingerprint and `.dt` imports remain readable, but writing to 1CD is blocked. Check for duplicates before transferring local data.
+
+After an interruption, do not retry immediately. Keep the report, both files and the `.before-oblik-…` backup. Check the result on another copy. Automatic crash recovery and a full round trip between 1C and Oblik have not been verified.
+
+[Change summary](../../releases/v0.10.3.md)
 
 ## Language
 Choose the language at the top right of the database list. The choice is remembered. Only what the program displays is translated: account, document and field names from the 1C configuration and catalog data stay as they are in the database.
@@ -83,7 +97,11 @@ The button at the top right sets the date through which (inclusive) changes are 
 
 ## Writing and posting in the 1C base
 
-Test branch. Close 1C and select only a separate copy of 1Cv8.1CD before posting or reversing entries. A full backup is created alongside it. The two latest backups are retained. “Create from document” carries over fields from the selected document. Transfers of new documents without a source and new payroll documents still need verification in 1C. Review each result.
+Close 1C and select only a separate copy of 1Cv8.1CD before posting or reversing entries. A full backup is created alongside it. The two latest backups are retained. “Create from document” carries over fields from the selected document. Transfers of new documents without a source and new payroll documents still need verification in 1C. Review each result.
+
+The 1C document picker shows the company or its ID if the name is missing. Before writing, each explicitly selected company ID must match exactly one active company in the 1C copy. Otherwise the entire batch stops. Each report line distinguishes newly added documents from those already in the 1C copy and shows the posting result separately.
+
+Only selected document operations on a 1CD copy are supported. Full database export is unavailable. Review each document result and verify it in 1C. VAT, vacation and sick pay, sales of goods and statutory reporting remain incomplete.
 
 Select one or more documents. Nothing is selected initially. Review the list before confirming. The same selection rules apply to unposting. Oblik personnel orders, timesheets and settings stay local. Existing documents are not overwritten. Posting is skipped if supported header fields differ. Check the report, amounts and line items in the test copy.
 

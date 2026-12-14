@@ -1,8 +1,22 @@
 # Guía de usuario
 
-**Cambios de prueba desde v0.8.1. Utilice una copia independiente de los datos.**
+**Oblik 0.10.3 · Versión estable**
 
 🇺🇦 [Українська](../../GUIDE.md) · 🇬🇧 [English](../en/GUIDE.md) · 🇩🇪 [Deutsch](../de/GUIDE.md) · 🇪🇸 [Español](../es/GUIDE.md) · 🇫🇷 [Français](../fr/GUIDE.md) · 🇰🇷 [한국어](../ko/GUIDE.md) · 🇯🇵 [日本語](../ja/GUIDE.md) · 🇨🇳 [简体中文](../zh-CN/GUIDE.md)
+
+## Verificación del origen y actualización
+
+Para Windows x64 elija el instalador `.exe` o el ZIP portátil. Para Mac con Apple Silicon elija `.dmg` o ZIP. Los paquetes no están firmados. Compare el SHA-256 con `SHA256SUMS.txt`.
+
+**La importación crea un archivo `.oblik` independiente. Los cambios no actualizan automáticamente `1Cv8.1CD`. Cierre 1C y trabaje con una copia separada. Nunca abra la misma base en ambas aplicaciones a la vez.**
+
+Antes de actualizar, haga una copia de `.oblik` y conserve aparte el 1CD original. La importación compara el SHA-256 antes y después de leer el archivo. En bases grandes lleva más tiempo. Oblik vuelve a comprobarlo antes de escribir o anular una contabilización y guarda la nueva huella si la operación termina correctamente.
+
+Si la base cambió, deténgase. Conserve ambos archivos, importe una copia actual de 1CD con otro nombre y coteje documentos y saldos. Las bases antiguas sin huella y las importaciones `.dt` se pueden consultar, pero se bloquea la escritura en 1CD. Compruebe posibles duplicados antes de transferir datos propios.
+
+Tras una interrupción, no repita la operación de inmediato. Guarde el informe, ambos archivos y la copia `.before-oblik-…`. Verifique el resultado en otra copia. La recuperación automática y el ciclo completo entre 1C y Oblik siguen sin verificarse.
+
+[Resumen de cambios](../../releases/v0.10.3.md)
 
 ## Idioma
 Elija el idioma arriba a la derecha en la lista de bases. La elección se recuerda. Solo se traduce lo que muestra el programa: los nombres de cuentas, documentos y campos de la configuración 1C y los datos de catálogos quedan como en la base.
@@ -83,7 +97,11 @@ El botón de arriba a la derecha fija la fecha hasta la que (inclusive) no se pe
 
 ## Escritura y contabilización en la base 1C
 
-Rama de prueba. Cierre 1C y seleccione solo una copia independiente de 1Cv8.1CD para contabilizar o anular. Se crea una copia de seguridad completa en la misma carpeta y se mantienen las dos últimas. «Crear a partir del documento» hereda campos del documento elegido. Falta verificar en 1C el envío de documentos sin origen y de nuevas nóminas. Revise cada resultado.
+Cierre 1C y seleccione solo una copia independiente de 1Cv8.1CD para contabilizar o anular. Se crea una copia de seguridad completa en la misma carpeta y se mantienen las dos últimas. «Crear a partir del documento» hereda campos del documento elegido. Falta verificar en 1C el envío de documentos sin origen y de nuevas nóminas. Revise cada resultado.
+
+El selector de documentos para 1C muestra la empresa o su ID si falta el nombre. Antes de guardar, cada ID de empresa indicado debe tener una única coincidencia activa en la copia de 1C. De lo contrario, se detiene todo el lote. El informe distingue los documentos nuevos de los existentes en la copia de 1C y muestra aparte el resultado de contabilización.
+
+Se admiten operaciones con determinados documentos en una copia 1CD. No hay exportación completa. Revise cada resultado en el informe y en 1C. El IVA, las vacaciones, las bajas por enfermedad, las ventas de mercancías y los informes oficiales siguen incompletos.
 
 Seleccione uno o varios documentos. No hay selección inicial. Revise la lista antes de confirmar, también al anular. Las órdenes de personal, los partes horarios y los ajustes quedan en Oblik. No se sobrescriben documentos existentes. Si difieren los campos de cabecera admitidos, se omite la contabilización. Compruebe el informe, los importes y las líneas en la copia de prueba.
 

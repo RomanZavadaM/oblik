@@ -1,4 +1,4 @@
-# oblik
+# Oblik
 
 🇺🇦 [Українська](../../README.md) · 🇬🇧 [English](README.en.md) · 🇩🇪 [Deutsch](README.de.md) · 🇪🇸 [Español](README.es.md) · 🇫🇷 [Français](README.fr.md) · 🇰🇷 [한국어](README.ko.md) · 🇯🇵 [日本語](README.ja.md) · 🇨🇳 [简体中文](README.zh-CN.md)
 
@@ -8,9 +8,11 @@ Contabilidad de escritorio en Rust para Windows y macOS. Sin servidor; cada empr
 
 **[⬇ Descargar](https://github.com/RomanZavadaM/oblik/releases/latest)** — Windows: `*_windows-x64-portable.zip`, descomprima y ejecute `oblik.exe` (requiere WebView2). macOS (Apple Silicon): `*_macos-arm64-portable.zip`. Sin firma.
 
-## En la rama de prueba · `step1-import`
+## Versión estable · 0.10.3
 
-**Cambios de prueba desde v0.8.1. Utilice una copia independiente de los datos.**
+**La importación crea un archivo `.oblik` independiente. Los cambios no actualizan automáticamente `1Cv8.1CD`. Cierre 1C y trabaje con una copia separada. Nunca abra la misma base en ambas aplicaciones a la vez.**
+
+Antes de actualizar, haga una copia de `.oblik` y conserve aparte el 1CD original. La importación compara el SHA-256 antes y después de leer el archivo. En bases grandes lleva más tiempo. Oblik vuelve a comprobarlo antes de escribir o anular una contabilización y guarda la nueva huella si la operación termina correctamente.
 
 La empresa del balance se mantiene en la ficha y el análisis. El libro de caja permite elegir moneda, número inicial y filas por hoja y detectar números repetidos. El programa avisa si un pago deja saldo negativo en moneda nacional.
 
@@ -18,9 +20,9 @@ El parte señala días para revisar. Exporte a Excel el parte, la revisión de c
 
 Crear un documento vacío y basarlo en otro son acciones distintas. Se comprueban los campos y la estructura del archivo antes de exportar. Falta confirmar la aceptación de documentos nuevos en 1C.
 
-[Resumen de cambios](../releases/test-step1.md)
+[Resumen de cambios](../releases/v0.10.3.md)
 
-## Funciones · v0.8.1
+## Funciones · v0.10.3
 - áreas contables en un panel izquierdo y la ayuda «Orden de trabajo» con la secuencia de documentos de cada área;
 - importación desde 1C: exportación `.dt` o archivo `1Cv8.1CD` (8.2.14);
 - balance, mayor y fichas de documentos, analítica, diarios, búsqueda;
@@ -38,8 +40,8 @@ Crear un documento vacío y basarlo en otro son acciones distintas. Se comprueba
 - libro de caja (KO-4) y registro de órdenes de caja (KO-3);
 - escritura y contabilización de los documentos directamente en una copia de la base 1C (`1Cv8.1CD`) y su anulación;
 
-## Aún no disponible · v0.8.1
-IVA, vacaciones y bajas, venta de mercancías, informes oficiales, otros formularios; en la base 1C solo se escriben copias de documentos existentes; la transferencia de nóminas nuevas aún no está probada. **Compruebe con una copia de sus datos.**
+## Aún no disponible · v0.10.3
+Se admiten operaciones con determinados documentos en una copia 1CD. No hay exportación completa. Revise cada resultado en el informe y en 1C. El IVA, las vacaciones, las bajas por enfermedad, las ventas de mercancías y los informes oficiales siguen incompletos.
 
 📘 [Guía de usuario](es/GUIDE.md)
 

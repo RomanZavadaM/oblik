@@ -1,4 +1,4 @@
-# oblik
+# Oblik
 
 🇺🇦 [Українська](../../README.md) · 🇬🇧 [English](README.en.md) · 🇩🇪 [Deutsch](README.de.md) · 🇪🇸 [Español](README.es.md) · 🇫🇷 [Français](README.fr.md) · 🇰🇷 [한국어](README.ko.md) · 🇯🇵 [日本語](README.ja.md) · 🇨🇳 [简体中文](README.zh-CN.md)
 
@@ -8,9 +8,11 @@ Desktop accounting written in Rust for Windows and macOS. No server; each compan
 
 **[⬇ Download](https://github.com/RomanZavadaM/oblik/releases/latest)** — Windows: `*_windows-x64-portable.zip` — unpack and run `oblik.exe` (WebView2 required). macOS (Apple Silicon): `*_macos-arm64-portable.zip`. Builds are not signed.
 
-## In the test branch · `step1-import`
+## Stable release · 0.10.3
 
-**Test changes since v0.8.1. Use a separate copy of your data.**
+**Import creates a separate `.oblik` file. Changes there do not automatically update `1Cv8.1CD`. Close 1C and work on a separate copy. Never open the same database in both applications at once.**
+
+Before upgrading, back up `.oblik` and keep the original 1CD separately. Import compares the file’s SHA-256 before and after reading it. This takes extra time for large databases. Oblik checks again before writing or reversing a posting and saves a new fingerprint after success.
 
 Company selection in the trial balance carries into account cards and analytics. Choose currency, first sheet number and rows per sheet in the cash book and check voucher numbers for duplicates. A warning precedes a negative local-currency cash balance on payout.
 
@@ -18,9 +20,9 @@ The timesheet flags days for review. Export the timesheet, social contributions 
 
 Starting a blank document is separate from creating one based on an existing record. Export checks fields and file structure. Acceptance of new documents in 1C still needs verification.
 
-[Change summary](../releases/test-step1.md)
+[Change summary](../releases/v0.10.3.md)
 
-## Features · v0.8.1
+## Features · v0.10.3
 - accounting areas in a left panel and a “Workflow” hint showing the order of documents in each area;
 - import from 1C: a `.dt` export or the `1Cv8.1CD` file (8.2.14);
 - trial balance, account and document cards, analytics, journals, search;
@@ -38,8 +40,8 @@ Starting a blank document is separate from creating one based on an existing rec
 - cash book (KO-4) and register of cash orders (KO-3);
 - writing and posting entered documents straight into a copy of a 1C base (`1Cv8.1CD`), and unposting;
 
-## Not yet available · v0.8.1
-VAT, vacation and sick pay, sales of goods, statutory reports, other printed forms; only copies of existing documents are written into a 1C base; transferring new payroll accruals and payment sheets is not tested yet. **Verify on a copy of your data.**
+## Not yet available · v0.10.3
+Only selected document operations on a 1CD copy are supported. Full database export is unavailable. Review each document result and verify it in 1C. VAT, vacation and sick pay, sales of goods and statutory reporting remain incomplete.
 
 📘 [User guide](en/GUIDE.md)
 
