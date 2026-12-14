@@ -1,5 +1,7 @@
 ## 🇺🇦 Українська
 
+- Якщо дані або бланк змінилися після ручної правки, у вікні друку натисніть «Показати поточні дані». Кнопка «Показати мої правки» повертає збережений варіант. Друкується видимий варіант.
+
 - КО-1 і КО-2 звіряють суми за рахунками у валюті документа. КО-1 зберігає порожнє «Прийнято від». Утиліти 1CD для Windows завантажуються окремо з релізу.
 
 **Тестові зміни після v0.8.1. Працюйте тільки з окремою копією даних.**
@@ -11,6 +13,8 @@
 **Чому в списку два однакові номери?** Відкрийте «Банк і каса» → «Касова книга». Вкажіть початкову дату потрібного року й натисніть «Звірити номери». Навіть якщо вибрано лише березень, перевірка охопить увесь рік, окремо для кожного підприємства та виду ордера. Наприклад, серед номерів 001, 1 і 4 ви побачите два ордери з номером 1 і можливий пропуск 2–3. Натисніть номер або дату, щоб відкрити документ. Спочатку звірте його з паперовим примірником. Програма сама номерів не змінює.
 
 ## 🇬🇧 English
+
+- If data or the template changed after editing, select Show current data in print preview. Show my edits restores the saved view. The visible version prints.
 
 - KO-1 and KO-2 check amounts in the document currency. KO-1 preserves an empty payer field. Windows 1CD tools are a separate release download.
 
@@ -24,6 +28,8 @@
 
 ## 🇩🇪 Deutsch
 
+- Bei Änderungen an Daten oder Vorlage wählen Sie in der Druckansicht „Aktuelle Daten anzeigen“. „Meine Änderungen anzeigen“ zeigt die gespeicherte Fassung. Gedruckt wird die sichtbare Version.
+
 - KO-1 und KO-2 prüfen Beträge in der Belegwährung. Bei KO-1 bleibt ein leeres Einzahlerfeld leer. Die Windows-Tools für 1CD sind separat im Release verfügbar.
 
 **Teständerungen seit v0.8.1. Nur mit einer separaten Datenkopie arbeiten.**
@@ -35,6 +41,8 @@
 **Warum erscheint eine Nummer zweimal?** Unter Bank und Kasse das Kassenbuch öffnen, Startdatum wählen und Nummern prüfen. Auch bei einer Auswahl für März gilt das ganze Jahr je Unternehmen und Belegart. 001, 1 und 4 ergeben zweimal 1 und eine mögliche Lücke 2–3. Nummer oder Datum anklicken und mit dem Papierbeleg vergleichen. Die Nummern bleiben unverändert.
 
 ## 🇪🇸 Español
+
+- Si cambiaron los datos o la plantilla, pulse «Mostrar datos actuales» en la vista de impresión. «Mostrar mis cambios» recupera la vista guardada. Se imprime la versión visible.
 
 - KO-1 y KO-2 verifican los importes en la moneda del documento. KO-1 conserva vacío el campo del pagador si no se indicó. Las herramientas 1CD para Windows se descargan por separado.
 
@@ -48,6 +56,8 @@
 
 ## 🇫🇷 Français
 
+- Si les données ou le modèle ont changé, choisissez « Afficher les données actuelles » dans l’aperçu. « Afficher mes modifications » rétablit la vue enregistrée. La version visible sera imprimée.
+
 - KO-1 et KO-2 vérifient les montants dans la devise du document. KO-1 conserve le champ du payeur vide si aucun nom n’est saisi. Les outils 1CD pour Windows sont disponibles séparément.
 
 **Changements en test depuis v0.8.1. Travaillez sur une copie distincte des données.**
@@ -59,6 +69,8 @@
 **Pourquoi un numéro apparaît-il deux fois ?** Dans Banque et caisse, ouvrez le livre de caisse, choisissez une date de début et vérifiez les numéros. Même pour mars, le contrôle porte sur l’année entière par entreprise et type de pièce. Avec 001, 1 et 4, le 1 apparaît deux fois et 2–3 pourraient manquer. Cliquez sur le numéro ou la date et comparez avec le papier. Aucune renumérotation.
 
 ## 🇰🇷 한국어
+
+- 데이터나 양식이 변경되면 인쇄 화면에서 ‘현재 데이터 보기’를 누르세요. ‘내 수정 사항 보기’로 저장된 화면으로 돌아갑니다. 표시 중인 버전이 인쇄됩니다.
 
 - KO-1과 KO-2는 문서 통화로 금액을 확인합니다. KO-1은 입금자 빈칸을 유지합니다. Windows용 1CD 도구는 릴리스에서 별도로 다운로드할 수 있습니다.
 
@@ -72,6 +84,8 @@
 
 ## 🇯🇵 日本語
 
+- データや様式が変わった場合は印刷画面の「現在のデータを表示」を選びます。「自分の編集内容を表示」で保存版に戻ります。表示中の版が印刷されます。
+
 - KO-1 と KO-2 は伝票通貨で金額を照合します。KO-1 は入金者欄が空なら空欄のままにします。Windows 用 1CD ツールはリリースから個別にダウンロードできます。
 
 **v0.8.1以降のテスト変更です。データの別コピーを使用してください。**
@@ -83,6 +97,8 @@
 **同じ番号が二つあるのはなぜですか？** 銀行と現金から現金出納帳を開き、開始日を選んで番号を照合します。3月だけを選んでも会社・伝票種別ごとにその年全体を確認します。001、1、4なら1が二つ、2～3が欠番の候補です。番号か日付で開き原票と照合してください。番号は自動変更されません。
 
 ## 🇨🇳 简体中文
+
+- 数据或模板更新后，在打印预览中选择“显示当前数据”。选择“显示我的修改”可返回保存的版本。打印的是当前显示的版本。
 
 - KO-1 和 KO-2 按单据币种核对金额。KO-1 保留空白的付款人字段。Windows 版 1CD 工具可从发布页面单独下载。
 

@@ -728,13 +728,16 @@ const sheet = { id: null, form: null, before: null, edited: false, changed: fals
 
 function printState() {
   const editing = sheet.before !== null;
-  $("print-edit").hidden = editing;
+  $("print-edit").hidden = editing || sheet.preview;
+  $("print-compare").hidden = editing || sheet.current == null;
+  $("print-compare").textContent = sheet.preview ? T("Показати мої правки") : T("Показати поточні дані");
+  $("print-current").hidden = !sheet.preview;
   $("print-save").hidden = $("print-cancel").hidden = !editing;
-  $("print-reset").hidden = editing || !sheet.edited;
+  $("print-reset").hidden = editing || sheet.preview || !sheet.edited;
   $("print-reset").textContent = T("Повернути з даних");
   delete $("print-reset").dataset.sure;
-  $("print-edited").hidden = !sheet.edited;
-  $("print-changed").hidden = !sheet.changed;
+  $("print-edited").hidden = sheet.preview || !sheet.edited;
+  $("print-changed").hidden = sheet.preview || !sheet.changed;
   $("paper").contentEditable = editing;
 }
 
@@ -742,6 +745,7 @@ async function openPrint(id, form) {
   const printed = await load("print_form", { id, form });
   if (!printed) return;
   Object.assign(sheet, { id, form, before: null, edited: printed.edited, changed: printed.changed });
+  Object.assign(sheet, { current: printed.current, manual: printed.html, preview: false });
   $("paper").innerHTML = printed.html;
   $("print-own").hidden = !printed.own;
   $("print-error").textContent = "";
@@ -769,6 +773,8 @@ async function saveSheet() {
     if (!await printCommand("print_save", { html })) return false;
     sheet.edited = true;
     sheet.changed = false;
+    sheet.current = null;
+    sheet.manual = html;
   }
   sheet.before = null;
   printState();
@@ -779,9 +785,17 @@ async function saveSheet() {
 async function closePrint() {
   if (!await saveSheet()) return;
   $("print").hidden = true;
+  Object.assign(sheet, { current: null, manual: null, preview: false });
   $("paper").replaceChildren();
   document.body.classList.remove("printing");
 }
+// Обидві версії отримані за один запит. Перегляд нічого не записує в базу.
+$("print-compare").onclick = () => {
+  if (sheet.before !== null || sheet.current == null) return;
+  sheet.preview = !sheet.preview;
+  $("paper").innerHTML = sheet.preview ? sheet.current : sheet.manual;
+  printState();
+};
 $("print-close").onclick = closePrint;
 $("print-run").onclick = () => load("print_window");
 $("print-edit").onclick = () => {

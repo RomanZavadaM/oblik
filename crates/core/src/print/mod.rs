@@ -158,6 +158,8 @@ pub struct Printed {
     pub edited: bool,
     /// Після правки дані документа або бланк змінились.
     pub changed: bool,
+    /// Поточний бланк для порівняння без вилучення ручних правок.
+    pub current: Option<String>,
 }
 
 /// Форми, які можна надрукувати з документа.
@@ -361,20 +363,26 @@ pub fn print(c: &Connection, id: &str, form: &str, dir: Option<&Path>) -> Result
             |r| Ok((r.get(0)?, r.get(1)?)),
         )
         .optional()?;
-    Ok(match saved {
+    Ok(print_versions(source, own, saved))
+}
+
+fn print_versions(source: String, own: bool, saved: Option<(String, String)>) -> Printed {
+    match saved {
         Some((html, from)) => Printed {
             html,
             own,
             edited: true,
             changed: from != source,
+            current: (from != source).then_some(source),
         },
         None => Printed {
             html: source,
             own,
             edited: false,
             changed: false,
+            current: None,
         },
-    })
+    }
 }
 
 /// Зберігає виправлену вручну форму. Дані обліку не міняються.
@@ -412,6 +420,21 @@ pub fn reset_print(c: &Connection, id: &str, form: &str) -> Result<()> {
 mod tests {
     use super::template::{render, Data};
     use super::words;
+
+    #[test]
+    fn print_comparison_keeps_manual_edits() {
+        let saved = Some(("manual".into(), "old".into()));
+        let view = super::print_versions("new".into(), true, saved.clone());
+        assert!(view.changed && view.edited && view.own);
+        assert_eq!(view.html, "manual");
+        assert_eq!(view.current.as_deref(), Some("new"));
+        let same = super::print_versions("old".into(), false, saved);
+        assert_eq!(same.html, "manual");
+        assert!(!same.changed && same.current.is_none());
+        let fresh = super::print_versions("new".into(), false, None);
+        assert_eq!(fresh.html, "new");
+        assert!(!fresh.edited && fresh.current.is_none());
+    }
 
     #[test]
     fn amounts_in_words() {

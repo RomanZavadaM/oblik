@@ -1,5 +1,11 @@
 // Словник: українська (основна), en, de, es, fr, ko, ja, zh-CN. Масив — чистий JSON.
 const STRINGS = [
+  ["Показати поточні дані","Show current data","Aktuelle Daten anzeigen","Mostrar datos actuales","Afficher les données actuelles","현재 데이터 보기","現在のデータを表示","显示当前数据"],
+  ["Показати мої правки","Show my edits","Meine Änderungen anzeigen","Mostrar mis cambios","Afficher mes modifications","내 수정 사항 보기","自分の編集内容を表示","显示我的修改"],
+  ["Поточні дані без ручних правок. Правки збережено.","Current data without manual edits. Your edits are saved.","Aktuelle Daten ohne manuelle Änderungen. Ihre Änderungen sind gespeichert.","Datos actuales sin cambios manuales. Sus cambios están guardados.","Données actuelles sans modifications manuelles. Vos modifications sont conservées.","수동 수정 전의 현재 데이터입니다. 수정 사항은 저장되어 있습니다.","手動編集を含まない現在のデータです。編集内容は保存されています。","当前数据不含手动修改。修改已保存。"],
+  ["Не знайдено валюту ордера в довіднику.","Order currency not found in the directory.","Belegwährung im Verzeichnis nicht gefunden.","No se encontró la moneda del comprobante en el catálogo.","Devise du bon introuvable dans le répertoire.","전표 통화를 목록에서 찾을 수 없습니다.","伝票の通貨がマスターにありません。","在目录中找不到凭证币种。"],
+  ["Не вказано код валюти ордера.","Missing order currency code.","Währungscode des Belegs fehlt.","Falta el código de moneda del comprobante.","Code devise du bon manquant.","전표 통화 코드가 없습니다.","伝票の通貨コードがありません。","缺少凭证币种代码。"],
+  ["Рахунок {}. У проводці бракує суми у валюті ордера. Перевірте проводки.","Account {}. An entry lacks the amount in the order currency. Check the entries.","Konto {}. Der Betrag in Belegwährung fehlt. Buchungen prüfen.","Cuenta {}. Falta el importe en la moneda del comprobante. Revise los asientos.","Compte {}. Montant manquant dans la devise du bon. Vérifiez les écritures.","계정 {}. 전표 통화 금액이 없습니다. 분개를 확인하세요.","勘定 {}。伝票通貨の金額がありません。仕訳を確認してください。","科目 {}。缺少凭证币种金额。请检查分录。"],
   ["Робочий період", "Working period", "Arbeitszeitraum", "Periodo de trabajo", "Période de travail", "작업 기간", "作業期間", "工作期间"],
   ["місяць", "month", "Monat", "mes", "mois", "월", "月", "月"],
   ["квартал", "quarter", "Quartal", "trimestre", "trimestre", "분기", "四半期", "季度"],
