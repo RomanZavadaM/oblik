@@ -61,9 +61,11 @@ impl Registry {
         let name = self.check_name(name)?;
         // Різні записи шляху можуть вести до одного файла.
         let target = path.canonicalize().ok();
-        if self.entries.iter().any(|e| {
-            e.path == path || (target.is_some() && e.path.canonicalize().ok() == target)
-        }) {
+        if self
+            .entries
+            .iter()
+            .any(|e| e.path == path || (target.is_some() && e.path.canonicalize().ok() == target))
+        {
             return Err(Error("Цей файл бази вже є у списку.".into()));
         }
         let mut entries = self.entries.clone();
