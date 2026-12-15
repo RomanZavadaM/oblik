@@ -6,9 +6,11 @@
 
 Si mueve el archivo, quite la entrada anterior de la lista. El archivo se conserva. Añada el archivo existente desde la nueva ruta. Puede registrar cada copia con un nombre distinto.
 
-**[Versión de prueba 0.10-r6](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r6)** · Informes
+**[Versión de prueba 0.10-r8](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r8)** · Informes
 
-Abra Informes en el menú izquierdo. Los 12 grupos usan los mismos formularios que las áreas contables. En Informes contables estándar, abra Balance de comprobación, elija empresa y período y pulse la fila de la cuenta para ver su ficha. Los grupos vacíos están marcados. El generador aún no está disponible.
+Informes → Generador de informes → Informe de cuenta. En la base de la empresa elija período, cuenta y dimensión opcional. Genere el informe, elija columnas, busque, ordene, agrupe por mes y abra documentos vinculados. Excel incluye todas las filas filtradas y el total sin subtotales. Reduzca el período si supera las 50 000 filas. Pulse el subtotal para plegar o desplegar los asientos. Excel incluye las filas plegadas.
+
+Una base por empresa. Los movimientos entre subcuentas se muestran por separado en el debe y el haber. Abra una fila vinculada y vuelva con Atrás. Genere el informe de nuevo tras los cambios.
 
 ## Verificación del origen y actualización
 

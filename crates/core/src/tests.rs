@@ -2326,6 +2326,25 @@ fn report_in_one_base_matches_both_sides_of_journal() {
     let income = account_turnovers(&c, "03", from, to, Some("11")).unwrap();
     assert_eq!(income[0].group_title, "Покупець");
     assert_eq!(income[1].group_id, "n");
+    if let Some(path) = std::env::var_os("OBLIK_TEST_CLOSING_XLSX") {
+        let mut cells = vec![
+            vec!["Report".into(), "".into(), "".into()],
+            vec!["Document".into(), "Debit".into(), "Credit".into()],
+        ];
+        let mut totals = [0_i64; 2];
+        for row in rows {
+            let side = usize::from(!row.debit);
+            let value = row.kopecks.parse::<i64>().unwrap();
+            totals[side] += value;
+            let mut line = vec![row.entry.document, String::new(), String::new()];
+            line[side + 1] = money(value);
+            cells.push(line);
+        }
+        assert_eq!(totals, [2753, 253]);
+        cells.push(vec!["Total".into(), money(totals[0]), money(totals[1])]);
+        let target = std::path::PathBuf::from(path).with_file_name("sample-report.xlsx");
+        std::fs::write(target, turnover_xlsx(&cells).unwrap()).unwrap();
+    }
     assert!(turnover_xlsx(&[]).is_err());
     let line = vec!["=1+1".into(), "25,50".into(), "0,50".into()];
     let bytes = turnover_xlsx(&[line.clone(), line.clone(), line]).unwrap();

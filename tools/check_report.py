@@ -1,0 +1,71 @@
+"""Перевірка реальних елементів звіту у Chromium із заміною лише команд бази."""
+import os
+from pathlib import Path
+import subprocess
+
+root = Path(os.environ["OBLIK_CASH_PDF_DIR"])
+page = Path("app/ui/index.html").read_text(encoding="utf-8").split('<script src="strings.js"')[0]
+work = Path("app/ui/work.js").read_text(encoding="utf-8")
+fixture = root / "report.html"
+fixture.write_text(page + """
+<script>
+const $ = id => document.getElementById(id), T = t => t, TR = T, lang = "uk";
+let saved;
+const invoke = async (cmd, args) => {
+  if (cmd === "balance") return {rows:[{code:"30", id:"01", title:"Test"}]};
+  if (cmd === "analytics_kinds") return [{id:"11", title:"Party"}];
+  if (cmd === "account_turnovers") {
+    if (args.kind !== "11" || args.account !== "01") throw Error("selection");
+    return Array.from({length:408}, (_,i) => ({
+      month:"2026-01", group_title:"Sample", group_id:"party", debit:i%2===0, kopecks:"1",
+      entry:{document:i ? "B" : "Unique", id:String(i), period:"01.01.2026", amount:"0,01"}
+    }));
+  }
+  if (cmd === "document") return {kind:"Документ", title:"Demo", prints:[], fields:[], parts:[], entries:[], movements:[]};
+  if (cmd === "export_workbook") { saved=args.report; return true; }
+  return null;
+};
+</script><script>
+""" + work + """
+</script><script>
+(async () => {
+  const check = (ok, label) => { if (!ok) throw Error(label); };
+  const tick = () => new Promise(resolve => setTimeout(resolve, 5));
+  reset("A");
+  $("work").hidden = false;
+  $("from").value="2026-01-01"; $("to").value="2026-01-31";
+  openReports(Object.fromEntries([["test", ["balance","journal","closing","cash","timesheet","esv"].map(key=>({key,title:key,run:()=>{}}))]]));
+  const start = [...$("report-groups").querySelectorAll("button")].find(b=>b.textContent==="Звіт за рахунком");
+  start.click(); await tick();
+  $("br-kind").value="11"; $("br-month").checked=true;
+  $("br-run").click(); await tick();
+  check($("br-total").textContent.split("2,04").length===3,"totals");
+  const toggle = () => $("br-grid").querySelector("tr.br-group").click();
+  toggle();
+  check($("br-grid").querySelectorAll("tbody tr").length===1,"fold");
+  $("br-export").click(); await tick();
+  check(saved.length===411,"folded export");
+  toggle();
+  const next = () => $("br-pages").querySelector("button:last-child").click();
+  next(); next();
+  $("br-grid").querySelector("tbody tr.link").click(); await tick();
+  check(view.current==="document" && view.doc.id==="399","document");
+  $("document").querySelector(".back").click();
+  check(view.current==="builder" && $("br-kind").value==="11","return");
+  $("br-export").click(); await tick();
+  check(saved.length===411 && saved.at(-1).at(-1)==="2,04","all pages");
+  $("br-find").value="Unique"; $("br-find").dispatchEvent(new Event("input"));
+  $("br-export").click(); await tick();
+  check(saved.length===4 && saved[2][0]==="2026-01 · Sample","group");
+  check(saved[3].at(-2)==="0,01" && saved[3].at(-1)==="0,00","filter");
+  clearTurnovers();
+  check(!$("br-grid").children.length && !$("br-export").onclick,"clear");
+  document.body.dataset.test="passed";
+})().catch(e=>{document.body.dataset.error=String(e);});
+</script>""", encoding="utf-8")
+dom = subprocess.check_output(["google-chrome", "--headless", "--disable-gpu",
+                               f"--user-data-dir={root / 'check-report'}",
+                               "--virtual-time-budget=4000", "--dump-dom", fixture.as_uri()],
+                              text=True, timeout=60)
+assert 'data-test="passed"' in dom, dom[dom.find("<body"):dom.find("<body")+240]
+print("Account report navigation, filters and export OK")

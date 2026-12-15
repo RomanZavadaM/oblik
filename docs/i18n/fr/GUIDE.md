@@ -6,9 +6,11 @@
 
 Après un déplacement, retirez l’ancienne entrée de la liste. Le fichier reste intact. Ajoutez le fichier existant depuis son nouvel emplacement. Chaque copie peut avoir son propre nom.
 
-**[Version de test 0.10-r6](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r6)** · Rapports
+**[Version de test 0.10-r8](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r8)** · Rapports
 
-Ouvrez Rapports dans le menu de gauche. Les 12 groupes reprennent les formulaires des rubriques comptables. Dans Rapports comptables standard, ouvrez la balance générale, choisissez la société et la période puis cliquez sur la ligne du compte pour ouvrir sa fiche. Les groupes vides sont signalés. Le créateur de rapports reste indisponible.
+Rapports → Créateur de rapports → Rapport par compte. Dans la base de la société, choisissez la période, le compte et éventuellement un axe analytique. Générez le rapport, choisissez les colonnes, recherchez, triez, groupez par mois et ouvrez les pièces liées. Excel reprend les lignes filtrées et le total général sans sous-totaux. Réduisez la période au-delà de 50 000 lignes. Cliquez sur le sous-total pour masquer ou afficher les écritures. Excel inclut les lignes masquées.
+
+Une base par société. Les virements entre sous-comptes apparaissent séparément au débit et au crédit. Ouvrez une ligne liée puis utilisez Retour. Régénérez le rapport après modification.
 
 ## Vérification de la source et mise à jour
 

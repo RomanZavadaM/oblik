@@ -1,5 +1,7 @@
 ## 🇺🇦 Українська
 
+- 0.10-r8 — Натисніть підсумок групи, щоб згорнути або розгорнути проводки. Excel включає й згорнуті рядки.
+
 - 0.10-r7 — Звіти → Універсальний конструктор → Звіт за рахунком. Відкрийте базу потрібного підприємства, задайте період і рахунок. Для групування виберіть аналітику, наприклад контрагента, якщо вона доступна. Натисніть «Сформувати». Можна змінювати колонки, шукати текст, сортувати, групувати за місяцем та відкривати документи з рядків. Excel містить усі відібрані рядки й загальний підсумок без проміжних сум. Понад 50 000 рядків — звузьте період.
 
 - 0.10-r6 — У меню «Звіти» зібрано наявні форми у 12 групах. У відомості виберіть рахунок для перегляду картки. Порожні групи позначено окремо.
@@ -53,6 +55,8 @@
 **Чому в списку два однакові номери?** Відкрийте «Банк і каса» → «Касова книга». Вкажіть початкову дату потрібного року й натисніть «Звірити номери». Навіть якщо вибрано лише березень, перевірка охопить увесь рік, окремо для кожного підприємства та виду ордера. Наприклад, серед номерів 001, 1 і 4 ви побачите два ордери з номером 1 і можливий пропуск 2–3. Натисніть номер або дату, щоб відкрити документ. Спочатку звірте його з паперовим примірником. Програма сама номерів не змінює.
 
 ## 🇬🇧 English
+
+- 0.10-r8 — Click a subtotal to collapse or expand its entries. Excel includes collapsed rows.
 
 - 0.10-r7 — Reports → Report builder → Account report. Open the company database, select dates and an account, optionally select a dimension such as counterparty, then generate. Choose columns, search, sort, group by month and open linked documents. Excel includes all filtered rows and the grand total without subtotals. Shorten the period above 50,000 rows.
 
@@ -108,6 +112,8 @@ Import creates a separate `.oblik` file. Changes there do not automatically upda
 
 ## 🇩🇪 Deutsch
 
+- 0.10-r8 — Klicken Sie auf eine Zwischensumme, um Buchungen ein- oder auszublenden. Excel enthält auch ausgeblendete Zeilen.
+
 - 0.10-r7 — Berichte → Berichtsdesigner → Kontobericht. In der geöffneten Firmendatenbank Zeitraum, Konto und ggf. Analysedimension auswählen. Bericht erstellen, Spalten wählen, suchen, sortieren, nach Monat gruppieren und Belege öffnen. Excel enthält alle gefilterten Zeilen und die Gesamtsumme ohne Zwischensummen. Bei mehr als 50.000 Zeilen Zeitraum verkürzen.
 
 - 0.10-r6 — Berichte bündelt vorhandene Formulare in 12 Gruppen. Wählen Sie ein Konto in der Saldenliste für das Kontoblatt. Leere Gruppen sind gekennzeichnet.
@@ -161,6 +167,8 @@ Der Import legt eine eigene Datei `.oblik` an. Änderungen darin aktualisieren `
 **Warum erscheint eine Nummer zweimal?** Unter Bank und Kasse das Kassenbuch öffnen, Startdatum wählen und Nummern prüfen. Auch bei einer Auswahl für März gilt das ganze Jahr je Unternehmen und Belegart. 001, 1 und 4 ergeben zweimal 1 und eine mögliche Lücke 2–3. Nummer oder Datum anklicken und mit dem Papierbeleg vergleichen. Die Nummern bleiben unverändert.
 
 ## 🇪🇸 Español
+
+- 0.10-r8 — Pulse el subtotal para plegar o desplegar los asientos. Excel incluye las filas plegadas.
 
 - 0.10-r7 — Informes → Generador de informes → Informe de cuenta. En la base de la empresa elija período, cuenta y dimensión opcional. Genere el informe, elija columnas, busque, ordene, agrupe por mes y abra documentos vinculados. Excel incluye todas las filas filtradas y el total sin subtotales. Reduzca el período si supera las 50 000 filas.
 
@@ -216,6 +224,8 @@ La importación crea un archivo `.oblik` independiente. Los cambios no actualiza
 
 ## 🇫🇷 Français
 
+- 0.10-r8 — Cliquez sur le sous-total pour masquer ou afficher les écritures. Excel inclut les lignes masquées.
+
 - 0.10-r7 — Rapports → Créateur de rapports → Rapport par compte. Dans la base de la société, choisissez la période, le compte et éventuellement un axe analytique. Générez le rapport, choisissez les colonnes, recherchez, triez, groupez par mois et ouvrez les pièces liées. Excel reprend les lignes filtrées et le total général sans sous-totaux. Réduisez la période au-delà de 50 000 lignes.
 
 - 0.10-r6 — Rapports rassemble les formulaires en 12 groupes. Sélectionnez un compte dans la balance pour ouvrir sa fiche. Les groupes vides sont signalés.
@@ -269,6 +279,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 **Pourquoi un numéro apparaît-il deux fois ?** Dans Banque et caisse, ouvrez le livre de caisse, choisissez une date de début et vérifiez les numéros. Même pour mars, le contrôle porte sur l’année entière par entreprise et type de pièce. Avec 001, 1 et 4, le 1 apparaît deux fois et 2–3 pourraient manquer. Cliquez sur le numéro ou la date et comparez avec le papier. Aucune renumérotation.
 
 ## 🇰🇷 한국어
+
+- 0.10-r8 — 소계를 클릭하면 분개를 접거나 펼칠 수 있습니다. Excel에는 접힌 행도 포함됩니다.
 
 - 0.10-r7 — 보고서 → 보고서 작성기 → 계정 보고서. 회사 데이터베이스에서 기간, 계정 및 필요한 분석 항목을 선택한 후 보고서를 생성하세요. 열 선택, 검색, 정렬, 월별 그룹화 및 연결 문서 열기를 지원합니다. Excel에는 소계 없이 필터링한 모든 행과 총계가 포함됩니다. 50,000행을 초과하면 기간을 줄이세요.
 
@@ -324,6 +336,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 
 ## 🇯🇵 日本語
 
+- 0.10-r8 — 小計をクリックすると仕訳を折りたたんだり展開したりできます。Excelには折りたたんだ行も含まれます。
+
 - 0.10-r7 — レポート → レポート作成ツール → 勘定科目別レポート。会社のデータベースで期間、勘定科目、必要に応じて分析項目を選んで作成します。列選択、検索、並べ替え、月別集計、関連伝票の表示ができます。Excelには抽出した全行と総合計を出力し、小計は含みません。5万行を超える場合は期間を短くしてください。
 
 - 0.10-r6 — レポートを12グループに整理しました。試算表で勘定科目を選ぶと元帳が開きます。空のグループにはその旨を表示します。
@@ -377,6 +391,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 **同じ番号が二つあるのはなぜですか？** 銀行と現金から現金出納帳を開き、開始日を選んで番号を照合します。3月だけを選んでも会社・伝票種別ごとにその年全体を確認します。001、1、4なら1が二つ、2～3が欠番の候補です。番号か日付で開き原票と照合してください。番号は自動変更されません。
 
 ## 🇨🇳 简体中文
+
+- 0.10-r8 — 点击小计可折叠或展开分录。Excel 也包含折叠的行。
 
 - 0.10-r7 — 报表 → 报表设计器 → 科目报表。在企业数据库中选择期间、科目和可选的辅助核算项目并生成报表。支持选择列、搜索、排序、按月分组及打开关联单据。Excel 包含全部筛选明细和总计，不含小计。超过 50,000 行时请缩短期间。
 

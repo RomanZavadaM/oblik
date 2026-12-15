@@ -192,3 +192,6 @@ with ThreadingHTTPServer(("127.0.0.1", 0), SelectionCheck) as server:
         finally:
             browser.terminate()
 print("1C selection OK")
+
+# Перевіряємо звіт у тому самому середовищі Chromium.
+subprocess.run(["python3", "tools/check_report.py"], check=True)

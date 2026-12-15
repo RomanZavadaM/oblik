@@ -1226,7 +1226,7 @@ function openBuilder() {
     ["debit_analytics", T("Аналітика Дт")], ["credit_account", T("Кт")],
     ["credit_analytics", T("Аналітика Кт")], ["note", T("Зміст")]
   ];
-  const state = reportState = { columns, serial: 0, direction: 1 };
+  reportState = { columns, serial: 0, direction: 1, collapsed: new Set() };
   $("br-from").value = $("from").value;
   $("br-to").value = $("to").value;
   $("br-find").value = "";
@@ -1249,6 +1249,7 @@ function invalidateTurnovers() {
   const s = reportState;
   s.serial++;
   s.rows = null;
+  s.collapsed.clear();
   $("br-export").disabled = true;
   $("br-export").onclick = null;
   for (const id of ["br-grid", "br-pages", "br-total", "br-status"]) $(id).replaceChildren();
@@ -1297,7 +1298,7 @@ $("br-form").onsubmit = async event => {
   renderTurnovers();
 };
 
-function renderTurnovers() {
+function renderTurnovers(anchor) {
   const s = reportState;
   if (!s?.rows) return;
   const query = $("br-find").value.trim().toLowerCase();
@@ -1311,7 +1312,7 @@ function renderTurnovers() {
     if (query && ![...s.columns.map(([k]) => row.entry[k]), row.group_title, row.entry.amount].join(" ").toLowerCase().includes(query)) continue;
     const name = [byMonth && row.month, byKind && (row.group_title || T("Без аналітики"))].filter(Boolean).join(" · ");
     const key = JSON.stringify([byMonth && row.month, byKind && row.group_id]);
-    if (!groups.has(key)) groups.set(key, { name, rows: [], d: 0n, c: 0n });
+    if (!groups.has(key)) groups.set(key, { key, name, rows: [], d: 0n, c: 0n });
     const g = groups.get(key), amount = BigInt(row.kopecks);
     if (row.debit) { g.d += amount; dt += amount; } else { g.c += amount; ct += amount; }
     g.rows.push(row);
@@ -1321,7 +1322,17 @@ function renderTurnovers() {
   const collator = new Intl.Collator(lang, { numeric: true });
   const value = r => sort === "amount" ? BigInt(r.kopecks) : r.entry[sort];
   for (const g of [...groups.values()].sort((a,b) => collator.compare(a.name, b.name))) {
-    if (g.name) display.push({ cells: subtotal(g.name, g.d, g.c), className: "br-group" });
+    const folded = g.name && s.collapsed.has(g.key);
+    if (g.name) {
+      const heading = (folded ? "▸ " : "▾ ") + g.name;
+      display.push({ cells: subtotal(heading, g.d, g.c), className: "br-group", key: g.key,
+        onclick: () => {
+          if (folded) s.collapsed.delete(g.key);
+          else s.collapsed.add(g.key);
+          renderTurnovers(g.key);
+        }
+      });
+    }
     // Ядро повертає записи за датою й часом, тому не сортуємо текст дд.мм.рррр.
     if (sort === "period") {
       if (s.direction < 0) g.rows.reverse();
@@ -1333,7 +1344,7 @@ function renderTurnovers() {
       const amount = reportAmount(BigInt(r.kopecks));
       const cells = [g.name, ...cols.map(([k]) => r.entry[k]), r.debit ? amount : "", r.debit ? "" : amount];
       details.push(cells);
-      display.push({ cells, onclick: r.entry.id ? () => openDocument(r.entry.id) : undefined });
+      if (!folded) display.push({ cells, onclick: r.entry.id ? () => openDocument(r.entry.id) : undefined });
     }
   }
   const total = subtotal(T("Разом"), dt, ct);
@@ -1344,7 +1355,8 @@ function renderTurnovers() {
     $("br-grid").replaceChildren(table(headers, display.slice(index * PAGE, (index + 1) * PAGE), i => i >= headers.length - 2));
     $("br-grid").scrollTop = 0;
   }
-  page(0);
+  const position = typeof anchor === "string" ? display.findIndex(r => r.key === anchor) : 0;
+  page(Math.floor(Math.max(position, 0) / PAGE));
   $("br-export").disabled = !details.length;
   // Вивантажуємо всі відібрані рядки, без повторного додавання проміжних сум.
   $("br-export").onclick = async () => {

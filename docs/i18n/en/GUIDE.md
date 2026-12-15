@@ -6,9 +6,11 @@
 
 After moving a file, remove the old entry from the list. This leaves the file intact. Choose Add existing and select the new path. You can register each copy under a separate name.
 
-**[Test release 0.10-r6](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r6)** · Reports
+**[Test release 0.10-r8](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r8)** · Reports
 
-Open Reports in the left menu. The 12 groups use the same forms as the accounting sections. Under Standard accounting reports, open Trial balance, select a company and period, then click an account row to open its ledger. Empty groups are marked. The report builder is not yet available.
+Reports → Report builder → Account report. Open the company database, select dates and an account, optionally select a dimension such as counterparty, then generate. Choose columns, search, sort, group by month and open linked documents. Excel includes all filtered rows and the grand total without subtotals. Shorten the period above 50,000 rows. Click a subtotal to collapse or expand its entries. Excel includes collapsed rows.
+
+One database represents one company. Transfers between subaccounts appear separately on the debit and credit sides. Open a linked row and use Back to return. Regenerate after changes.
 
 ## Source verification and upgrades
 

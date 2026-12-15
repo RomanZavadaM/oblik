@@ -1,5 +1,7 @@
 """Незалежне читання структури тестових XLSX без встановлення пакетів."""
 import posixpath
+from decimal import Decimal
+from pathlib import Path
 import sys
 import xml.etree.ElementTree as ET
 import zipfile
@@ -58,3 +60,12 @@ if __name__ == "__main__":
     assert report["E3"] == 140 and report["F3"] == 30.8
     assert report["J3"] == 33 and report["J4"] == -0.22
     print("Перевірено структуру XLSX, позначки, дати і числові підсумки.")
+
+    ledger, = check(Path(sys.argv[3]).with_name("sample-report.xlsx"), ["Report"], [411])
+    assert ledger["B2"] == "Debit" and ledger["C2"] == "Credit"
+    for col, expected in [("B", "27.53"), ("C", "2.53")]:
+        entries = [ledger[f"{col}{i}"] for i in range(3, 411)]
+        assert all(isinstance(v, float) for v in entries if v != "")
+        total = sum(Decimal(str(v)) for v in entries if v != "")
+        assert total == Decimal(expected) == Decimal(str(ledger[col + "411"]))
+    print("Account report XLSX: 408 entries, debit and credit totals OK")

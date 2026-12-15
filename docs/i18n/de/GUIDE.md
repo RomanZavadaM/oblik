@@ -6,9 +6,11 @@
 
 Entfernen Sie nach dem Verschieben den alten Listeneintrag. Die Datei bleibt erhalten. Fügen Sie die vorhandene Datei am neuen Pfad hinzu. Jede Kopie kann einen eigenen Namen erhalten.
 
-**[Testversion 0.10-r6](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r6)** · Berichte
+**[Testversion 0.10-r8](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r8)** · Berichte
 
-Öffnen Sie links Berichte. Die 12 Gruppen verwenden dieselben Formulare wie die Fachbereiche. Öffnen Sie unter Standardberichte der Buchhaltung die Summen- und Saldenliste. Wählen Sie Unternehmen und Zeitraum und klicken Sie für das Kontoblatt auf die Kontozeile. Leere Gruppen sind gekennzeichnet. Der Berichtsdesigner ist noch nicht verfügbar.
+Berichte → Berichtsdesigner → Kontobericht. In der geöffneten Firmendatenbank Zeitraum, Konto und ggf. Analysedimension auswählen. Bericht erstellen, Spalten wählen, suchen, sortieren, nach Monat gruppieren und Belege öffnen. Excel enthält alle gefilterten Zeilen und die Gesamtsumme ohne Zwischensummen. Bei mehr als 50.000 Zeilen Zeitraum verkürzen. Klicken Sie auf eine Zwischensumme, um Buchungen ein- oder auszublenden. Excel enthält auch ausgeblendete Zeilen.
+
+Eine Datenbank je Unternehmen. Umbuchungen zwischen Unterkonten erscheinen getrennt im Soll und Haben. Öffnen Sie eine Belegzeile und kehren Sie mit Zurück zurück. Nach Änderungen neu erstellen.
 
 ## Quelldatei prüfen und aktualisieren
 
