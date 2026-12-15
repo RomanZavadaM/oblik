@@ -1,5 +1,8 @@
 // Словник: українська (основна), en, de, es, fr, ko, ja, zh-CN. Масив — чистий JSON.
 const STRINGS = [
+  ["Записи регістру. Excel містить усі відібрані рядки без групування.","Register records. Excel includes all filtered rows without grouping.","Registereinträge. Excel enthält alle gefilterten Zeilen ohne Gruppierung.","Registros. Excel incluye todas las filas filtradas sin agrupar.","Écritures du registre. Excel contient toutes les lignes filtrées sans regroupement.","레지스터 기록입니다. Excel에는 필터링한 모든 행이 그룹화 없이 포함됩니다.","レジスターの記録です。Excelには抽出した全行がグループ化せずに出力されます。","登记簿记录。Excel 包含筛选后的所有明细行，不分组。"],
+  ["Немає імпортованих регістрів.","No imported registers.","Keine importierten Register.","No hay registros importados.","Aucun registre importé.","가져온 레지스터가 없습니다.","インポートしたレジスターはありません。","没有导入的登记簿。"],
+  ["Звузьте відбір регістру.","Narrow the register filter.","Registerauswahl einschränken.","Restrinja el filtro del registro.","Affinez le filtre du registre.","레지스터 필터 범위를 좁히세요.","レジスターの抽出条件を絞ってください。","请缩小筛选范围。"],
   ["Додати рахунок","Add account","Konto hinzufügen","Añadir cuenta","Ajouter un compte","계정 추가","勘定科目を追加","添加科目"],
   ["Звіт за рахунком","Account report","Kontobericht","Informe de cuenta","Rapport par compte","계정 보고서","勘定科目別レポート","科目报表"],
   ["Аналітика","Dimension","Analysedimension","Dimensión","Axe analytique","분석 항목","分析項目","辅助核算"],

@@ -69,3 +69,9 @@ if __name__ == "__main__":
         total = sum(Decimal(str(v)) for v in entries if v != "")
         assert total == Decimal(expected) == Decimal(str(ledger[col + "411"]))
     print("Account report XLSX: 408 entries, debit and credit totals OK")
+
+    register, = check(Path(sys.argv[3]).with_name("sample-register.xlsx"), ["Register"], [204])
+    assert register["A1"] == "Продажі" and register["C2"] == "Сума"
+    assert register["A204"] == "15.01.2026" and register["C204"] == 5
+    assert sum(Decimal(str(register[f"C{i}"])) for i in range(3, 205)) == Decimal("208.01")
+    print("Register XLSX: 202 filtered rows, both pages OK")

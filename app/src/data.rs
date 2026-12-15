@@ -341,8 +341,11 @@ pub async fn export_workbook(
     esv: bool,
     overhead: Option<bool>,
     report: Option<Vec<Vec<String>>>,
+    register: Option<(i64, Filter)>,
 ) -> R<bool> {
-    let file = if report.is_some() {
+    let file = if register.is_some() {
+        "Register"
+    } else if report.is_some() {
         "Report"
     } else if overhead.is_some() {
         "Звірка"
@@ -371,7 +374,9 @@ pub async fn export_workbook(
         return Err("Потрібне розширення .xlsx".into());
     }
     let bytes = query(s, name, move |c| {
-        if let Some(rows) = report {
+        if let Some((id, filter)) = register {
+            oblik_core::register_xlsx(c, id, &filter)
+        } else if let Some(rows) = report {
             oblik_core::turnover_xlsx(&rows)
         } else if let Some(include) = overhead {
             oblik_core::closing_xlsx(c, &month, include)

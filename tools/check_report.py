@@ -22,7 +22,14 @@ const invoke = async (cmd, args) => {
     }));
   }
   if (cmd === "document") return {kind:"Документ", title:"Demo", prints:[], fields:[], parts:[], entries:[], movements:[]};
-  if (cmd === "export_workbook") { saved=args.report; return true; }
+  if (cmd === "tables") return [
+    {kind:"Регістр накопичення", title:"Sales", name:"Sales", rows:3, id:3},
+    {kind:"Документ", title:"Hidden", name:"Hidden", rows:1, id:1},
+    {kind:"Регістр відомостей", title:"Rate", name:"Rate", rows:1, id:4}
+  ];
+  if (cmd === "rows") return {dated:true, total:1, columns:["Period"], positions:[0],
+    rows:[["15.01.2026"]], links:[[null]], documents:[args.table===3?"bb":null], groupable:[]};
+  if (cmd === "export_workbook") { saved=args.register || args.report; return true; }
   return null;
 };
 </script><script>
@@ -63,6 +70,23 @@ const invoke = async (cmd, args) => {
   check(saved[3].at(-2)==="0,01" && saved[3].at(-1)==="0,00","filter");
   clearTurnovers();
   check(!$("br-grid").children.length && !$("br-export").onclick,"clear");
+  $("br-back").click();
+  const registers = [...$("report-groups").querySelectorAll("button")].find(b=>b.textContent==="Регістри");
+  registers.click(); await tick();
+  check(view.table===4 && $("tables").querySelectorAll(".group").length===2,"register kinds");
+  check(!$("tables").textContent.includes("Hidden"),"registers only");
+  $("tables").lastElementChild.click(); await tick();
+  $("data-from").value="2026-01-01";
+  $("search-form").requestSubmit(); await tick();
+  check(view.table===3 && !$("register-export").hidden,"register controls");
+  $("register-export").click(); await tick();
+  check(saved[0]===3 && saved[1].from==="2026-01-01","register export");
+  $("rows-table").querySelector("tbody tr").click(); await tick();
+  check(view.doc.id==="bb" && view.current==="document","recorder");
+  $("document").querySelector(".back").click();
+  check(view.current==="data" && $("data-from").value==="2026-01-01","register return");
+  $("register-back").click();
+  check(view.current==="reports","report menu");
   document.body.dataset.test="passed";
 })().catch(e=>{document.body.dataset.error=String(e);});
 </script>""", encoding="utf-8")
@@ -71,4 +95,4 @@ dom = subprocess.check_output(["google-chrome", "--headless", "--disable-gpu",
                                "--virtual-time-budget=4000", "--dump-dom", fixture.as_uri()],
                               text=True, timeout=60)
 assert 'data-test="passed"' in dom, dom[dom.find("<body"):dom.find("<body")+240]
-print("Account report navigation, filters and export OK")
+print("Account and register navigation, filters and export OK")

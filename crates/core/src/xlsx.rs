@@ -55,6 +55,10 @@ impl Sheet {
     }
 
     fn line(&mut self, cells: &[&str], numbers: std::ops::Range<usize>) {
+        self.typed_line(cells, |i| numbers.contains(&i));
+    }
+
+    fn typed_line(&mut self, cells: &[&str], numeric: impl Fn(usize) -> bool) {
         self.row += 1;
         let n = self.row;
         let height = if n <= 2 { 32 } else { 20 };
@@ -62,7 +66,7 @@ impl Sheet {
         self.xml.push_str(&tag);
         for (i, text) in cells.iter().enumerate() {
             let at = format!("{}{n}", column(i + 1));
-            if numbers.contains(&i) && !text.is_empty() {
+            if numeric(i) && !text.is_empty() {
                 let number = text.replace([' ', '\u{a0}'], "").replace(',', ".");
                 if number.parse::<f64>().is_ok_and(f64::is_finite) {
                     write!(self.xml, r#"<c r="{at}" s="3"><v>{number}</v></c>"#).unwrap();
@@ -411,6 +415,45 @@ pub fn turnover_xlsx(rows: &[Vec<String>]) -> Result<Vec<u8>> {
         let start = if index < 2 { width } else { width - 2 };
         sheet.line(&cells, start..width);
     }
+    package(vec![sheet])
+}
+
+/// Експортуємо первинні рядки одного відбору. Зведення за групами
+/// не додаємо до тих самих даних повторно.
+pub fn register_xlsx(c: &Connection, id: i64, filter: &crate::Filter) -> Result<Vec<u8>> {
+    crate::links::ensure(c)?;
+    let tx = c.unchecked_transaction()?;
+    let title: String = tx.query_row(
+        "SELECT title FROM src_table WHERE id=?1
+         AND kind IN ('Регістр відомостей','Регістр накопичення')",
+        [id],
+        |r| r.get(0),
+    )?;
+    let mut data = crate::table_rows(&tx, id, filter, 0)?;
+    let width = data.columns.len();
+    if width == 0 || data.total > 10000 || data.total.saturating_mul(width) > 500000 {
+        return Err(Error("Звузьте відбір регістру.".into()));
+    }
+    let numeric = tx
+        .prepare("SELECT pos FROM src_column WHERE table_id=?1 AND kind='num'")?
+        .query_map([id], |r| r.get::<_, i64>(0))?
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    let flags: Vec<_> = data.positions.iter().map(|p| numeric.contains(p)).collect();
+    let mut sheet = Sheet::new("Register", &vec![24; width]);
+    sheet.line(&[&title], 0..0);
+    let headers: Vec<_> = data.columns.iter().map(String::as_str).collect();
+    sheet.line(&headers, 0..0);
+    let pages = data.total.div_ceil(crate::PAGE);
+    for page in 0..pages {
+        if page > 0 {
+            data = crate::table_rows(&tx, id, filter, page)?;
+        }
+        for row in &data.rows {
+            let cells: Vec<_> = row.iter().map(String::as_str).collect();
+            sheet.typed_line(&cells, |i| flags[i]);
+        }
+    }
+    tx.commit()?;
     package(vec![sheet])
 }
 

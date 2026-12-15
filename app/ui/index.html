@@ -261,6 +261,7 @@
 
   <section id="data" hidden>
     <aside>
+      <button id="register-back" type="button" hidden>← Назад</button>
       <input id="table-filter" placeholder="Знайти в списку" aria-label="Знайти в списку">
       <ul id="tables"></ul>
     </aside>
@@ -277,8 +278,11 @@
         <label id="all-fields-label"><input type="checkbox" id="all-fields"> усі реквізити</label>
         <button>Показати</button>
         <button type="button" id="group-off" hidden></button>
+        <button type="button" id="register-export" hidden>Excel (.xlsx)</button>
+        <span id="register-saved" role="status"></span>
         <span class="pager" id="rows-pager"></span>
       </form>
+      <small id="register-hint" class="hint" hidden>Записи регістру. Excel містить усі відібрані рядки без групування.</small>
       <div class="scroll" id="rows-table"></div>
     </div>
   </section>

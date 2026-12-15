@@ -44,7 +44,7 @@ function show(section) {
 function mark() {
   const first = view.history[0] ?? view.current;
   const root = typeof first === "object" ? "document" : first;
-  const key = root === "data" ? view.menuKey : ["reports", "balance", "journal", "policy", "timesheet", "orders", "cash", "esv", "closing"].includes(root) ? root : null;
+  const key = root === "data" ? (view.menuKey === "registers" ? "reports" : view.menuKey) : ["reports", "balance", "journal", "policy", "timesheet", "orders", "cash", "esv", "closing"].includes(root) ? root : null;
   for (const b of $("tabs").children) b.classList.toggle("active", b.dataset.key === key);
   renderFlow();
 }
@@ -79,7 +79,7 @@ async function refreshData() {
   if (view.menuKey?.startsWith("s")) view.menu = view.sections[Number(view.menuKey.slice(1))]?.groups ?? view.menu;
   if (view.table !== null) {
     renderTables();
-    await showRows(0);
+    if (view.by) await showGroups(); else await showRows(0);
   }
   const period = await load("data_period", {});
   if (period) {
@@ -154,6 +154,7 @@ function tabList() {
 
 function openReports(own) {
   const actions = new Map(Object.values(own).flat().map(item => [item.key, item]));
+  actions.set("registers", { title: T("Регістри"), run: openRegisters });
   actions.set("builder", { title: T("Звіт за рахунком"), run: openBuilder });
   const groups = [
     [T("Стандартні бухгалтерські"), ["balance","journal","closing"]],
@@ -165,7 +166,7 @@ function openReports(own) {
     [T("Податкові"), ["esv"]],
     [T("Фінансова звітність"), []],
     [T("Управлінські звіти"), []],
-    [T("Універсальний конструктор"), ["builder"]],
+    [T("Універсальний конструктор"), ["builder", "registers"]],
     [T("Вибрані та власні звіти"), []],
     [T("Архів сформованих і поданих звітів"), []],
   ];
@@ -213,12 +214,37 @@ async function openAll() {
   openMenu("all", groups);
 }
 
+// Виводимо записи джерела без припущень про залишки або останній зріз.
+async function openRegisters() {
+  const all = await load("tables", {});
+  if (!all || view.current !== "reports") return;
+  const groups = ["Регістр відомостей", "Регістр накопичення"]
+    .map(title => ({ title, tables: all.filter(t => t.kind === title) }))
+    .filter(g => g.tables.length);
+  openMenu("registers", groups);
+  if (!groups.length) $("table-title").textContent = T("Немає імпортованих регістрів.");
+}
+
+$("register-back").onclick = () => tab("reports");
+$("register-export").onclick = async () => {
+  const { table, filter } = view;
+  if (view.menuKey !== "registers" || table === null || view.by !== "") return;
+  const done = await load("export_workbook", {
+    month: view.tableName, esv: false, title: T("Зберегти книгу Excel"), register: [table, filter]
+  });
+  if (done && table === view.table && filter === view.filter) $("register-saved").textContent = T("Збережено в таблицю.");
+};
+
 function openMenu(key, groups) {
+  $("register-back").hidden = $("register-hint").hidden = key !== "registers";
+  $("register-saved").textContent = "";
+  $("register-export").hidden = key !== "registers" || view.table === null || view.by !== "";
   const same = view.menuKey === key;
   view.menu = groups;
   view.menuKey = key;
   tab("data");
-  if (same) return renderTables();
+  if (same && key !== "registers") return renderTables();
+  $("register-export").hidden = true;
   $("table-filter").value = "";
   // у розділі відразу відкривається перший журнал
   if (key !== "all" && groups[0]) return selectTable(groups[0].tables[0]);
@@ -1002,9 +1028,13 @@ function selectTable(t) {
 }
 
 async function showRows(page) {
+  $("register-export").hidden = true;
+  $("register-saved").textContent = "";
   const { table: id, filter } = view;
   const data = await load("rows", { table: id, filter, page });
   if (!data || id !== view.table || filter !== view.filter) return;
+  if (view.by !== "") return;
+  $("register-export").hidden = view.menuKey !== "registers" || !data.total;
   $("dates").hidden = !data.dated;
   if (!$("group").options.length) {
     $("group").replaceChildren(new Option(T("— без групування —"), ""), ...data.groupable.map(g => new Option(TR(g.title), g.pos)));
@@ -1117,9 +1147,11 @@ function localTools(shown) {
 }
 
 async function showGroups() {
+  $("register-export").hidden = true;
+  $("register-saved").textContent = "";
   const { table: id, filter, by } = view;
   const data = await load("groups", { table: id, by: Number(by), filter });
-  if (!data || id !== view.table || filter !== view.filter) return;
+  if (!data || id !== view.table || filter !== view.filter || by !== view.by) return;
   const rows = data.rows.map((cells, i) => ({
     cells,
     links: [data.links[i]],

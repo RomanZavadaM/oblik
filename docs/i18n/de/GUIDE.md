@@ -6,7 +6,9 @@
 
 Entfernen Sie nach dem Verschieben den alten Listeneintrag. Die Datei bleibt erhalten. Fügen Sie die vorhandene Datei am neuen Pfad hinzu. Jede Kopie kann einen eigenen Namen erhalten.
 
-**[Testversion 0.10-r9](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r9)** · Berichte
+**[Testversion 0.10-r10](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r10)** · Berichte
+
+Berichte → Berichtsdesigner → Register. Importiertes Informations- oder Sammelregister wählen und filtern. Bei datierten Einträgen ist ein Zeitraum möglich. Gruppe für Details öffnen. Excel erfasst in der Detailansicht alle gefilterten Einträge bis 10.000 Zeilen und 500.000 Zellen. Keine Berechnung von Salden oder letzten Werten zum Stichtag.
 
 Erstes Konto wählen, ＋ drücken und das nächste wählen. Der Bericht umfasst angeheftete Konten und die aktuelle Auswahl. × löst die Markierung. Unterkonten werden nicht doppelt gezählt.
 

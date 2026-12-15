@@ -1,5 +1,7 @@
 ## 🇺🇦 Українська
 
+- 0.10-r10 — Звіти → Універсальний конструктор → Регістри. Виберіть імпортований регістр відомостей або накопичення. Задайте відбір і натисніть «Показати». Для датованих записів доступний період. Натисніть групу, щоб побачити її рядки. У режимі рядків Excel зберігає весь відбір до 10 000 рядків і 500 000 клітинок. Це записи без розрахунку залишків чи останнього значення на дату.
+
 - 0.10-r9 — Щоб включити кілька рахунків однієї бази, виберіть перший, натисніть «＋» і виберіть наступний. Звіт охоплює закріплені рахунки та поточний. «×» знімає закріплення. Рахунок і його субрахунок не подвоюють обороти.
 
 - 0.10-r8 — Натисніть підсумок групи, щоб згорнути або розгорнути проводки. Excel включає й згорнуті рядки.
@@ -57,6 +59,8 @@
 **Чому в списку два однакові номери?** Відкрийте «Банк і каса» → «Касова книга». Вкажіть початкову дату потрібного року й натисніть «Звірити номери». Навіть якщо вибрано лише березень, перевірка охопить увесь рік, окремо для кожного підприємства та виду ордера. Наприклад, серед номерів 001, 1 і 4 ви побачите два ордери з номером 1 і можливий пропуск 2–3. Натисніть номер або дату, щоб відкрити документ. Спочатку звірте його з паперовим примірником. Програма сама номерів не змінює.
 
 ## 🇬🇧 English
+
+- 0.10-r10 — Reports → Report builder → Registers. Select an imported information or accumulation register and apply filters. Dated records support a period. Open a group to see its rows. In detail view Excel exports all filtered records up to 10,000 rows and 500,000 cells. Balances and latest values as of a date are not calculated.
 
 - 0.10-r9 — Select the first account, press ＋ and select the next. The report includes pinned accounts and the current selection. Use × to unpin. Selecting a parent and its subaccount does not double turnover.
 
@@ -116,6 +120,8 @@ Import creates a separate `.oblik` file. Changes there do not automatically upda
 
 ## 🇩🇪 Deutsch
 
+- 0.10-r10 — Berichte → Berichtsdesigner → Register. Importiertes Informations- oder Sammelregister wählen und filtern. Bei datierten Einträgen ist ein Zeitraum möglich. Gruppe für Details öffnen. Excel erfasst in der Detailansicht alle gefilterten Einträge bis 10.000 Zeilen und 500.000 Zellen. Keine Berechnung von Salden oder letzten Werten zum Stichtag.
+
 - 0.10-r9 — Erstes Konto wählen, ＋ drücken und das nächste wählen. Der Bericht umfasst angeheftete Konten und die aktuelle Auswahl. × löst die Markierung. Unterkonten werden nicht doppelt gezählt.
 
 - 0.10-r8 — Klicken Sie auf eine Zwischensumme, um Buchungen ein- oder auszublenden. Excel enthält auch ausgeblendete Zeilen.
@@ -173,6 +179,8 @@ Der Import legt eine eigene Datei `.oblik` an. Änderungen darin aktualisieren `
 **Warum erscheint eine Nummer zweimal?** Unter Bank und Kasse das Kassenbuch öffnen, Startdatum wählen und Nummern prüfen. Auch bei einer Auswahl für März gilt das ganze Jahr je Unternehmen und Belegart. 001, 1 und 4 ergeben zweimal 1 und eine mögliche Lücke 2–3. Nummer oder Datum anklicken und mit dem Papierbeleg vergleichen. Die Nummern bleiben unverändert.
 
 ## 🇪🇸 Español
+
+- 0.10-r10 — Informes → Generador de informes → Registros. Elija un registro importado de información o acumulación y aplique filtros. Puede elegir un período si hay fechas. Abra un grupo para ver sus filas. Excel exporta el detalle filtrado hasta 10 000 filas y 500 000 celdas. No se calculan saldos ni últimos valores a una fecha.
 
 - 0.10-r9 — Elija la primera cuenta, pulse ＋ y elija la siguiente. Se incluyen las cuentas fijadas y la actual. Use × para desfijar. Las subcuentas no se cuentan dos veces.
 
@@ -232,6 +240,8 @@ La importación crea un archivo `.oblik` independiente. Los cambios no actualiza
 
 ## 🇫🇷 Français
 
+- 0.10-r10 — Rapports → Créateur de rapports → Registres. Choisissez un registre importé d’informations ou de cumul et filtrez les lignes. La période est disponible pour les lignes datées. Ouvrez un groupe pour voir le détail. Excel exporte le détail filtré dans la limite de 10 000 lignes et 500 000 cellules. Les soldes et dernières valeurs à une date ne sont pas calculés.
+
 - 0.10-r9 — Choisissez le premier compte, cliquez sur ＋ puis choisissez le suivant. Les comptes épinglés et le compte courant sont inclus. Cliquez sur × pour détacher un compte. Les sous-comptes ne sont pas comptés deux fois.
 
 - 0.10-r8 — Cliquez sur le sous-total pour masquer ou afficher les écritures. Excel inclut les lignes masquées.
@@ -289,6 +299,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 **Pourquoi un numéro apparaît-il deux fois ?** Dans Banque et caisse, ouvrez le livre de caisse, choisissez une date de début et vérifiez les numéros. Même pour mars, le contrôle porte sur l’année entière par entreprise et type de pièce. Avec 001, 1 et 4, le 1 apparaît deux fois et 2–3 pourraient manquer. Cliquez sur le numéro ou la date et comparez avec le papier. Aucune renumérotation.
 
 ## 🇰🇷 한국어
+
+- 0.10-r10 — 보고서 → 보고서 작성기 → 레지스터. 가져온 정보 또는 누적 레지스터에서 필터를 적용하세요. 날짜가 있으면 기간을 지정할 수 있습니다. 그룹을 열면 상세 행이 표시됩니다. 상세 보기에서 Excel로 최대 10,000행 및 500,000셀까지 내보냅니다. 기준일 잔액이나 최종 값은 계산하지 않습니다.
 
 - 0.10-r9 — 첫 계정을 선택하고 ＋를 누른 뒤 다음 계정을 선택하세요. 고정한 계정과 현재 계정이 포함됩니다. ×로 고정을 해제합니다. 하위 계정은 중복 집계되지 않습니다.
 
@@ -348,6 +360,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 
 ## 🇯🇵 日本語
 
+- 0.10-r10 — レポート → レポート作成ツール → レジスター。インポートした情報または累積レジスターを選択し、抽出条件を適用します。日付がある場合は期間も指定できます。グループを開くと明細が表示されます。Excelには抽出した明細を最大1万行かつ50万セルまで出力します。指定日時点の残高や最新値は計算しません。
+
 - 0.10-r9 — 最初の科目を選び、＋を押して次の科目を選択します。固定した科目と現在の科目が対象です。×で固定を解除します。補助科目は二重計上されません。
 
 - 0.10-r8 — 小計をクリックすると仕訳を折りたたんだり展開したりできます。Excelには折りたたんだ行も含まれます。
@@ -405,6 +419,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 **同じ番号が二つあるのはなぜですか？** 銀行と現金から現金出納帳を開き、開始日を選んで番号を照合します。3月だけを選んでも会社・伝票種別ごとにその年全体を確認します。001、1、4なら1が二つ、2～3が欠番の候補です。番号か日付で開き原票と照合してください。番号は自動変更されません。
 
 ## 🇨🇳 简体中文
+
+- 0.10-r10 — 报表 → 报表设计器 → 登记簿。选择导入的信息或累积登记簿并筛选。有日期的记录可按期间筛选。打开分组查看明细。明细视图可将筛选结果导出到 Excel，上限为 10,000 行和 500,000 个单元格。不计算指定日期的余额或最新值。
 
 - 0.10-r9 — 选择第一个科目，按＋后选择下一个。报表包含已固定的科目和当前科目。按×取消固定。下级科目不会重复计算。
 

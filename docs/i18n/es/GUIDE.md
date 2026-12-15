@@ -6,7 +6,9 @@
 
 Si mueve el archivo, quite la entrada anterior de la lista. El archivo se conserva. Añada el archivo existente desde la nueva ruta. Puede registrar cada copia con un nombre distinto.
 
-**[Versión de prueba 0.10-r9](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r9)** · Informes
+**[Versión de prueba 0.10-r10](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r10)** · Informes
+
+Informes → Generador de informes → Registros. Elija un registro importado de información o acumulación y aplique filtros. Puede elegir un período si hay fechas. Abra un grupo para ver sus filas. Excel exporta el detalle filtrado hasta 10 000 filas y 500 000 celdas. No se calculan saldos ni últimos valores a una fecha.
 
 Elija la primera cuenta, pulse ＋ y elija la siguiente. Se incluyen las cuentas fijadas y la actual. Use × para desfijar. Las subcuentas no se cuentan dos veces.
 

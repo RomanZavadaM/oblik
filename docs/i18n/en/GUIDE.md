@@ -6,7 +6,9 @@
 
 After moving a file, remove the old entry from the list. This leaves the file intact. Choose Add existing and select the new path. You can register each copy under a separate name.
 
-**[Test release 0.10-r9](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r9)** · Reports
+**[Test release 0.10-r10](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r10)** · Reports
+
+Reports → Report builder → Registers. Select an imported information or accumulation register and apply filters. Dated records support a period. Open a group to see its rows. In detail view Excel exports all filtered records up to 10,000 rows and 500,000 cells. Balances and latest values as of a date are not calculated.
 
 Select the first account, press ＋ and select the next. The report includes pinned accounts and the current selection. Use × to unpin. Selecting a parent and its subaccount does not double turnover.
 

@@ -2364,3 +2364,40 @@ fn report_in_one_base_matches_both_sides_of_journal() {
     assert!(xml.contains("<v>0.50</v>"));
     assert!(!xml.contains("<f>"));
 }
+
+#[test]
+fn register_report_reads_filtered_rows_without_editing_records() {
+    let (_dir, c) = base();
+    with_document(&c);
+    c.execute_batch(
+        "CREATE TABLE t4 (c0,c1);
+         INSERT INTO src_table VALUES (4,'InfoRg4','Тариф','Тариф','Регістр відомостей',1);
+         INSERT INTO src_column VALUES (4,0,'Period','Period','Період','date',0),
+             (4,1,'Fld5','Тариф','Тариф','num',2);
+         INSERT INTO t4 VALUES ('2026-01-01 00:00:00',700);
+         WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<201)
+         INSERT INTO t3 SELECT '2026-01-20 00:00:00',x'bb',i FROM n;",
+    )
+    .unwrap();
+    // Одноразову побудову покажчика посилань виконуємо до вимірювання.
+    oblik_storage::objects(&c).unwrap();
+    let before = c.total_changes();
+    let filter = Filter {
+        from: "2026-01-01".into(),
+        to: "2026-01-31".into(),
+        ..Filter::default()
+    };
+    let info = table_rows(&c, 4, &filter, 0).unwrap();
+    assert_eq!(info.rows, [["01.01.2026", "7,00"]]);
+    let last = table_rows(&c, 3, &filter, 1).unwrap();
+    assert_eq!(last.total, 202);
+    assert_eq!(last.rows.len(), 2);
+    assert_eq!(last.documents[1].as_deref(), Some("bb"));
+    let book = register_xlsx(&c, 3, &filter).unwrap();
+    assert!(register_xlsx(&c, 1, &filter).is_err());
+    assert_eq!(before, c.total_changes());
+    if let Some(path) = std::env::var_os("OBLIK_TEST_CLOSING_XLSX") {
+        let file = std::path::PathBuf::from(path).with_file_name("sample-register.xlsx");
+        std::fs::write(file, book).unwrap();
+    }
+}

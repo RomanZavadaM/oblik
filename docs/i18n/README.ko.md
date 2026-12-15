@@ -8,7 +8,7 @@ Windows와 macOS용 Rust 데스크톱 회계 프로그램입니다. 각 데이�
 
 **[⬇ 다운로드](https://github.com/RomanZavadaM/oblik/releases/latest)** — Windows: `*_windows-x64-portable.zip`을 풀고 `oblik.exe`를 실행합니다(WebView2 필요). macOS(Apple Silicon): `*_macos-arm64-portable.zip`. 서명되지 않았습니다.
 
-**[테스트 버전 0.10-r9](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r9)** · 보고서 · 계정 보고서
+**[테스트 버전 0.10-r10](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r10)** · 보고서 · 계정 보고서 · 레지스터
 
 ## 안정 버전 · 0.10.3
 
