@@ -456,7 +456,10 @@ pub fn pit_people_xlsx(c: &Connection, month: &str) -> Result<Vec<u8>> {
     }
     let widths = [34, 36, 14, 30, 10, 16, 16];
     let mut sheet = Sheet::new("ПДФО по особах", &widths);
-    sheet.line(&["Відомість ПДФО по особах", month, "Контрольні дані"], 0..0);
+    sheet.line(
+        &["Відомість ПДФО по особах", month, "Контрольні дані"],
+        0..0,
+    );
     sheet.line(
         &[
             "Організація",
