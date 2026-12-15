@@ -6,13 +6,15 @@
 
 Si mueve el archivo, quite la entrada anterior de la lista. El archivo se conserva. Añada el archivo existente desde la nueva ruta. Puede registrar cada copia con un nombre distinto.
 
-**[Versión de prueba 0.11-r4](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r4)** · Informes
+**[Versión de prueba 0.11-r5](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r5)** · Informes
 
 Informes → Informes contables estándar → Análisis de cuenta. Elija cuenta y período y genere el informe. Despliegue la contrapartida para ver los asientos. Resumen de Excel exporta totales de grupo y Excel (.xlsx) los detalles. Ambos respetan la búsqueda.
 
 En un informe de cuenta o en el análisis de cuenta elija Al archivo. Las filas del informe se guardan en esta base como una copia independiente con fecha. Ábrala en Informes → Archivo de informes generados: los totales no cambian si se modifican los asientos y Excel (.xlsx) usa las filas guardadas sin recalcular. Tras confirmar se puede eliminar una copia; los asientos no se tocan. Es un resultado guardado, no una presentación del informe. El archivo se traslada junto con los demás datos propios de la base.
 
 El archivo también sirve para registros: en Informes → Registros, tras Mostrar, elija Al archivo. Se guarda la selección actual (hasta 10 000 filas y 500 000 celdas), como en Excel. Consulta, Excel y eliminación funcionan igual que en el informe de cuenta.
+
+Sección ESV → Estado por persona: muestra para el mes el NIF, los registros, lo devengado, la base, la cuota y el complemento de cada persona según el registro ESV, con total; Excel por persona lo guarda en un libro. Son datos de control del registro, no una declaración fiscal ni un archivo para M.E.Doc: el código de formulario y el esquema XSD de 2026 aún no están confirmados.
 
 En un informe de cuenta o registro elija Guardar variante y escriba un nombre. Ábrala en Informes para consultar los datos actuales de esta base. La estrella la coloca arriba. Tras confirmar, × elimina solo los ajustes. Los resultados no se archivan.
 

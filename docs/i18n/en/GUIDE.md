@@ -6,13 +6,15 @@
 
 After moving a file, remove the old entry from the list. This leaves the file intact. Choose Add existing and select the new path. You can register each copy under a separate name.
 
-**[Test release 0.11-r4](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r4)** · Reports
+**[Test release 0.11-r5](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r5)** · Reports
 
 Reports → Standard accounting reports → Account analysis. Select the account and period, then generate. Expand each offsetting account to see its entries. Excel summary exports group totals and Excel (.xlsx) exports details. Both respect the search.
 
 In an account report or account analysis choose To archive. The report rows are stored in this database as a separate dated copy. Open it under Reports → Generated reports archive: totals do not change when entries change, and Excel (.xlsx) uses the stored rows without recalculation. After confirmation a copy can be removed; entries are not affected. This is a stored result, not a report submission. The archive moves together with the other own data of the database.
 
 The archive also works for registers: in Reports → Registers, after Show, choose To archive. The current selection is stored (up to 10,000 rows and 500,000 cells), as in Excel. Viewing, Excel and removal work as for an account report.
+
+ESV section → Statement by person: for the month it shows each person's tax ID, records, accrued amount, base, contribution and top-up from the ESV register, with a total; Excel by person saves it to a workbook. These are register control data, not a tax report and not a file for M.E.Doc: the 2026 form code and XSD schema are not yet confirmed.
 
 In an account or register report choose Save preset and enter a name. Open the preset in Reports to rerun it on current data in this database. Star a preset to move it to the top. After confirmation × removes only the settings. Results are not archived.
 

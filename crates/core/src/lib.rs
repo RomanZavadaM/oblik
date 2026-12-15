@@ -56,7 +56,7 @@ pub use cash::{
     CashForms, CashLine, CashOptions, OrderCheck, OrderFinding,
 };
 pub use document::{document, Document, Section};
-pub use esv_review::{esv_review, EsvReview};
+pub use esv_review::{esv_people, esv_review, EsvPeople, EsvPerson, EsvReview};
 pub use goods::{Goods, Row};
 pub use input::{
     blank, delete, draft, form_data, forms, lock, own, preview, salary_count, save, save_checked,
@@ -85,7 +85,7 @@ pub use timesheet::{
     Timesheet,
 };
 pub use transfer::{transfer, Skipped, Transfer};
-pub use xlsx::{closing_xlsx, esv_xlsx, register_xlsx, time_xlsx, turnover_xlsx};
+pub use xlsx::{closing_xlsx, esv_people_xlsx, esv_xlsx, register_xlsx, time_xlsx, turnover_xlsx};
 
 use oblik_storage::rusqlite::{types::Value, types::ValueRef, Connection, OptionalExtension};
 use oblik_storage::{Error, Result};

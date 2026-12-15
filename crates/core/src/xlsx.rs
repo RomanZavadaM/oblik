@@ -1,5 +1,5 @@
 //! Книги для аналізу. Текст з бази записується як inlineStr, формули не створюються.
-use crate::{esv_review, timesheet};
+use crate::{esv_people, esv_review, timesheet};
 use oblik_storage::rusqlite::Connection;
 use oblik_storage::{Error, Result};
 use std::fmt::Write;
@@ -400,6 +400,52 @@ pub fn time_xlsx(c: &Connection, month: &str) -> Result<Vec<u8>> {
         codes.line(&[&code.code, &code.number, &code.title], 0..0);
     }
     package(vec![summary, days, codes, grid])
+}
+
+/// Відомість ЄСВ по особах за місяць: контрольні дані регістру, не звіт до ДПС.
+pub fn esv_people_xlsx(c: &Connection, month: &str) -> Result<Vec<u8>> {
+    let data = esv_people(c, month)?;
+    if data.rows.is_empty() {
+        return Err(Error("За цей місяць немає активних записів ЄСВ.".into()));
+    }
+    let widths = [34, 36, 14, 10, 16, 16, 16, 16, 16, 16, 16];
+    let mut sheet = Sheet::new("ЄСВ по особах", &widths);
+    sheet.line(&["Відомість ЄСВ по особах", month, "Контрольні дані"], 0..0);
+    sheet.line(
+        &[
+            "Організація",
+            "Особа",
+            "ІПН",
+            "Записів",
+            "Нараховано",
+            "База без доплати",
+            "Внесок без доплати",
+            "База доплати",
+            "Доплата",
+            "База разом",
+            "ЄСВ разом",
+        ],
+        0..0,
+    );
+    for row in data.rows.iter().chain(std::iter::once(&data.totals)) {
+        sheet.line(
+            &[
+                &row.organization,
+                &row.person,
+                &row.tax_code,
+                &row.records.to_string(),
+                &row.accrued,
+                &row.base,
+                &row.contribution,
+                &row.extra_base,
+                &row.extra,
+                &row.total_base,
+                &row.total,
+            ],
+            3..11,
+        );
+    }
+    package(vec![sheet])
 }
 
 /// Рядки вже відібрані на екрані. Лише дві останні колонки є сумами.

@@ -396,11 +396,14 @@ pub async fn export_workbook(
     month: String,
     title: String,
     esv: bool,
+    people: Option<bool>,
     overhead: Option<bool>,
     report: Option<Vec<Vec<String>>>,
     register: Option<(i64, Filter)>,
 ) -> R<bool> {
-    let file = if register.is_some() {
+    let file = if people.is_some() {
+        "ЄСВ_особи"
+    } else if register.is_some() {
         "Register"
     } else if report.is_some() {
         "Report"
@@ -431,7 +434,9 @@ pub async fn export_workbook(
         return Err("Потрібне розширення .xlsx".into());
     }
     let bytes = query(s, name, move |c| {
-        if let Some((id, filter)) = register {
+        if people.is_some() {
+            oblik_core::esv_people_xlsx(c, &month)
+        } else if let Some((id, filter)) = register {
             oblik_core::register_xlsx(c, id, &filter)
         } else if let Some(rows) = report {
             oblik_core::turnover_xlsx(&rows)
@@ -455,6 +460,15 @@ pub async fn esv_review(
     month: String,
 ) -> R<Vec<oblik_core::EsvReview>> {
     query(s, name, move |c| oblik_core::esv_review(c, &month)).await
+}
+
+#[tauri::command]
+pub async fn esv_people(
+    s: State<'_, Bases>,
+    name: String,
+    month: String,
+) -> R<oblik_core::EsvPeople> {
+    query(s, name, move |c| oblik_core::esv_people(c, &month)).await
 }
 
 #[tauri::command]

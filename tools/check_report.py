@@ -54,7 +54,12 @@ const invoke = async (cmd, args) => {
   ];
   if (cmd === "rows") return {dated:true, total:1, columns:["Period"], positions:[0],
     rows:[["15.01.2026"]], links:[[null]], documents:[args.table===3?"bb":null], groupable:[]};
-  if (cmd === "export_workbook") { saved=args.register || args.report; return true; }
+  if (cmd === "esv_people") {
+    const row = {organization:"A",person:"P",tax_code:"1",records:2,accrued:"1",base:"1",contribution:"1",
+      extra_base:"0",extra:"0",total_base:"1",total:"1"};
+    return {rows:[row], totals:row};
+  }
+  if (cmd === "export_workbook") { saved=args.register || args.report || (args.people && "people"); return true; }
   return null;
 };
 </script><script>
@@ -154,6 +159,11 @@ const invoke = async (cmd, args) => {
   const analysis = [...$("report-groups").querySelectorAll("button")].find(b=>b.textContent==="Аналіз рахунку");
   analysis.click(); await tick();
   check($("br-pairs").checked && view.current==="builder","analysis shortcut");
+  $("esv-month").value="2026-02";
+  $("esv-people-run").click(); await tick();
+  check($("esv-people-table").querySelectorAll("tbody tr").length===2 && !$("esv-people-xlsx").hidden,"esv people");
+  saved=null; $("esv-people-xlsx").click(); await tick();
+  check(saved==="people","esv people export");
   document.body.dataset.test="passed";
 })().catch(e=>{document.body.dataset.error=String(e);});
 </script>""", encoding="utf-8")

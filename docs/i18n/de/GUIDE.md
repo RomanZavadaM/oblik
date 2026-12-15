@@ -6,13 +6,15 @@
 
 Entfernen Sie nach dem Verschieben den alten Listeneintrag. Die Datei bleibt erhalten. Fügen Sie die vorhandene Datei am neuen Pfad hinzu. Jede Kopie kann einen eigenen Namen erhalten.
 
-**[Testversion 0.11-r4](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r4)** · Berichte
+**[Testversion 0.11-r5](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r5)** · Berichte
 
 Berichte → Standardberichte der Buchhaltung → Kontenanalyse. Konto und Zeitraum wählen und Bericht erstellen. Gegenkonto für Buchungen aufklappen. Excel-Übersicht exportiert Gruppensummen, Excel (.xlsx) die Details. Beide berücksichtigen die Suche.
 
 Im Kontobericht oder in der Kontenanalyse Archivieren wählen. Die Berichtszeilen werden in dieser Datenbank als eigene Kopie mit Datum gespeichert. Unter Berichte → Archiv erstellter Berichte öffnen: Summen ändern sich bei späteren Buchungsänderungen nicht, und Excel (.xlsx) verwendet die gespeicherten Zeilen ohne Neuberechnung. Nach Bestätigung lässt sich eine Kopie entfernen; Buchungen bleiben unberührt. Das ist ein gespeichertes Ergebnis, keine Einreichung des Berichts. Das Archiv wird zusammen mit den übrigen eigenen Daten der Datenbank übertragen.
 
 Das Archiv gilt auch für Register: Unter Berichte → Register nach Anzeigen Archivieren wählen. Die aktuelle Auswahl wird gespeichert (bis 10.000 Zeilen und 500.000 Zellen), wie bei Excel. Ansicht, Excel und Entfernen funktionieren wie beim Kontobericht.
+
+Bereich ESV → Aufstellung nach Personen: zeigt für den Monat je Person Steuernummer, Einträge, berechneten Betrag, Bemessungsgrundlage, Beitrag und Aufstockung aus dem ESV-Register samt Summe; Excel nach Personen speichert sie in eine Arbeitsmappe. Das sind Kontrolldaten des Registers, keine Steuermeldung und keine Datei für M.E.Doc: Formularcode und XSD-Schema für 2026 sind noch nicht bestätigt.
 
 Im Konto- oder Registerbericht Variante speichern wählen und einen Namen eingeben. Unter Berichte erneut mit aktuellen Daten dieser Datenbank öffnen. Der Stern setzt die Variante nach oben. × entfernt nach Bestätigung nur die Einstellungen. Ergebnisse werden nicht archiviert.
 

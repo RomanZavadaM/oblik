@@ -2490,3 +2490,56 @@ fn archived_report_keeps_sums_after_entries_change() {
     assert!(archive_remove(&c, id).is_err());
     assert_eq!(archive_rows(&c, second).unwrap().rows, after);
 }
+
+#[test]
+fn esv_people_sums_each_person_with_card_data() {
+    let (_dir, c) = base();
+    table(
+        &c,
+        400,
+        "ФизическиеЛица",
+        "Довідник",
+        "ID Marked:bool Folder:bool Description:str ФИО:str ДатаРождения:date КодПоДРФО:str",
+    );
+    table(
+        &c,
+        913,
+        "ЕСВПоСотрудникам",
+        "Регістр накопичення",
+        "Period:date Active:bool Организация ФизическоеЛицо БазаВзноса:num:2 Сумма:num:2 \
+         БазаДоначисление:num:2 РезультатДоначисление:num:2 База:num:2",
+    );
+    c.execute_batch(
+        "INSERT INTO t400 (c0, c3, c4, c6) VALUES
+         (x'a1', 'Ів', 'Іваненко Іван', '1234567890'), (x'a2', 'Пе', 'Петренко Петро', '0987654321');
+         INSERT INTO t913 VALUES
+         ('2026-02-01',1,'A',x'a1',10000,2200,1000,220,12000),
+         ('2026-02-28 23:59:59',1,'A',x'a1',5000,1100,NULL,NULL,5000),
+         ('2026-02-03',1,'A',x'a2',100,22,0,0,100),
+         ('2026-02-03',0,'A',x'a2',100,22,0,0,100),
+         ('2026-03-01',1,'A',x'a1',100,22,0,0,100);",
+    )
+    .unwrap();
+    let people = esv_people(&c, "2026-02").unwrap();
+    assert_eq!(people.rows.len(), 2);
+    let first = &people.rows[0];
+    assert_eq!(
+        (first.person.as_str(), first.tax_code.as_str()),
+        ("Іваненко Іван", "1234567890")
+    );
+    assert_eq!(first.records, 2);
+    assert_eq!(first.accrued, scaled(17000, 2));
+    assert_eq!(first.base, scaled(14000, 2));
+    assert_eq!(first.contribution, scaled(3080, 2));
+    assert_eq!(people.rows[1].records, 1);
+    assert_eq!(people.totals.records, 3);
+    assert_eq!(people.totals.base, scaled(14100, 2));
+    assert_eq!(people.totals.total, scaled(3322, 2));
+    let book = esv_people_xlsx(&c, "2026-02").unwrap();
+    assert!(book.starts_with(b"PK\x03\x04"));
+    assert!(esv_people_xlsx(&c, "2026-04").is_err());
+    assert!(esv_people(&c, "2026-13").is_err());
+    c.execute("UPDATE src_column SET scale=0 WHERE table_id=913", [])
+        .unwrap();
+    assert!(esv_people(&c, "2026-02").is_err());
+}

@@ -115,9 +115,12 @@
       <span class="hint" role="status" id="esv-saved"></span>
       <label>Місяць <input type="month" id="esv-month" required></label>
       <button class="primary">Сформувати</button>
+      <button type="button" id="esv-people-run">Відомість по особах</button>
+      <button type="button" id="esv-people-xlsx" hidden>Excel по особах</button>
     </form>
     <p class="hint">Контрольні дані за місяць із регістру ЄСВ. Для подання потрібен окремий звіт.</p>
     <div class="scroll" id="esv-table" aria-live="polite"></div>
+    <div class="scroll" id="esv-people-table" aria-live="polite"></div>
   </section>
 
   <section id="cash" hidden>
