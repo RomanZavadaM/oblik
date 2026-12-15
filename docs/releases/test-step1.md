@@ -1,5 +1,7 @@
 ## 🇺🇦 Українська
 
+- 0.11-r10 — Тепер за прапорцем «Додати ПДФО (додаток 4ДФ)» програма складає й додаток 4ДФ J0510411 (нараховане з регістру ПДФО, виплачене з взаєморозрахунків, військовий збір). Файл ще не перевірено в M.E.Doc; перед поданням перевіряє людина.
+
 - 0.11-r9 — ЄСВ → «XML для M.E.Doc (чернетка)»: заповніть реквізити підприємства й підписанта (JSON), натисніть «Скласти XML» і виберіть теку: програма запише головну форму J0500111 і додаток 1 J0510111 за вибраний місяць (липень 2026 і пізніше). Файли імпортуються в M.E.Doc (Файл → Імпорт → Імпорт звітів); додаток додається в пачку з головною формою. Лише звичайний роботодавець: лікарняні й особи з інвалідністю потребують дозволу verified_cases, бо ще не підтверджені перевіркою M.E.Doc. ПДФО (додаток 4ДФ) програма поки не складає. Перед поданням звіт перевіряє й підписує людина.
 
 - 0.11-r8 — Виправлення: звірка ЄСВ і відомість ЄСВ по особах працюють і тоді, коли поле «Сума» регістру має шість знаків після коми, як у справжніх базах 1С. Раніше на таких базах вони показували помилку про точність. Суми рахуються з усіма знаками й округлюються до копійок один раз на групу.
@@ -77,6 +79,8 @@
 **Чому в списку два однакові номери?** Відкрийте «Банк і каса» → «Касова книга». Вкажіть початкову дату потрібного року й натисніть «Звірити номери». Навіть якщо вибрано лише березень, перевірка охопить увесь рік, окремо для кожного підприємства та виду ордера. Наприклад, серед номерів 001, 1 і 4 ви побачите два ордери з номером 1 і можливий пропуск 2–3. Натисніть номер або дату, щоб відкрити документ. Спочатку звірте його з паперовим примірником. Програма сама номерів не змінює.
 
 ## 🇬🇧 English
+
+- 0.11-r10 — With the “Add PIT (appendix 4DF)” checkbox the program now also writes appendix 4DF J0510411 (accrued from the PIT register, paid from settlements, military levy). The file has not yet been checked in M.E.Doc; a person must check it before filing.
 
 - 0.11-r9 — ESV → XML for M.E.Doc (draft): fill in the company and signatory details (JSON), choose Create XML and pick a folder: the program writes the main form J0500111 and appendix 1 J0510111 for the selected month (July 2026 onward). Import the files in M.E.Doc (File → Import → Import reports); add the appendix to the package with the main form. Ordinary employers only: sick leave and persons with disability need the verified_cases permission because M.E.Doc checks have not confirmed them yet. PIT (appendix 4DF) is not produced yet. A person must check and sign the report before filing.
 
@@ -156,6 +160,8 @@ Import creates a separate `.oblik` file. Changes there do not automatically upda
 
 ## 🇩🇪 Deutsch
 
+- 0.11-r10 — Mit dem Kontrollkästchen „Einkommensteuer hinzufügen (Anlage 4DF)“ erstellt das Programm nun auch Anlage 4DF J0510411 (berechnet aus dem Steuerregister, gezahlt aus den Verrechnungen, Militärabgabe). Die Datei ist in M.E.Doc noch nicht geprüft; vor der Einreichung muss eine Person sie prüfen.
+
 - 0.11-r9 — ESV → XML für M.E.Doc (Entwurf): Unternehmens- und Unterzeichnerangaben (JSON) ausfüllen, XML erstellen wählen und einen Ordner angeben: Das Programm schreibt die Hauptform J0500111 und Anlage 1 J0510111 für den gewählten Monat (ab Juli 2026). Die Dateien in M.E.Doc importieren (Datei → Import → Berichte importieren); die Anlage zum Paket der Hauptform hinzufügen. Nur gewöhnliche Arbeitgeber: Krankengeld und Personen mit Behinderung benötigen die Freigabe verified_cases, weil M.E.Doc sie noch nicht bestätigt hat. Einkommensteuer (Anlage 4DF) erstellt das Programm noch nicht. Vor der Einreichung muss eine Person den Bericht prüfen und unterschreiben.
 
 - 0.11-r8 — Korrektur: Die ESV-Prüfung und die ESV-Aufstellung nach Personen funktionieren jetzt auch, wenn das Betragsfeld des Registers sechs Nachkommastellen hat, wie in echten 1C-Datenbanken. Zuvor erschien dort ein Genauigkeitsfehler. Beträge werden voll genau summiert und je Gruppe einmal auf Cent gerundet.
@@ -233,6 +239,8 @@ Der Import legt eine eigene Datei `.oblik` an. Änderungen darin aktualisieren `
 **Warum erscheint eine Nummer zweimal?** Unter Bank und Kasse das Kassenbuch öffnen, Startdatum wählen und Nummern prüfen. Auch bei einer Auswahl für März gilt das ganze Jahr je Unternehmen und Belegart. 001, 1 und 4 ergeben zweimal 1 und eine mögliche Lücke 2–3. Nummer oder Datum anklicken und mit dem Papierbeleg vergleichen. Die Nummern bleiben unverändert.
 
 ## 🇪🇸 Español
+
+- 0.11-r10 — Con la casilla «Añadir IRPF (anexo 4DF)» el programa genera también el anexo 4DF J0510411 (devengado del registro del impuesto, pagado de las liquidaciones, contribución militar). El archivo aún no se ha comprobado en M.E.Doc; una persona debe revisarlo antes de presentarlo.
 
 - 0.11-r9 — ESV → XML para M.E.Doc (borrador): rellene los datos de la empresa y del firmante (JSON), elija Crear XML y una carpeta: el programa escribe el formulario principal J0500111 y el anexo 1 J0510111 del mes elegido (julio de 2026 en adelante). Importe los archivos en M.E.Doc (Archivo → Importar → Importar informes); añada el anexo al paquete del formulario principal. Solo empleadores ordinarios: las bajas por enfermedad y las personas con discapacidad requieren el permiso verified_cases porque M.E.Doc aún no los ha confirmado. El IRPF (anexo 4DF) aún no se genera. Una persona debe revisar y firmar el informe antes de presentarlo.
 
@@ -312,6 +320,8 @@ La importación crea un archivo `.oblik` independiente. Los cambios no actualiza
 
 ## 🇫🇷 Français
 
+- 0.11-r10 — Avec la case « Ajouter l’impôt sur le revenu (annexe 4DF) », le programme produit aussi l’annexe 4DF J0510411 (calculé d’après le registre de l’impôt, payé d’après les règlements, prélèvement militaire). Le fichier n’est pas encore vérifié dans M.E.Doc ; une personne doit le contrôler avant le dépôt.
+
 - 0.11-r9 — ESV → XML pour M.E.Doc (brouillon) : renseignez les coordonnées de l’entreprise et du signataire (JSON), choisissez Créer le XML et un dossier : le programme écrit le formulaire principal J0500111 et l’annexe 1 J0510111 du mois choisi (à partir de juillet 2026). Importez les fichiers dans M.E.Doc (Fichier → Importer → Importer des rapports) ; ajoutez l’annexe au paquet du formulaire principal. Employeurs ordinaires uniquement : les arrêts maladie et les personnes en situation de handicap exigent l’autorisation verified_cases, car M.E.Doc ne les a pas encore confirmés. L’impôt sur le revenu (annexe 4DF) n’est pas encore produit. Une personne doit vérifier et signer le rapport avant le dépôt.
 
 - 0.11-r8 — Correction : le contrôle ESV et l’état ESV par personne fonctionnent désormais quand le champ Montant du registre a six décimales, comme dans les vraies bases 1C. Auparavant, une erreur de précision s’affichait. Les montants sont additionnés en pleine précision et arrondis au centime une fois par groupe.
@@ -389,6 +399,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 **Pourquoi un numéro apparaît-il deux fois ?** Dans Banque et caisse, ouvrez le livre de caisse, choisissez une date de début et vérifiez les numéros. Même pour mars, le contrôle porte sur l’année entière par entreprise et type de pièce. Avec 001, 1 et 4, le 1 apparaît deux fois et 2–3 pourraient manquer. Cliquez sur le numéro ou la date et comparez avec le papier. Aucune renumérotation.
 
 ## 🇰🇷 한국어
+
+- 0.11-r10 — “소득세 추가(부록 4DF)” 체크박스를 선택하면 부록 4DF J0510411(소득세 등록부의 발생액, 정산의 지급액, 군사 부담금)도 만듭니다. 이 파일은 아직 M.E.Doc에서 검증되지 않았으므로 제출 전에 사람이 확인해야 합니다.
 
 - 0.11-r9 — ESV → M.E.Doc용 XML(초안): 회사와 서명자 정보를 JSON으로 입력하고 XML 만들기를 눌러 폴더를 선택하세요. 프로그램이 선택한 달(2026년 7월 이후)의 주 양식 J0500111과 부록 1 J0510111을 저장합니다. M.E.Doc에서 파일 → 가져오기 → 보고서 가져오기로 파일을 가져오고, 부록은 주 양식과 같은 묶음에 추가하세요. 일반 고용주만 지원합니다. 병가와 장애인은 아직 M.E.Doc에서 확인되지 않아 verified_cases 허용이 필요합니다. 소득세(부록 4DF)는 아직 만들지 않습니다. 제출 전에 사람이 보고서를 검토하고 서명해야 합니다.
 
@@ -468,6 +480,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 
 ## 🇯🇵 日本語
 
+- 0.11-r10 — 「所得税を追加（付表4DF）」にチェックを入れると、付表4DF J0510411（所得税レジスターの計上額、精算からの支払額、軍事税）も作成します。このファイルはまだM.E.Docで確認されていないため、提出前に担当者が確認してください。
+
 - 0.11-r9 — ESV → M.E.Doc用XML（下書き）：会社と署名者の情報（JSON）を入力し、「XMLを作成」でフォルダーを選ぶと、選択した月（2026年7月以降）の主様式J0500111と付表1 J0510111を書き出します。M.E.Docでファイル → インポート → レポートのインポートでファイルを取り込み、付表は主様式と同じパッケージに追加します。通常の雇用主のみ対象です。傷病休暇と障害のある人はM.E.Docでまだ確認されていないためverified_casesの許可が必要です。所得税（付表4DF）はまだ作成しません。提出前に担当者が確認して署名してください。
 
 - 0.11-r8 — 修正：レジスターの金額フィールドが実際の1Cデータベースのように小数点以下6桁でも、ESV確認と個人別ESV一覧が動作します。以前はこのようなデータベースで精度エラーが表示されていました。金額は全桁で合計し、グループごとに1回だけセントに丸めます。
@@ -545,6 +559,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 **同じ番号が二つあるのはなぜですか？** 銀行と現金から現金出納帳を開き、開始日を選んで番号を照合します。3月だけを選んでも会社・伝票種別ごとにその年全体を確認します。001、1、4なら1が二つ、2～3が欠番の候補です。番号か日付で開き原票と照合してください。番号は自動変更されません。
 
 ## 🇨🇳 简体中文
+
+- 0.11-r10 — 勾选“添加个税（附件 4DF）”后，程序还会生成附件 4DF J0510411（个税登记簿的应计额、结算中的已付额、军事税）。该文件尚未在 M.E.Doc 中验证，提交前须由人工检查。
 
 - 0.11-r9 — ESV → M.E.Doc 用 XML（草稿）：填写企业和签署人信息（JSON），点击“生成 XML”并选择文件夹，程序会写出所选月份（2026 年 7 月及以后）的主表 J0500111 和附件 1 J0510111。在 M.E.Doc 中通过 文件 → 导入 → 导入报表 导入文件，并把附件加入主表所在的包。仅支持普通雇主：病假和残疾人员尚未通过 M.E.Doc 验证，需要 verified_cases 许可。个税（附件 4DF）暂不生成。提交前必须由人工检查并签署。
 

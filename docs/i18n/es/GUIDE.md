@@ -6,9 +6,9 @@
 
 Si mueve el archivo, quite la entrada anterior de la lista. El archivo se conserva. Añada el archivo existente desde la nueva ruta. Puede registrar cada copia con un nombre distinto.
 
-**[Versión de prueba 0.11-r9](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r9)** · Informes
+**[Versión de prueba 0.11-r10](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r10)** · Informes
 
-ESV → XML para M.E.Doc (borrador): rellene los datos de la empresa y del firmante (JSON), elija Crear XML y una carpeta: el programa escribe el formulario principal J0500111 y el anexo 1 J0510111 del mes elegido (julio de 2026 en adelante). Importe los archivos en M.E.Doc (Archivo → Importar → Importar informes); añada el anexo al paquete del formulario principal. Solo empleadores ordinarios: las bajas por enfermedad y las personas con discapacidad requieren el permiso verified_cases porque M.E.Doc aún no los ha confirmado. El IRPF (anexo 4DF) aún no se genera. Una persona debe revisar y firmar el informe antes de presentarlo.
+ESV → XML para M.E.Doc (borrador): rellene los datos de la empresa y del firmante (JSON), elija Crear XML y una carpeta: el programa escribe el formulario principal J0500111 y el anexo 1 J0510111 del mes elegido (julio de 2026 en adelante). Importe los archivos en M.E.Doc (Archivo → Importar → Importar informes); añada el anexo al paquete del formulario principal. Solo empleadores ordinarios: las bajas por enfermedad y las personas con discapacidad requieren el permiso verified_cases porque M.E.Doc aún no los ha confirmado. El IRPF (anexo 4DF) aún no se genera. Una persona debe revisar y firmar el informe antes de presentarlo. Con la casilla «Añadir IRPF (anexo 4DF)» el programa genera también el anexo 4DF J0510411 (devengado del registro del impuesto, pagado de las liquidaciones, contribución militar). El archivo aún no se ha comprobado en M.E.Doc; una persona debe revisarlo antes de presentarlo.
 
 Corrección: la verificación de ESV y el estado de ESV por persona ahora funcionan cuando el campo Importe del registro tiene seis decimales, como en las bases 1C reales. Antes mostraban un error de precisión. Los importes se suman con toda la precisión y se redondean a céntimos una vez por grupo.
 
