@@ -113,6 +113,43 @@ fn header(n: &Tree) -> Option<(&str, Name)> {
     ))
 }
 
+/// Класи складових регістрів у конфігурації: (uuid класу, роль). Склад класу
+/// звірено на реальній конфігурації: ресурси, реквізити й виміри регістрів
+/// накопичення та ресурси й виміри регістрів відомостей.
+const ROLES: [(&str, &str); 5] = [
+    ("b64d9a41-1642-11d6-a3c7-0050bae0a776", "resource"),
+    ("b64d9a42-1642-11d6-a3c7-0050bae0a776", "attribute"),
+    ("b64d9a43-1642-11d6-a3c7-0050bae0a776", "dimension"),
+    ("13134202-f60b-11d5-a3c7-0050bae0a776", "resource"),
+    ("13134203-f60b-11d5-a3c7-0050bae0a776", "dimension"),
+];
+
+/// uuid першого об'єкта з заголовком усередині елемента.
+fn first_uuid(n: &Tree) -> Option<&str> {
+    if let Some((uuid, _)) = header(n) {
+        return Some(uuid);
+    }
+    n.list().iter().find_map(first_uuid)
+}
+
+/// Список `{uuid класу,кількість,елементи…}` дає роль кожному елементу.
+fn roles<'a>(n: &'a Tree, found: &mut Vec<(&'a str, &'static str)>) {
+    let l = n.list();
+    let class = l.first().and_then(Tree::atom);
+    let count = l
+        .get(1)
+        .and_then(Tree::atom)
+        .and_then(|c| c.parse::<usize>().ok())
+        .filter(|c| c + 2 == l.len());
+    let kind = ROLES.iter().find(|(guid, _)| Some(*guid) == class);
+    if let (Some((_, role)), Some(_)) = (kind, count) {
+        found.extend(l[2..].iter().filter_map(first_uuid).map(|u| (u, *role)));
+    }
+    for child in l {
+        roles(child, found);
+    }
+}
+
 fn headers<'a>(n: &'a Tree, found: &mut Vec<(&'a str, Name)>) {
     if let Some(h) = header(n) {
         found.push(h);
@@ -128,6 +165,8 @@ pub struct Metadata {
     numbers: HashMap<(String, u32), String>,
     any_number: HashMap<u32, String>,
     names: HashMap<String, Name>,
+    /// uuid складової регістру → `dimension`, `resource` або `attribute`
+    roles: HashMap<String, &'static str>,
     /// uuid переліку → значення в порядку конфігурації
     children: HashMap<String, Vec<Name>>,
 }
@@ -144,6 +183,11 @@ impl Metadata {
             };
             let mut found = Vec::new();
             headers(&tree, &mut found);
+            let mut kinds = Vec::new();
+            roles(&tree, &mut kinds);
+            for (uuid, role) in kinds {
+                m.roles.insert(uuid.to_string(), role);
+            }
             let mut own = Vec::new();
             for (uuid, name) in found {
                 if uuid != key {
@@ -187,6 +231,11 @@ impl Metadata {
         self.names.get(self.uuid(sql_name)?)
     }
 
+    /// Роль колонки регістру за ім'ям поля в базі; `None`, якщо конфігурація її не називає.
+    pub fn role(&self, sql_name: &str) -> Option<&'static str> {
+        self.roles.get(self.uuid(sql_name)?).copied()
+    }
+
     pub fn enum_values(&self, sql_name: &str) -> &[Name] {
         self.uuid(sql_name)
             .and_then(|u| self.children.get(u))
@@ -213,6 +262,24 @@ mod tests {
         assert_eq!(m.name("Enum7").unwrap().title, "Вид операції");
         assert_eq!(m.enum_values("Enum7")[0].title, "Перше значення");
         assert!(m.name("Enum8").is_none());
+    }
+
+    #[test]
+    fn register_members_get_their_roles() {
+        let object = r#"{1,{3,{1,0,aaaa},"Рег",{1,"uk","Регістр"},""},
+            {b64d9a43-1642-11d6-a3c7-0050bae0a776,1,
+              {0,{3,{1,0,bbbb},"Орг",{1,"uk","Організація"},""}}},
+            {b64d9a41-1642-11d6-a3c7-0050bae0a776,2,
+              {0,{3,{1,0,cccc},"Сума",{1,"uk","Сума"},""}},
+              {0,{3,{1,0,dddd},"Кіл",{1,"uk","Кількість"},""}}},
+            {b64d9a42-1642-11d6-a3c7-0050bae0a776,0}}"#;
+        let files = HashMap::from([("aaaa".to_string(), object.as_bytes().to_vec())]);
+        let names = br#"{x,{4,{aaaa,"AccumRg",1},{bbbb,"Fld",2},{cccc,"Fld",3},{dddd,"Fld",4}}}"#;
+        let m = Metadata::new(&files, names);
+        assert_eq!(m.role("Fld2"), Some("dimension"));
+        assert_eq!(m.role("Fld3"), Some("resource"));
+        assert_eq!(m.role("Fld4"), Some("resource"));
+        assert_eq!(m.role("Fld9"), None);
     }
 
     #[test]

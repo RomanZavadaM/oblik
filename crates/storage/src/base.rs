@@ -81,6 +81,9 @@ const MIGRATIONS: &[&str] = &[
     // архів сформованих звітів: збережені рядки, а не параметри для перерахунку
     "CREATE TABLE report_archive (id INTEGER PRIMARY KEY AUTOINCREMENT, created TEXT NOT NULL,
      title TEXT NOT NULL, params TEXT NOT NULL, body TEXT NOT NULL, lines INTEGER NOT NULL);",
+    // роль колонок регістрів у конфігурації: dimension, resource, attribute
+    "CREATE TABLE src_role (table_id INTEGER NOT NULL, pos INTEGER NOT NULL, role TEXT NOT NULL,
+     PRIMARY KEY (table_id, pos));",
 ];
 
 fn pragma(c: &Connection, name: &str) -> Result<i64> {

@@ -6,7 +6,7 @@
 
 After moving a file, remove the old entry from the list. This leaves the file intact. Choose Add existing and select the new path. You can register each copy under a separate name.
 
-**[Test release 0.11-r6](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r6)** · Reports
+**[Test release 0.11-r7](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r7)** · Reports
 
 Reports → Standard accounting reports → Account analysis. Select the account and period, then generate. Expand each offsetting account to see its entries. Excel summary exports group totals and Excel (.xlsx) exports details. Both respect the search.
 
@@ -17,6 +17,8 @@ The archive also works for registers: in Reports → Registers, after Show, choo
 ESV section → Statement by person: for the month it shows each person's tax ID, records, accrued amount, base, contribution and top-up from the ESV register, with a total; Excel by person saves it to a workbook. These are register control data, not a tax report and not a file for M.E.Doc: the 2026 form code and XSD schema are not yet confirmed.
 
 ESV → PIT statement by person: for the month shows income and personal income tax accrued for each person and income type from the register, with a total; PIT Excel by person saves it to a workbook. Payment and remittance are not calculated here. These are control data, not Appendix 4DF and not a file for submission.
+
+Import now remembers which register columns are dimensions and resources (re-import the database: older files do not have this). In Reports → Registers set the To date and choose Balance or slice as of date: for an accumulation register with a movement type it shows the balance by dimensions (receipts minus expenses, zero-balance groups hidden); for an information register, the latest record of each set of dimensions. To archive stores the result.
 
 In an account or register report choose Save preset and enter a name. Open the preset in Reports to rerun it on current data in this database. Star a preset to move it to the top. After confirmation × removes only the settings. Results are not archived.
 

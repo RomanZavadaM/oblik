@@ -373,6 +373,19 @@ pub async fn archive_remove(s: State<'_, Bases>, name: String, id: i64) -> R<()>
 }
 
 #[tauri::command]
+pub async fn register_slice(
+    s: State<'_, Bases>,
+    name: String,
+    table: i64,
+    date: String,
+) -> R<oblik_core::Slice> {
+    query(s, name, move |c| {
+        oblik_core::register_slice(c, table, &date)
+    })
+    .await
+}
+
+#[tauri::command]
 pub async fn account_turnovers(
     s: State<'_, Bases>,
     name: String,

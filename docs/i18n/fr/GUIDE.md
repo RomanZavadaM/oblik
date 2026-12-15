@@ -6,7 +6,7 @@
 
 Après un déplacement, retirez l’ancienne entrée de la liste. Le fichier reste intact. Ajoutez le fichier existant depuis son nouvel emplacement. Chaque copie peut avoir son propre nom.
 
-**[Version de test 0.11-r6](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r6)** · Rapports
+**[Version de test 0.11-r7](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r7)** · Rapports
 
 Rapports → Rapports comptables standard → Analyse de compte. Choisissez le compte et la période puis générez le rapport. Dépliez chaque compte de contrepartie pour voir les écritures. Synthèse Excel exporte les totaux par groupe et Excel (.xlsx) le détail. Les deux tiennent compte de la recherche.
 
@@ -17,6 +17,8 @@ Les archives fonctionnent aussi pour les registres : dans Rapports → Registres
 Section ESV → État par personne : affiche pour le mois, par personne, le numéro fiscal, les écritures, le montant calculé, la base, la cotisation et le complément du registre ESV, avec un total ; Excel par personne l’enregistre dans un classeur. Ce sont des données de contrôle du registre, pas une déclaration fiscale ni un fichier pour M.E.Doc : le code de formulaire et le schéma XSD de 2026 ne sont pas encore confirmés.
 
 ESV → État de l’impôt sur le revenu par personne : affiche pour le mois le revenu et l’impôt calculés par personne et type de revenu d’après le registre, avec un total ; Excel de l’impôt par personne l’enregistre dans un classeur. Paiement et reversement ne sont pas calculés ici. Ce sont des données de contrôle, pas l’annexe 4DF ni un fichier à déposer.
+
+L’import mémorise désormais quelles colonnes d’un registre sont des dimensions et des ressources (réimportez la base : les anciens fichiers ne l’ont pas). Dans Rapports → Registres, indiquez la date « au » et choisissez Solde ou coupe à la date : pour un registre de cumul avec type de mouvement, le solde par dimensions (entrées moins sorties, groupes à solde nul masqués) ; pour un registre d’informations, le dernier enregistrement de chaque combinaison de dimensions. Archiver conserve le résultat.
 
 Dans un rapport par compte ou registre, choisissez Enregistrer la variante et donnez-lui un nom. Rouvrez-la dans Rapports pour consulter les données actuelles de cette base. L’étoile la place en tête. Après confirmation, × retire seulement les paramètres. Les résultats ne sont pas archivés.
 

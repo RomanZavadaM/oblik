@@ -1,5 +1,7 @@
 ## 🇺🇦 Українська
 
+- 0.11-r7 — Імпорт тепер запам'ятовує, які колонки регістру є вимірами й ресурсами (потрібно імпортувати базу знову: у старих файлах цього складу немає). У «Звіти» → «Регістри» вкажіть дату «по» і натисніть «Залишок або зріз на дату»: для регістру накопичення з видом руху показується залишок за вимірами (прихід мінус витрата, групи з нульовим залишком приховано), для регістру відомостей — останній запис кожного набору вимірів. «У архів» зберігає результат.
+
 - 0.11-r6 — ЄСВ → «Відомість ПДФО по особах»: за місяць по кожній особі й виду доходу показує нараховані дохід і ПДФО з регістру, з підсумком; «Excel ПДФО по особах» зберігає її в книгу. Виплата й перерахування тут не обчислюються. Це контрольні дані, не додаток 4ДФ і не файл для подання.
 
 - 0.11-r5 — Розділ ЄСВ → «Відомість по особах»: за місяць показує по кожній особі ІПН, записи, нараховано, базу, внесок і доплату з регістру ЄСВ, з підсумком; «Excel по особах» зберігає її в книгу. Це контрольні дані регістру, не звіт до ДПС і не файл для M.E.Doc: коди форми й схему XSD на 2026 рік ще не підтверджено.
@@ -71,6 +73,8 @@
 **Чому в списку два однакові номери?** Відкрийте «Банк і каса» → «Касова книга». Вкажіть початкову дату потрібного року й натисніть «Звірити номери». Навіть якщо вибрано лише березень, перевірка охопить увесь рік, окремо для кожного підприємства та виду ордера. Наприклад, серед номерів 001, 1 і 4 ви побачите два ордери з номером 1 і можливий пропуск 2–3. Натисніть номер або дату, щоб відкрити документ. Спочатку звірте його з паперовим примірником. Програма сама номерів не змінює.
 
 ## 🇬🇧 English
+
+- 0.11-r7 — Import now remembers which register columns are dimensions and resources (re-import the database: older files do not have this). In Reports → Registers set the To date and choose Balance or slice as of date: for an accumulation register with a movement type it shows the balance by dimensions (receipts minus expenses, zero-balance groups hidden); for an information register, the latest record of each set of dimensions. To archive stores the result.
 
 - 0.11-r6 — ESV → PIT statement by person: for the month shows income and personal income tax accrued for each person and income type from the register, with a total; PIT Excel by person saves it to a workbook. Payment and remittance are not calculated here. These are control data, not Appendix 4DF and not a file for submission.
 
@@ -144,6 +148,8 @@ Import creates a separate `.oblik` file. Changes there do not automatically upda
 
 ## 🇩🇪 Deutsch
 
+- 0.11-r7 — Der Import merkt sich jetzt, welche Registerspalten Dimensionen und Ressourcen sind (Datenbank erneut importieren: ältere Dateien enthalten das nicht). Unter Berichte → Register das Datum „bis“ setzen und Saldo oder Stand zum Datum wählen: Bei einem Sammelregister mit Bewegungsart erscheint der Saldo je Dimensionen (Zugänge minus Abgänge, Gruppen mit Saldo null ausgeblendet), bei einem Informationsregister der letzte Eintrag je Dimensionskombination. Archivieren speichert das Ergebnis.
+
 - 0.11-r6 — ESV → PIT-Aufstellung nach Personen: zeigt für den Monat je Person und Einkommensart das berechnete Einkommen und die berechnete Einkommensteuer aus dem Register samt Summe; PIT-Excel nach Personen speichert sie in eine Arbeitsmappe. Auszahlung und Abführung werden hier nicht berechnet. Das sind Kontrolldaten, keine Anlage 4DF und keine Datei zur Einreichung.
 
 - 0.11-r5 — Bereich ESV → Aufstellung nach Personen: zeigt für den Monat je Person Steuernummer, Einträge, berechneten Betrag, Bemessungsgrundlage, Beitrag und Aufstockung aus dem ESV-Register samt Summe; Excel nach Personen speichert sie in eine Arbeitsmappe. Das sind Kontrolldaten des Registers, keine Steuermeldung und keine Datei für M.E.Doc: Formularcode und XSD-Schema für 2026 sind noch nicht bestätigt.
@@ -215,6 +221,8 @@ Der Import legt eine eigene Datei `.oblik` an. Änderungen darin aktualisieren `
 **Warum erscheint eine Nummer zweimal?** Unter Bank und Kasse das Kassenbuch öffnen, Startdatum wählen und Nummern prüfen. Auch bei einer Auswahl für März gilt das ganze Jahr je Unternehmen und Belegart. 001, 1 und 4 ergeben zweimal 1 und eine mögliche Lücke 2–3. Nummer oder Datum anklicken und mit dem Papierbeleg vergleichen. Die Nummern bleiben unverändert.
 
 ## 🇪🇸 Español
+
+- 0.11-r7 — La importación ahora recuerda qué columnas del registro son dimensiones y recursos (importe de nuevo la base: los archivos antiguos no lo contienen). En Informes → Registros indique la fecha «hasta» y elija Saldo o corte a la fecha: en un registro de acumulación con tipo de movimiento muestra el saldo por dimensiones (entradas menos salidas, sin grupos con saldo cero); en un registro de información, el último registro de cada combinación de dimensiones. Al archivo guarda el resultado.
 
 - 0.11-r6 — ESV → Estado de IRPF por persona: muestra para el mes el ingreso y el IRPF devengados por persona y tipo de ingreso según el registro, con total; Excel de IRPF por persona lo guarda en un libro. Aquí no se calculan pagos ni transferencias. Son datos de control, no el anexo 4DF ni un archivo para presentar.
 
@@ -288,6 +296,8 @@ La importación crea un archivo `.oblik` independiente. Los cambios no actualiza
 
 ## 🇫🇷 Français
 
+- 0.11-r7 — L’import mémorise désormais quelles colonnes d’un registre sont des dimensions et des ressources (réimportez la base : les anciens fichiers ne l’ont pas). Dans Rapports → Registres, indiquez la date « au » et choisissez Solde ou coupe à la date : pour un registre de cumul avec type de mouvement, le solde par dimensions (entrées moins sorties, groupes à solde nul masqués) ; pour un registre d’informations, le dernier enregistrement de chaque combinaison de dimensions. Archiver conserve le résultat.
+
 - 0.11-r6 — ESV → État de l’impôt sur le revenu par personne : affiche pour le mois le revenu et l’impôt calculés par personne et type de revenu d’après le registre, avec un total ; Excel de l’impôt par personne l’enregistre dans un classeur. Paiement et reversement ne sont pas calculés ici. Ce sont des données de contrôle, pas l’annexe 4DF ni un fichier à déposer.
 
 - 0.11-r5 — Section ESV → État par personne : affiche pour le mois, par personne, le numéro fiscal, les écritures, le montant calculé, la base, la cotisation et le complément du registre ESV, avec un total ; Excel par personne l’enregistre dans un classeur. Ce sont des données de contrôle du registre, pas une déclaration fiscale ni un fichier pour M.E.Doc : le code de formulaire et le schéma XSD de 2026 ne sont pas encore confirmés.
@@ -359,6 +369,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 **Pourquoi un numéro apparaît-il deux fois ?** Dans Banque et caisse, ouvrez le livre de caisse, choisissez une date de début et vérifiez les numéros. Même pour mars, le contrôle porte sur l’année entière par entreprise et type de pièce. Avec 001, 1 et 4, le 1 apparaît deux fois et 2–3 pourraient manquer. Cliquez sur le numéro ou la date et comparez avec le papier. Aucune renumérotation.
 
 ## 🇰🇷 한국어
+
+- 0.11-r7 — 가져오기가 이제 레지스터 열 중 차원과 리소스를 기억합니다(데이터베이스를 다시 가져오세요. 이전 파일에는 없습니다). 보고서 → 레지스터에서 종료일을 지정하고 기준일 잔액 또는 시점 조회를 선택하세요. 이동 유형이 있는 누적 레지스터는 차원별 잔액(입고 빼기 출고, 잔액 0 그룹 제외)을, 정보 레지스터는 차원 조합별 최신 기록을 보여 줍니다. 보관함에 저장으로 결과를 보관합니다.
 
 - 0.11-r6 — ESV → 개인별 소득세 명세: 해당 월의 레지스터에서 개인 및 소득 유형별 발생 소득과 소득세를 합계와 함께 표시하며, 개인별 소득세 Excel로 통합 문서에 저장합니다. 지급과 납부는 여기서 계산하지 않습니다. 점검용 데이터이며 부록 4DF나 제출 파일이 아닙니다.
 
@@ -432,6 +444,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 
 ## 🇯🇵 日本語
 
+- 0.11-r7 — インポートはレジスターのどの列がディメンションとリソースかを記憶するようになりました（データベースを再インポートしてください。古いファイルにはありません）。レポート → レジスターで終了日を指定し「指定日の残高またはスライス」を選びます。動きの種類を持つ蓄積レジスターはディメンション別残高（受入マイナス払出、残高ゼロのグループは非表示）、情報レジスターはディメンションの組ごとの最新記録を表示します。「アーカイブへ」で結果を保存します。
+
 - 0.11-r6 — ESV → 個人別所得税一覧：当月のレジスターから個人・所得の種類ごとの計上所得と所得税を合計付きで表示し、「個人別所得税Excel」でブックに保存します。支払と納付はここでは計算しません。確認用データであり、付表4DFでも提出用ファイルでもありません。
 
 - 0.11-r5 — ESVメニュー → 個人別一覧：当月のESVレジスターから個人ごとの納税者番号、記録数、計上額、基準額、拠出額、追加額を合計付きで表示し、「個人別Excel」でブックに保存します。レジスターの確認用データであり、税務申告書でもM.E.Doc用ファイルでもありません。2026年の様式コードとXSDスキーマは未確認です。
@@ -503,6 +517,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 **同じ番号が二つあるのはなぜですか？** 銀行と現金から現金出納帳を開き、開始日を選んで番号を照合します。3月だけを選んでも会社・伝票種別ごとにその年全体を確認します。001、1、4なら1が二つ、2～3が欠番の候補です。番号か日付で開き原票と照合してください。番号は自動変更されません。
 
 ## 🇨🇳 简体中文
+
+- 0.11-r7 — 导入现在会记住登记簿各列是维度还是资源（请重新导入数据库：旧文件没有这些信息）。在 报表 → 登记簿 中设置截止日期并选择“截至日期的余额或切片”：带收支类型的累积登记簿按维度显示余额（收入减支出，余额为零的分组不显示），信息登记簿显示每组维度的最新记录。“存入存档”保存结果。
 
 - 0.11-r6 — ESV → 按人员个税明细表：显示当月登记簿中每人每种收入类型已计提的收入和个税并给出合计；“按人员个税导出 Excel”可保存为工作簿。此处不计算支付和缴纳。这是核对数据，不是附件 4DF，也不是申报文件。
 

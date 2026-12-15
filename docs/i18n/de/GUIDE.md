@@ -6,7 +6,7 @@
 
 Entfernen Sie nach dem Verschieben den alten Listeneintrag. Die Datei bleibt erhalten. Fügen Sie die vorhandene Datei am neuen Pfad hinzu. Jede Kopie kann einen eigenen Namen erhalten.
 
-**[Testversion 0.11-r6](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r6)** · Berichte
+**[Testversion 0.11-r7](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r7)** · Berichte
 
 Berichte → Standardberichte der Buchhaltung → Kontenanalyse. Konto und Zeitraum wählen und Bericht erstellen. Gegenkonto für Buchungen aufklappen. Excel-Übersicht exportiert Gruppensummen, Excel (.xlsx) die Details. Beide berücksichtigen die Suche.
 
@@ -17,6 +17,8 @@ Das Archiv gilt auch für Register: Unter Berichte → Register nach Anzeigen Ar
 Bereich ESV → Aufstellung nach Personen: zeigt für den Monat je Person Steuernummer, Einträge, berechneten Betrag, Bemessungsgrundlage, Beitrag und Aufstockung aus dem ESV-Register samt Summe; Excel nach Personen speichert sie in eine Arbeitsmappe. Das sind Kontrolldaten des Registers, keine Steuermeldung und keine Datei für M.E.Doc: Formularcode und XSD-Schema für 2026 sind noch nicht bestätigt.
 
 ESV → PIT-Aufstellung nach Personen: zeigt für den Monat je Person und Einkommensart das berechnete Einkommen und die berechnete Einkommensteuer aus dem Register samt Summe; PIT-Excel nach Personen speichert sie in eine Arbeitsmappe. Auszahlung und Abführung werden hier nicht berechnet. Das sind Kontrolldaten, keine Anlage 4DF und keine Datei zur Einreichung.
+
+Der Import merkt sich jetzt, welche Registerspalten Dimensionen und Ressourcen sind (Datenbank erneut importieren: ältere Dateien enthalten das nicht). Unter Berichte → Register das Datum „bis“ setzen und Saldo oder Stand zum Datum wählen: Bei einem Sammelregister mit Bewegungsart erscheint der Saldo je Dimensionen (Zugänge minus Abgänge, Gruppen mit Saldo null ausgeblendet), bei einem Informationsregister der letzte Eintrag je Dimensionskombination. Archivieren speichert das Ergebnis.
 
 Im Konto- oder Registerbericht Variante speichern wählen und einen Namen eingeben. Unter Berichte erneut mit aktuellen Daten dieser Datenbank öffnen. Der Stern setzt die Variante nach oben. × entfernt nach Bestätigung nur die Einstellungen. Ergebnisse werden nicht archiviert.
 

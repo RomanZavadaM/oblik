@@ -254,6 +254,40 @@ $("register-export").onclick = async () => {
   if (done && table === view.table && filter === view.filter) $("register-saved").textContent = T("Збережено в таблицю.");
 };
 
+// Залишок (регістр накопичення) або останні записи (регістр відомостей) на дату «по».
+$("register-slice").onclick = async () => {
+  const { table } = view;
+  if (view.menuKey !== "registers" || table === null || view.by !== "") return;
+  const date = $("data-to").value;
+  const slice = await load("register_slice", { table, date });
+  if (!slice || table !== view.table) return;
+  const balance = slice.mode === "balance";
+  const label = balance ? T("Залишок на {}", date) : T("Останні записи на {}", date);
+  const first = slice.columns.indexOf("Рядків");
+  $("rows-pager").replaceChildren(el("span", label + " · " + T("рядків: {}", slice.rows.length)));
+  $("rows-table").replaceChildren(table_(slice.columns.map(TR), slice.rows, balance ? first : -1));
+  view.slice = { label, date, slice };
+  $("slice-archive").hidden = !slice.rows.length;
+};
+
+$("slice-archive").onclick = async () => {
+  const shown = view.slice;
+  if (!shown) return;
+  const head = shown.slice.columns.map(() => "");
+  head[0] = view.tableName + " · " + shown.label;
+  const rows = [head, shown.slice.columns, ...shown.slice.rows];
+  const params = JSON.stringify({ source: "slice", table: view.tableName, date: shown.date, mode: shown.slice.mode });
+  const id = await load("archive_save", { title: head[0], params, rows });
+  if (id === null) return;
+  $("register-saved").textContent = T("Збережено в архів.");
+  const box = $("report-archive");
+  if (box) await renderArchive(box);
+};
+
+function table_(headers, rows, numericFrom) {
+  return table(headers, rows.map(cells => ({ cells })), i => numericFrom >= 0 && i >= numericFrom);
+}
+
 $("register-archive").onclick = async () => {
   const { table, filter } = view;
   if (view.menuKey !== "registers" || table === null || view.by !== "") return;
@@ -271,6 +305,8 @@ function openMenu(key, groups, source = null) {
   $("register-back").hidden = $("register-hint").hidden = key !== "registers";
   $("register-saved").textContent = "";
   $("register-export").hidden = key !== "registers" || view.table === null || view.by !== "";
+  $("register-slice").hidden = key !== "registers" || view.table === null || view.by !== "";
+  $("slice-archive").hidden = true;
   $("register-archive").hidden = key !== "registers" || view.table === null || view.by !== "";
   const same = view.menuKey === key;
   view.menu = groups;
@@ -278,6 +314,8 @@ function openMenu(key, groups, source = null) {
   tab("data");
   if (same && key !== "registers") return renderTables();
   $("register-export").hidden = true;
+  $("register-slice").hidden = true;
+  $("slice-archive").hidden = true;
   $("register-archive").hidden = true;
   $("table-filter").value = "";
   // у розділі відразу відкривається перший журнал
@@ -1139,6 +1177,8 @@ function selectTable(t, defer = false) {
 async function showRows(page) {
   $("register-save").hidden = true;
   $("register-export").hidden = true;
+  $("register-slice").hidden = true;
+  $("slice-archive").hidden = true;
   $("register-archive").hidden = true;
   $("register-saved").textContent = "";
   const { table: id, filter } = view;
@@ -1148,6 +1188,8 @@ async function showRows(page) {
   view.schema = JSON.stringify([data.positions, data.columns]);
   $("register-save").hidden = view.menuKey !== "registers";
   $("register-export").hidden = view.menuKey !== "registers" || !data.total;
+  $("register-slice").hidden = view.menuKey !== "registers" || !data.total;
+  $("slice-archive").hidden = true;
   $("register-archive").hidden = view.menuKey !== "registers" || !data.total;
   $("dates").hidden = !data.dated;
   if (!$("group").options.length) {
@@ -1263,6 +1305,8 @@ function localTools(shown) {
 async function showGroups() {
   $("register-save").hidden = true;
   $("register-export").hidden = true;
+  $("register-slice").hidden = true;
+  $("slice-archive").hidden = true;
   $("register-archive").hidden = true;
   $("register-saved").textContent = "";
   const { table: id, filter, by } = view;

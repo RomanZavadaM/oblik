@@ -2594,3 +2594,51 @@ fn pit_people_groups_income_by_person_and_kind() {
         .unwrap();
     assert!(pit_people(&c, "2026-02").is_err());
 }
+
+#[test]
+fn register_slice_gives_balance_and_latest_record() {
+    let (_dir, c) = base();
+    table(
+        &c,
+        920,
+        "Остатки",
+        "Регістр накопичення",
+        "Period:date Active:bool RecordKind:num Склад Сума:num:2",
+    );
+    table(
+        &c,
+        921,
+        "Курс",
+        "Регістр відомостей",
+        "Period:date Валюта Курс:num:2",
+    );
+    c.execute_batch(
+        "INSERT INTO src_role VALUES (920,3,'dimension'), (920,4,'resource'),
+             (921,1,'dimension'), (921,2,'resource');
+         INSERT INTO t920 VALUES
+             ('2026-01-10 00:00:00',1,0,'A',10000), ('2026-01-20 00:00:00',1,1,'A',2500),
+             ('2026-01-25 00:00:00',1,0,'B',500), ('2026-01-31 23:59:59',1,1,'B',500),
+             ('2026-02-01 00:00:00',1,0,'A',700), ('2026-01-15 00:00:00',0,0,'A',9999);
+         INSERT INTO t921 VALUES
+             ('2026-01-01 00:00:00','USD',3000), ('2026-01-20 00:00:00','USD',3100),
+             ('2026-02-01 00:00:00','USD',3200), ('2026-01-05 00:00:00','EUR',3500);",
+    )
+    .unwrap();
+    // склад B вичерпано, неактивні й пізніші записи не враховуються
+    let balance = register_slice(&c, 920, "2026-01-31").unwrap();
+    assert_eq!(balance.mode, "balance");
+    assert_eq!(balance.rows.len(), 1);
+    assert_eq!(balance.rows[0], ["A", "2", "75,00"]);
+    let later = register_slice(&c, 920, "2026-02-01").unwrap();
+    assert_eq!(later.rows[0][2], scaled(8200, 2));
+    let last = register_slice(&c, 921, "2026-01-31").unwrap();
+    assert_eq!(last.mode, "last");
+    assert_eq!(last.rows.len(), 2);
+    assert_eq!(last.rows[0][1], "EUR");
+    assert_eq!(last.rows[1], ["20.01.2026", "USD", "31,00"]);
+    assert!(register_slice(&c, 920, "не дата").is_err());
+    assert!(register_slice(&c, 1, "2026-01-31").is_err());
+    c.execute("DELETE FROM src_role WHERE table_id = 920", [])
+        .unwrap();
+    assert!(register_slice(&c, 920, "2026-01-31").is_err());
+}

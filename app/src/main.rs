@@ -271,6 +271,7 @@ fn main() {
             data::account_turnovers,
             data::report_presets,
             data::report_archive,
+            data::register_slice,
             data::archive_save,
             data::archive_register,
             data::archive_rows,

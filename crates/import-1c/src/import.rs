@@ -521,6 +521,8 @@ struct Plan {
     /// Назви колонок у 1С та заголовки, у порядку `columns`.
     names: Vec<(String, String)>,
     kept: Vec<usize>,
+    /// Роль колонки регістру в конфігурації, у порядку `columns`.
+    kinds: Vec<Option<&'static str>>,
     role: Role,
     insert: Option<String>,
 }
@@ -595,6 +597,11 @@ impl Loader<'_> {
         let kept = (0..columns.len())
             .filter(|i| columns[*i].kind.is_some() && !hidden(&names[*i].0, &HIDDEN_FIELDS))
             .collect();
+        let registers = sub.is_none() && matches!(prefix, "AccumRg" | "InfoRg");
+        let kinds = columns
+            .iter()
+            .map(|c| registers.then(|| self.meta.role(&c.field)).flatten())
+            .collect();
         let role = match (prefix, sub) {
             ("Acc", None) => Role::Account,
             ("AccRg", None) => Role::Entry,
@@ -619,6 +626,7 @@ impl Loader<'_> {
             columns,
             names,
             kept,
+            kinds,
             role,
             insert: None,
         }))
@@ -826,6 +834,11 @@ impl Loader<'_> {
                     column.kind.map_or("", Kind::code),
                     column.scale,
                 ))?;
+            if let Some(kind) = plan.kinds[*i] {
+                self.c
+                    .prepare_cached("INSERT INTO src_role VALUES (?1, ?2, ?3)")?
+                    .execute((plan.id as i64, pos as i64, kind))?;
+            }
         }
         self.summary.tables += 1;
         self.summary.rows += count;

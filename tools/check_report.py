@@ -26,8 +26,11 @@ const invoke = async (cmd, args) => {
   }
   if (cmd === "report_archive") return archive.map(a => ({ id: a.id, created: a.created, title: a.title, lines: a.rows.length }));
   if (cmd === "archive_save") {
-    archive.push({ id: archive.length + 1, created: "2026-12-15 10:00:00", title: args.title, rows: args.rows });
+    archive.push({ id: archive.length + 1, created: "2026-12-15 10:00:00", title: args.title, rows: args.rows, params: args.params });
     return archive.length;
+  }
+  if (cmd === "register_slice") {
+    return {mode:"balance", columns:["Склад","Рядків","Сума"], rows:[["A","2","75,00"]]};
   }
   if (cmd === "archive_register") {
     archive.push({ id: archive.length + 1, created: "2026-12-15 10:00:00", title: args.title,
@@ -147,6 +150,13 @@ const invoke = async (cmd, args) => {
   check(!$("register-archive").hidden,"register archive button");
   $("register-archive").click(); await tick();
   check(archive.length===2 && archive[1].title.includes("Sales") && JSON.parse(archive[1].params).source==="register","register archived");
+  archive.pop();
+  check(!$("register-slice").hidden,"slice button");
+  $("data-to").value="2026-01-31";
+  $("register-slice").click(); await tick();
+  check($("rows-table").querySelectorAll("tbody tr").length===1 && !$("slice-archive").hidden,"slice shown");
+  $("slice-archive").click(); await tick();
+  check(archive.length===2 && archive[1].rows.length===3 && JSON.parse(archive[1].params).source==="slice","slice archived");
   archive.pop(); await renderArchive($("report-archive"));
   $("register-back").click();
   check(view.current==="reports","report menu");

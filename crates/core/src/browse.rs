@@ -6,6 +6,7 @@ use oblik_storage::rusqlite::{
 };
 use oblik_storage::{Error, Result};
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct TableInfo {
@@ -575,4 +576,163 @@ pub(crate) fn matching(
         rows,
         links,
     })
+}
+
+/// Залишки регістру накопичення або останні записи регістру відомостей на дату.
+#[derive(Debug, Serialize, Default)]
+pub struct Slice {
+    pub columns: Vec<String>,
+    pub rows: Vec<Vec<String>>,
+    /// `balance` або `last`.
+    pub mode: String,
+}
+
+/// Найбільше груп у зрізі.
+const SLICE: usize = 5000;
+
+fn roles(c: &Connection, table: i64) -> Result<HashMap<i64, String>> {
+    let found = c
+        .prepare("SELECT pos, role FROM src_role WHERE table_id = ?1")?
+        .query_map([table], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<std::result::Result<_, _>>()?;
+    Ok(found)
+}
+
+fn members<'a>(t: &'a Table, roles: &HashMap<i64, String>, role: &str) -> Vec<&'a Column> {
+    let mut found = Vec::new();
+    for col in &t.columns {
+        if roles.get(&col.pos).is_some_and(|r| r == role) {
+            found.push(col);
+        }
+    }
+    found
+}
+
+fn sql_list(columns: &[&Column]) -> String {
+    let names: Vec<&str> = columns.iter().map(|c| c.sql.as_str()).collect();
+    names.join(",")
+}
+
+fn sort_key(row: &[String], at: &[usize]) -> String {
+    let mut key = String::new();
+    for i in at {
+        key.push_str(&row[*i].to_lowercase());
+        key.push(' ');
+    }
+    key
+}
+
+/// Залишок (прихід мінус витрата) за вимірами на кінець дня `date` для регістру
+/// накопичення; для регістру відомостей — останній запис кожного набору вимірів.
+/// Склад вимірів і ресурсів береться з конфігурації 1С, збереженої під час імпорту.
+pub fn register_slice(c: &Connection, table: i64, date: &str) -> Result<Slice> {
+    crate::check_date(date)?;
+    crate::links::ensure(c)?;
+    let t = load(c, table)?;
+    let kind: String = c.query_row(
+        "SELECT kind FROM src_table WHERE id = ?1",
+        [table],
+        |r| r.get(0),
+    )?;
+    let accumulation = match kind.as_str() {
+        "Регістр накопичення" => true,
+        "Регістр відомостей" => false,
+        _ => return Err(Error("Це не регістр накопичення чи відомостей.".into())),
+    };
+    let roles = roles(c, table)?;
+    let dims = members(&t, &roles, "dimension");
+    if dims.is_empty() {
+        return Err(Error("Складу вимірів немає: імпортуйте базу знову.".into()));
+    }
+    let Some(period) = t.date() else {
+        return Err(Error("У цього регістру немає періоду.".into()));
+    };
+    let mut cond = format!("{} <= ?1", period.sql);
+    if let Some(active) = t.field("Active") {
+        cond.push_str(&format!(" AND {}=1", active.sql));
+    }
+    let end = format!("{date} 23:59:59");
+    let group = sql_list(&dims);
+    let mut out = Slice::default();
+    if accumulation {
+        let Some(record) = t.field("RecordKind") else {
+            return Err(Error("Залишки є лише в регістрів із видом руху.".into()));
+        };
+        let mut resources = members(&t, &roles, "resource");
+        resources.retain(|c| c.kind == "num");
+        if resources.is_empty() {
+            return Err(Error("Складу вимірів немає: імпортуйте базу знову.".into()));
+        }
+        let mut sums = Vec::new();
+        for col in &resources {
+            let (kind, n) = (&record.sql, &col.sql);
+            sums.push(format!("total(CASE WHEN {kind}=1 THEN -{n} ELSE {n} END)"));
+        }
+        let sql = format!(
+            "SELECT {group}, count(*), {} FROM t{} WHERE {cond} GROUP BY {group} LIMIT {}",
+            sums.join(","),
+            t.id,
+            SLICE + 1
+        );
+        let mut q = c.prepare(&sql)?;
+        let mut found = q.query([end.as_str()])?;
+        while let Some(r) = found.next()? {
+            let mut row = Vec::new();
+            for (i, col) in dims.iter().enumerate() {
+                row.push(cell(c, col, r.get_ref(i)?)?);
+            }
+            row.push(r.get::<_, i64>(dims.len())?.to_string());
+            let mut zero = true;
+            for (i, col) in resources.iter().enumerate() {
+                let sum: f64 = r.get(dims.len() + 1 + i)?;
+                let amount = sum.round() as i64;
+                zero &= amount == 0;
+                row.push(scaled(amount, col.scale));
+            }
+            if !zero {
+                out.rows.push(row);
+            }
+        }
+        out.columns = dims.iter().map(|c| c.title.clone()).collect();
+        out.columns.push("Рядків".to_string());
+        out.columns.extend(resources.iter().map(|c| c.title.clone()));
+        let at: Vec<usize> = (0..dims.len()).collect();
+        out.rows.sort_by_cached_key(|r| sort_key(r, &at));
+        out.mode = "balance".to_string();
+    } else {
+        let mut shown: Vec<&Column> = Vec::new();
+        for col in t.visible() {
+            if roles.contains_key(&col.pos) || col.pos == period.pos {
+                shown.push(col);
+            }
+        }
+        let list = sql_list(&shown);
+        let sql = format!(
+            "SELECT {list} FROM (SELECT {list}, row_number() OVER (PARTITION BY {group}
+             ORDER BY {} DESC, rowid DESC) AS n FROM t{} WHERE {cond}) WHERE n = 1 LIMIT {}",
+            period.sql,
+            t.id,
+            SLICE + 1
+        );
+        let mut q = c.prepare(&sql)?;
+        let mut found = q.query([end.as_str()])?;
+        while let Some(r) = found.next()? {
+            let mut row = Vec::new();
+            for (i, col) in shown.iter().enumerate() {
+                row.push(cell(c, col, r.get_ref(i)?)?);
+            }
+            out.rows.push(row);
+        }
+        out.columns = shown.iter().map(|c| c.title.clone()).collect();
+        let mut at = Vec::new();
+        for d in &dims {
+            at.extend(shown.iter().position(|c| c.pos == d.pos));
+        }
+        out.rows.sort_by_cached_key(|r| sort_key(r, &at));
+        out.mode = "last".to_string();
+    }
+    if out.rows.len() > SLICE {
+        return Err(Error("Забагато груп для показу.".into()));
+    }
+    Ok(out)
 }

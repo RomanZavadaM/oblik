@@ -44,7 +44,8 @@ pub use balance::{
     BalanceRow, ClosingRow, Sums,
 };
 pub use browse::{
-    document_counts, table_groups, table_rows, tables, Filter, Groups, Page, TableInfo,
+    document_counts, register_slice, table_groups, table_rows, tables, Filter, Groups, Page, Slice,
+    TableInfo,
 };
 pub use card::{
     account_card, account_card_for, journal, journal_correspondence, journal_csv, journal_groups,

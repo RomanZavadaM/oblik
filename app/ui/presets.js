@@ -132,7 +132,7 @@ async function renderArchive(box) {
   if (!list.length) box.append(el("small", T("Поки немає звітів"), "hint"));
   for (const item of list) {
     const line = el("div", undefined, "archive-item");
-    const open = el("button", item.title + " · " + item.created.slice(0, 16) + " · " + T("рядків: {}", Math.max(item.lines - (item.source === "register" ? 2 : 3), 0)));
+    const open = el("button", item.title + " · " + item.created.slice(0, 16) + " · " + T("рядків: {}", Math.max(item.lines - (item.source === "register" || item.source === "slice" ? 2 : 3), 0)));
     const remove = el("button", "×");
     remove.title = T("Вилучити");
     open.onclick = () => openArchive(item.id);
@@ -156,12 +156,12 @@ async function openArchive(id) {
   const rows = copy.rows, headers = rows.length > 1 ? rows[1] : rows[0], body = rows.slice(2);
   $("ar-title").textContent = copy.title;
   $("ar-note").textContent = T("Збережений примірник від {}. Суми не змінюються після змін у проводках. Це не подання звітності.", copy.created);
-  $("ar-count").textContent = T("рядків: {}", Math.max(body.length - (source === "register" ? 0 : 1), 0));
+  $("ar-count").textContent = T("рядків: {}", Math.max(body.length - (source === "register" || source === "slice" ? 0 : 1), 0));
   $("ar-status").textContent = "";
   function page(index) {
     pager("ar-pages", index, body.length, page);
     const shown = body.slice(index * PAGE, (index + 1) * PAGE).map(cells => ({ cells }));
-    $("ar-grid").replaceChildren(table(headers, shown, i => source !== "register" && i >= headers.length - 2));
+    $("ar-grid").replaceChildren(table(headers, shown, i => source !== "register" && source !== "slice" && i >= headers.length - 2));
     $("ar-grid").scrollTop = 0;
   }
   page(0);

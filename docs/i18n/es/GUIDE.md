@@ -6,7 +6,7 @@
 
 Si mueve el archivo, quite la entrada anterior de la lista. El archivo se conserva. Añada el archivo existente desde la nueva ruta. Puede registrar cada copia con un nombre distinto.
 
-**[Versión de prueba 0.11-r6](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r6)** · Informes
+**[Versión de prueba 0.11-r7](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r7)** · Informes
 
 Informes → Informes contables estándar → Análisis de cuenta. Elija cuenta y período y genere el informe. Despliegue la contrapartida para ver los asientos. Resumen de Excel exporta totales de grupo y Excel (.xlsx) los detalles. Ambos respetan la búsqueda.
 
@@ -17,6 +17,8 @@ El archivo también sirve para registros: en Informes → Registros, tras Mostra
 Sección ESV → Estado por persona: muestra para el mes el NIF, los registros, lo devengado, la base, la cuota y el complemento de cada persona según el registro ESV, con total; Excel por persona lo guarda en un libro. Son datos de control del registro, no una declaración fiscal ni un archivo para M.E.Doc: el código de formulario y el esquema XSD de 2026 aún no están confirmados.
 
 ESV → Estado de IRPF por persona: muestra para el mes el ingreso y el IRPF devengados por persona y tipo de ingreso según el registro, con total; Excel de IRPF por persona lo guarda en un libro. Aquí no se calculan pagos ni transferencias. Son datos de control, no el anexo 4DF ni un archivo para presentar.
+
+La importación ahora recuerda qué columnas del registro son dimensiones y recursos (importe de nuevo la base: los archivos antiguos no lo contienen). En Informes → Registros indique la fecha «hasta» y elija Saldo o corte a la fecha: en un registro de acumulación con tipo de movimiento muestra el saldo por dimensiones (entradas menos salidas, sin grupos con saldo cero); en un registro de información, el último registro de cada combinación de dimensiones. Al archivo guarda el resultado.
 
 En un informe de cuenta o registro elija Guardar variante y escriba un nombre. Ábrala en Informes para consultar los datos actuales de esta base. La estrella la coloca arriba. Tras confirmar, × elimina solo los ajustes. Los resultados no se archivan.
 
