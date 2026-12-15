@@ -2313,6 +2313,16 @@ fn report_in_one_base_matches_both_sides_of_journal() {
             filter.credit = "30".into();
         }
         let check = journal(&c, from, to, &filter, 0).unwrap();
+        let pairs = journal_correspondence(&c, from, to, &filter).unwrap();
+        assert_eq!(pairs.len(), 1);
+        assert_eq!(pairs[0].sum, check.sum);
+        if row.debit {
+            assert_eq!(pairs[0].credit, "70");
+            assert_eq!(row.entry.credit_account_link.as_deref(), Some("03"));
+        } else {
+            assert_eq!(pairs[0].debit, "70");
+            assert_eq!(row.entry.debit_account_link.as_deref(), Some("03"));
+        }
         assert_eq!(check.sum, money(row.kopecks.parse().unwrap()));
         assert_eq!(row.entry.id, check.rows[0].id);
         assert_eq!(row.month, "2026-01");

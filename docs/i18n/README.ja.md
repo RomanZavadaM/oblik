@@ -8,7 +8,7 @@ Windows・macOS向けのRust製会計ソフトです。各データベースは�
 
 **[⬇ ダウンロード](https://github.com/RomanZavadaM/oblik/releases/latest)** — Windows：`*_windows-x64-portable.zip` を展開して `oblik.exe` を実行します（WebView2 が必要）。macOS（Apple Silicon）：`*_macos-arm64-portable.zip`。署名はありません。
 
-**[テスト版 0.11-r1](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r1)** · レポート · 勘定科目別レポート · レジスター · 設定を保存
+**[テスト版 0.11-r2](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r2)** · レポート · 勘定科目分析
 
 ## 安定版 · 0.10.3
 

@@ -1,5 +1,7 @@
 // Словник: українська (основна), en, de, es, fr, ko, ja, zh-CN. Масив — чистий JSON.
 const STRINGS = [
+  ["Аналіз рахунку","Account analysis","Kontenanalyse","Análisis de cuenta","Analyse de compte","계정 분석","勘定科目分析","科目分析"],
+  ["Зведення Excel","Excel summary","Excel-Übersicht","Resumen de Excel","Synthèse Excel","Excel 요약","Excel集計","Excel 汇总"],
   ["Зберегти варіант","Save preset","Variante speichern","Guardar variante","Enregistrer la variante","설정 저장","設定を保存","保存方案"],
   ["Перевірте налаштування звіту.","Check the report settings.","Berichtseinstellungen prüfen.","Revise los ajustes del informe.","Vérifiez les paramètres du rapport.","보고서 설정을 확인하세요.","レポート設定を確認してください。","请检查报表设置。"],
   ["Вкажіть назву до 100 символів.","Enter a name of up to 100 characters.","Namen mit höchstens 100 Zeichen eingeben.","Escriba un nombre de hasta 100 caracteres.","Saisissez un nom de 100 caractères maximum.","이름을 100자 이내로 입력하세요.","名前を100文字以内で入力してください。","请输入不超过100个字符的名称。"],

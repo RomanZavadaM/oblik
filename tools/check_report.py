@@ -29,7 +29,8 @@ const invoke = async (cmd, args) => {
     if (args.kind !== "11" || args.accounts.join(",") !== "01,03") throw Error("selection");
     return Array.from({length:408}, (_,i) => ({
       month:"2026-01", group_title:"Sample", group_id:"party", debit:i%2===0, kopecks:"1",
-      entry:{document:i ? "B" : "Unique", id:String(i), period:"01.01.2026", amount:"0,01"}
+      entry:{debit_account:"301",credit_account:"70",debit_account_link:"02",credit_account_link:"03",
+        document:i ? "B" : "Unique", id:String(i), period:"01.01.2026", amount:"0,01"}
     }));
   }
   if (cmd === "document") return {kind:"Документ", title:"Demo", prints:[], fields:[], parts:[], entries:[], movements:[]};
@@ -61,6 +62,17 @@ const invoke = async (cmd, args) => {
   $("br-kind").value="11"; $("br-month").checked=true;
   $("br-run").click(); await tick();
   check($("br-total").textContent.split("2,04").length===3,"totals");
+  $("br-pairs").click();
+  check($("br-grid").querySelectorAll("tbody tr").length===2,"two opposite accounts");
+  $("br-summary").click(); await tick();
+  check(saved.length===5 && saved[4][1]==="2,04" && saved[4][2]==="2,04","summary total");
+  const debit = saved.find(r=>r[0].includes(" · 70 · "));
+  const credit = saved.find(r=>r[0].includes(" · 301 · "));
+  check(debit[1]==="2,04" && debit[2]==="0,00","credit account on debit side");
+  check(credit[1]==="0,00" && credit[2]==="2,04","debit account on credit side");
+  $("br-grid").querySelector("tr.br-group").click();
+  check($("br-grid").querySelector("tr.link"),"expand opposite account");
+  $("br-pairs").click();
   const toggle = () => $("br-grid").querySelector("tr.br-group").click();
   toggle();
   check($("br-grid").querySelectorAll("tbody tr").length===1,"fold");
@@ -110,6 +122,9 @@ const invoke = async (cmd, args) => {
   check(view.current==="data" && view.table===3 && $("data-from").value==="2026-01-01","register preset");
   $("register-back").click();
   check(view.current==="reports","report menu");
+  const analysis = [...$("report-groups").querySelectorAll("button")].find(b=>b.textContent==="Аналіз рахунку");
+  analysis.click(); await tick();
+  check($("br-pairs").checked && view.current==="builder","analysis shortcut");
   document.body.dataset.test="passed";
 })().catch(e=>{document.body.dataset.error=String(e);});
 </script>""", encoding="utf-8")

@@ -6,7 +6,9 @@
 
 Entfernen Sie nach dem Verschieben den alten Listeneintrag. Die Datei bleibt erhalten. Fügen Sie die vorhandene Datei am neuen Pfad hinzu. Jede Kopie kann einen eigenen Namen erhalten.
 
-**[Testversion 0.11-r1](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r1)** · Berichte
+**[Testversion 0.11-r2](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r2)** · Berichte
+
+Berichte → Standardberichte der Buchhaltung → Kontenanalyse. Konto und Zeitraum wählen und Bericht erstellen. Gegenkonto für Buchungen aufklappen. Excel-Übersicht exportiert Gruppensummen, Excel (.xlsx) die Details. Beide berücksichtigen die Suche.
 
 Im Konto- oder Registerbericht Variante speichern wählen und einen Namen eingeben. Unter Berichte erneut mit aktuellen Daten dieser Datenbank öffnen. Der Stern setzt die Variante nach oben. × entfernt nach Bestätigung nur die Einstellungen. Ergebnisse werden nicht archiviert.
 

@@ -154,10 +154,11 @@ function tabList() {
 
 function openReports(own) {
   const actions = new Map(Object.values(own).flat().map(item => [item.key, item]));
+  actions.set("analysis", { title: T("Аналіз рахунку"), run: () => openBuilder(null, true) });
   actions.set("registers", { title: T("Регістри"), run: () => openRegisters() });
   actions.set("builder", { title: T("Звіт за рахунком"), run: () => openBuilder() });
   const groups = [
-    [T("Стандартні бухгалтерські"), ["balance","journal","closing"]],
+    [T("Стандартні бухгалтерські"), ["balance","analysis","journal","closing"]],
     [T("Банк і каса"), ["cash"]],
     [T("Взаєморозрахунки"), []],
     [T("Товари та матеріали"), []],
@@ -1267,6 +1268,8 @@ function clearTurnovers(keepMenu = false) {
   for (const id of ["br-extra", "br-account", "br-kind", "br-grid", "br-pages", "br-total", "br-status"]) $(id).replaceChildren();
   $("br-export").disabled = true;
   $("br-export").onclick = null;
+  $("br-summary").hidden = true;
+  $("br-summary").onclick = null;
 }
 
 function reportAmount(value) {
@@ -1274,7 +1277,7 @@ function reportAmount(value) {
   return (value < 0n ? "-" : "") + (n / 100n) + "," + String(n % 100n).padStart(2, "0");
 }
 
-async function openBuilder(preset = null) {
+async function openBuilder(preset = null, pairs = false) {
   clearTurnovers(true);
   enter("builder");
   const columns = [
@@ -1287,6 +1290,8 @@ async function openBuilder(preset = null) {
   $("br-to").value = $("to").value;
   $("br-find").value = "";
   $("br-month").checked = false;
+  $("br-pairs").checked = preset ? !!preset.pairs : pairs;
+  $("br-title").textContent = $("br-pairs").checked ? T("Аналіз рахунку") : T("Звіт за рахунком");
   $("br-direction").textContent = "↑";
   $("br-sort").replaceChildren(...columns.map(([k, t]) => new Option(t, k)), new Option(T("Сума"), "amount"));
   $("br-cols").replaceChildren(...columns.map(([key, title]) => {
@@ -1314,6 +1319,8 @@ function invalidateTurnovers() {
   s.collapsed.clear();
   $("br-export").disabled = true;
   $("br-export").onclick = null;
+  $("br-summary").hidden = true;
+  $("br-summary").onclick = null;
   for (const id of ["br-grid", "br-pages", "br-total", "br-status"]) $(id).replaceChildren();
 }
 
@@ -1398,31 +1405,38 @@ function renderTurnovers(anchor) {
   if (!s?.rows) return;
   const query = $("br-find").value.trim().toLowerCase();
   const sort = $("br-sort").value;
+  const pairs = $("br-pairs").checked;
   const byMonth = $("br-month").checked, byKind = !!$("br-kind").value;
   const cols = s.columns.filter((_, i) => $("br-cols").children[i].firstChild.checked);
-  const headers = [T("Група"), ...cols.map(c => c[1]), T("Оборот Дт"), T("Оборот Кт")];
+  const headers = [pairs ? T("Кореспонденція рахунків") : T("Група"), ...cols.map(c => c[1]), T("Оборот Дт"), T("Оборот Кт")];
   const groups = new Map();
   let dt = 0n, ct = 0n;
   for (const row of s.rows) {
     if (query && ![...s.columns.map(([k]) => row.entry[k]), row.group_title, row.entry.amount].join(" ").toLowerCase().includes(query)) continue;
-    const name = [byMonth && row.month, byKind && (row.group_title || T("Без аналітики"))].filter(Boolean).join(" · ");
-    const key = JSON.stringify([byMonth && row.month, byKind && row.group_id]);
+    // У дебетовому обороті вибраного рахунку показуємо рахунок кредиту і навпаки.
+    const side = row.debit ? "credit_account" : "debit_account";
+    const opposite = row.entry[side] || row.entry[side + "_link"] || T("(порожньо)");
+    const name = [byMonth && row.month, pairs && opposite, byKind && (row.group_title || T("Без аналітики"))].filter(Boolean).join(" · ");
+    const key = JSON.stringify([byMonth && row.month, pairs && (row.entry[side + "_link"] || opposite), byKind && row.group_id]);
     if (!groups.has(key)) groups.set(key, { key, name, rows: [], d: 0n, c: 0n });
     const g = groups.get(key), amount = BigInt(row.kopecks);
     if (row.debit) { g.d += amount; dt += amount; } else { g.c += amount; ct += amount; }
     g.rows.push(row);
   }
   const subtotal = (name, d, c) => [name, ...cols.map(() => ""), reportAmount(d), reportAmount(c)];
-  const display = [], details = [];
+  const display = [], details = [], summary = [];
   const collator = new Intl.Collator(lang, { numeric: true });
   const value = r => sort === "amount" ? BigInt(r.kopecks) : r.entry[sort];
   for (const g of [...groups.values()].sort((a,b) => collator.compare(a.name, b.name))) {
-    const folded = g.name && s.collapsed.has(g.key);
+    // У режимі аналізу починаємо з підсумків. Зберігаємо лише відхилення
+    // від початкового стану, щоб не розгортати всі групи після пошуку.
+    const folded = g.name && (pairs !== s.collapsed.has(g.key));
+    if (g.name) summary.push([g.name, reportAmount(g.d), reportAmount(g.c)]);
     if (g.name) {
       const heading = (folded ? "▸ " : "▾ ") + g.name;
       display.push({ cells: subtotal(heading, g.d, g.c), className: "br-group", key: g.key,
         onclick: () => {
-          if (folded) s.collapsed.delete(g.key);
+          if (s.collapsed.has(g.key)) s.collapsed.delete(g.key);
           else s.collapsed.add(g.key);
           renderTurnovers(g.key);
         }
@@ -1453,6 +1467,15 @@ function renderTurnovers(anchor) {
   const position = typeof anchor === "string" ? display.findIndex(r => r.key === anchor) : 0;
   page(Math.floor(Math.max(position, 0) / PAGE));
   $("br-export").disabled = !details.length;
+  $("br-summary").hidden = !summary.length;
+  $("br-summary").onclick = async () => {
+    const label = s.title + (query ? " · " + query : "");
+    const report = [[label, "", ""], [headers[0], ...headers.slice(-2)], ...summary,
+      [T("Разом"), reportAmount(dt), reportAmount(ct)]];
+    const done = await load("export_workbook", { month: $("br-from").value + "_summary",
+      esv: false, title: T("Зберегти книгу Excel"), report });
+    if (done && s === reportState) $("br-status").textContent = T("Збережено в таблицю.");
+  };
   // Вивантажуємо всі відібрані рядки, без повторного додавання проміжних сум.
   $("br-export").onclick = async () => {
     const title = headers.map(() => "");
@@ -1468,6 +1491,11 @@ $("br-from").onchange = $("br-to").onchange = reportAccounts;
 $("br-account").onchange = reportKinds;
 $("br-kind").onchange = invalidateTurnovers;
 $("br-find").oninput = renderTurnovers;
+$("br-pairs").onchange = () => {
+  $("br-title").textContent = $("br-pairs").checked ? T("Аналіз рахунку") : T("Звіт за рахунком");
+  reportState.collapsed.clear();
+  renderTurnovers();
+};
 $("br-month").onchange = $("br-sort").onchange = renderTurnovers;
 $("br-direction").onclick = () => {
   reportState.direction *= -1;

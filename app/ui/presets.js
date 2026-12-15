@@ -71,7 +71,7 @@ $("br-save").onclick = () => {
   savePreset({
     source: "account", from: $("br-from").value, to: $("br-to").value,
     account: $("br-account").value, extra: [...s.extra.keys()], kind: $("br-kind").value,
-    find: $("br-find").value, month: $("br-month").checked, sort: $("br-sort").value,
+    pairs: $("br-pairs").checked, find: $("br-find").value, month: $("br-month").checked, sort: $("br-sort").value,
     direction: s.direction, columns: s.columns.filter((_,i) => $("br-cols").children[i].firstChild.checked).map(c => c[0])
   }, "br-status");
 };

@@ -8,7 +8,7 @@ Comptabilité de bureau en Rust pour Windows et macOS. Chaque base est un fichie
 
 **[⬇ Télécharger](https://github.com/RomanZavadaM/oblik/releases/latest)** — Windows : `*_windows-x64-portable.zip`, décompressez et lancez `oblik.exe` (WebView2 requis). macOS (Apple Silicon) : `*_macos-arm64-portable.zip`. Non signé.
 
-**[Version de test 0.11-r1](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r1)** · Rapports · Rapport par compte · Registres · Enregistrer la variante
+**[Version de test 0.11-r2](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r2)** · Rapports · Analyse de compte
 
 ## Version stable · 0.10.3
 
