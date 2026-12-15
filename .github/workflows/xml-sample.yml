@@ -1,0 +1,27 @@
+name: Зразки XML для перевірки в M.E.Doc
+
+# Складає XML на вигаданих даних з тестів ядра; запускається лише при зміні цього файла.
+on:
+  push:
+    branches: [step1-import]
+    paths: [".github/workflows/xml-sample.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Скласти зразки
+        env:
+          OBLIK_XML_OUT: ${{ github.workspace }}/xml-sample
+        run: cargo test --locked -p oblik-core esv_xml_ -- --test-threads=1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xml-sample
+          path: xml-sample
+          retention-days: 1

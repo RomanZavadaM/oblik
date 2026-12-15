@@ -2660,6 +2660,17 @@ fn register_slice_gives_balance_and_latest_record() {
     assert!(register_slice(&c, 920, "2026-01-31").is_err());
 }
 
+/// Для ручної перевірки в M.E.Doc: якщо задано `OBLIK_XML_OUT`, складені файли (вигадані дані) пишуться туди.
+fn keep_xml(sub: &str, files: &[XmlFile]) {
+    if let Ok(root) = std::env::var("OBLIK_XML_OUT") {
+        let dir = std::path::Path::new(&root).join(sub);
+        std::fs::create_dir_all(&dir).unwrap();
+        for file in files {
+            std::fs::write(dir.join(&file.name), &file.bytes).unwrap();
+        }
+    }
+}
+
 #[test]
 fn esv_xml_builds_main_form_and_appendix_with_extra_line() {
     let (_dir, c) = base();
@@ -2695,6 +2706,7 @@ fn esv_xml_builds_main_form_and_appendix_with_extra_line() {
         "katottg":"UA26040010010012345","address":"м. Т","zip":"79000","sti_name":"ДПІ","kved":"49.39"}"#;
     let files = esv_xml(&c, "2026-07", header, false).unwrap();
     assert_eq!(files.len(), 2);
+    keep_xml("esv", &files);
     assert_eq!(
         files[0].name,
         "26000032764314J0500111100000000110720262600.xml"
@@ -2795,6 +2807,7 @@ fn esv_xml_adds_pit_appendix_with_levy_and_settlements() {
     assert_eq!(esv_xml(&c, "2026-07", header, false).unwrap().len(), 2);
     let files = esv_xml(&c, "2026-07", header, true).unwrap();
     assert_eq!(files.len(), 3);
+    keep_xml("esv-pit", &files);
     let pit = String::from_utf8_lossy(&files[2].bytes).into_owned();
     for part in [
         "<T1RXXXXG02 ROWNUM=\"1\">1234567890</T1RXXXXG02>",
