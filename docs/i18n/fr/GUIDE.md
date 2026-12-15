@@ -6,7 +6,9 @@
 
 Après un déplacement, retirez l’ancienne entrée de la liste. Le fichier reste intact. Ajoutez le fichier existant depuis son nouvel emplacement. Chaque copie peut avoir son propre nom.
 
-**[Version de test 0.10-r8](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r8)** · Rapports
+**[Version de test 0.10-r9](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r9)** · Rapports
+
+Choisissez le premier compte, cliquez sur ＋ puis choisissez le suivant. Les comptes épinglés et le compte courant sont inclus. Cliquez sur × pour détacher un compte. Les sous-comptes ne sont pas comptés deux fois.
 
 Rapports → Créateur de rapports → Rapport par compte. Dans la base de la société, choisissez la période, le compte et éventuellement un axe analytique. Générez le rapport, choisissez les colonnes, recherchez, triez, groupez par mois et ouvrez les pièces liées. Excel reprend les lignes filtrées et le total général sans sous-totaux. Réduisez la période au-delà de 50 000 lignes. Cliquez sur le sous-total pour masquer ou afficher les écritures. Excel inclut les lignes masquées.
 

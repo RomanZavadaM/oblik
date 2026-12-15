@@ -8,7 +8,7 @@
 
 **[⬇ 下载](https://github.com/RomanZavadaM/oblik/releases/latest)** — Windows：解压 `*_windows-x64-portable.zip` 后运行 `oblik.exe`（需要 WebView2）。macOS（Apple Silicon）：`*_macos-arm64-portable.zip`。未签名。
 
-**[测试版 0.10-r8](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r8)** · 报表 · 科目报表
+**[测试版 0.10-r9](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r9)** · 报表 · 科目报表
 
 ## 稳定版 · 0.10.3
 

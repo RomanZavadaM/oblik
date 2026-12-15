@@ -6,7 +6,9 @@
 
 Entfernen Sie nach dem Verschieben den alten Listeneintrag. Die Datei bleibt erhalten. Fügen Sie die vorhandene Datei am neuen Pfad hinzu. Jede Kopie kann einen eigenen Namen erhalten.
 
-**[Testversion 0.10-r8](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r8)** · Berichte
+**[Testversion 0.10-r9](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r9)** · Berichte
+
+Erstes Konto wählen, ＋ drücken und das nächste wählen. Der Bericht umfasst angeheftete Konten und die aktuelle Auswahl. × löst die Markierung. Unterkonten werden nicht doppelt gezählt.
 
 Berichte → Berichtsdesigner → Kontobericht. In der geöffneten Firmendatenbank Zeitraum, Konto und ggf. Analysedimension auswählen. Bericht erstellen, Spalten wählen, suchen, sortieren, nach Monat gruppieren und Belege öffnen. Excel enthält alle gefilterten Zeilen und die Gesamtsumme ohne Zwischensummen. Bei mehr als 50.000 Zeilen Zeitraum verkürzen. Klicken Sie auf eine Zwischensumme, um Buchungen ein- oder auszublenden. Excel enthält auch ausgeblendete Zeilen.
 

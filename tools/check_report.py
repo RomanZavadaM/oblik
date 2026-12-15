@@ -12,10 +12,10 @@ fixture.write_text(page + """
 const $ = id => document.getElementById(id), T = t => t, TR = T, lang = "uk";
 let saved;
 const invoke = async (cmd, args) => {
-  if (cmd === "balance") return {rows:[{code:"30", id:"01", title:"Test"}]};
+  if (cmd === "balance") return {rows:[{code:"30", id:"01", title:"Test"},{code:"70", id:"03", title:"Other"}]};
   if (cmd === "analytics_kinds") return [{id:"11", title:"Party"}];
   if (cmd === "account_turnovers") {
-    if (args.kind !== "11" || args.account !== "01") throw Error("selection");
+    if (args.kind !== "11" || args.accounts.join(",") !== "01,03") throw Error("selection");
     return Array.from({length:408}, (_,i) => ({
       month:"2026-01", group_title:"Sample", group_id:"party", debit:i%2===0, kopecks:"1",
       entry:{document:i ? "B" : "Unique", id:String(i), period:"01.01.2026", amount:"0,01"}
@@ -37,6 +37,9 @@ const invoke = async (cmd, args) => {
   openReports(Object.fromEntries([["test", ["balance","journal","closing","cash","timesheet","esv"].map(key=>({key,title:key,run:()=>{}}))]]));
   const start = [...$("report-groups").querySelectorAll("button")].find(b=>b.textContent==="Звіт за рахунком");
   start.click(); await tick();
+  $("br-add").click(); await tick();
+  $("br-account").value="03"; $("br-account").dispatchEvent(new Event("change")); await tick();
+  check($("br-extra").children.length===1,"extra account");
   $("br-kind").value="11"; $("br-month").checked=true;
   $("br-run").click(); await tick();
   check($("br-total").textContent.split("2,04").length===3,"totals");

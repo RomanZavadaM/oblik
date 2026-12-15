@@ -319,13 +319,13 @@ pub async fn print_reset(s: State<'_, Bases>, name: String, id: String, form: St
 pub async fn account_turnovers(
     s: State<'_, Bases>,
     name: String,
-    account: String,
+    accounts: Vec<String>,
     from: String,
     to: String,
     kind: Option<String>,
 ) -> R<Vec<oblik_core::Turnover>> {
     query(s, name, move |c| {
-        oblik_core::account_turnovers(c, &account, &from, &to, kind.as_deref())
+        oblik_core::account_turnovers(c, &accounts, &from, &to, kind.as_deref())
     })
     .await
 }

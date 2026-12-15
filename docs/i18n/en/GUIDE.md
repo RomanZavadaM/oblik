@@ -6,7 +6,9 @@
 
 After moving a file, remove the old entry from the list. This leaves the file intact. Choose Add existing and select the new path. You can register each copy under a separate name.
 
-**[Test release 0.10-r8](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r8)** · Reports
+**[Test release 0.10-r9](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r9)** · Reports
+
+Select the first account, press ＋ and select the next. The report includes pinned accounts and the current selection. Use × to unpin. Selecting a parent and its subaccount does not double turnover.
 
 Reports → Report builder → Account report. Open the company database, select dates and an account, optionally select a dimension such as counterparty, then generate. Choose columns, search, sort, group by month and open linked documents. Excel includes all filtered rows and the grand total without subtotals. Shorten the period above 50,000 rows. Click a subtotal to collapse or expand its entries. Excel includes collapsed rows.
 

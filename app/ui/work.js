@@ -1208,7 +1208,7 @@ $("close").onclick = () => {
 let reportState;
 function clearTurnovers() {
   reportState = null;
-  for (const id of ["br-account", "br-kind", "br-grid", "br-pages", "br-total", "br-status"]) $(id).replaceChildren();
+  for (const id of ["br-extra", "br-account", "br-kind", "br-grid", "br-pages", "br-total", "br-status"]) $(id).replaceChildren();
   $("br-export").disabled = true;
   $("br-export").onclick = null;
 }
@@ -1226,7 +1226,7 @@ function openBuilder() {
     ["debit_analytics", T("Аналітика Дт")], ["credit_account", T("Кт")],
     ["credit_analytics", T("Аналітика Кт")], ["note", T("Зміст")]
   ];
-  reportState = { columns, serial: 0, direction: 1, collapsed: new Set() };
+  reportState = { columns, serial: 0, direction: 1, collapsed: new Set(), extra: new Map() };
   $("br-from").value = $("from").value;
   $("br-to").value = $("to").value;
   $("br-find").value = "";
@@ -1259,8 +1259,10 @@ async function reportAccounts() {
   const s = reportState;
   invalidateTurnovers();
   const seq = s.serial, picker = $("br-account"), selected = picker.value;
+  const previousTitle = picker.selectedOptions[0]?.text;
   $("br-run").disabled = true;
   picker.replaceChildren();
+  $("br-add").disabled = true;
   $("br-kind").replaceChildren();
   const from = $("br-from").value, to = $("br-to").value;
   $("br-to").min = from;
@@ -1268,10 +1270,30 @@ async function reportAccounts() {
   const balance = await load("balance", { from, to, company: "" });
   if (!balance || reportState !== s || seq !== s.serial) return;
   picker.replaceChildren(...balance.rows.map(r => new Option(r.code + " " + r.title, r.id)));
-  if (balance.rows.some(r => r.id === selected)) picker.value = selected;
+  if (selected) {
+    if (!balance.rows.some(r => r.id === selected)) picker.add(new Option(previousTitle, selected));
+    picker.value = selected;
+  }
+  // Збережені додаткові рахунки залишаються у відборі і за відсутності
+  // рухів у новому періоді. Зміна бази очищає весь відбір.
   if (picker.value) await reportKinds();
   else $("br-status").textContent = T("Немає проводок");
 }
+
+function reportSelection() {
+  const picked = $("br-account").selectedOptions[0];
+  const selection = new Map(reportState.extra);
+  if (picked) selection.set(picked.value, picked.text);
+  return selection;
+}
+
+// Плюс закріплює поточний рахунок. Після цього можна вибрати наступний.
+$("br-add").onclick = () => {
+  const picked = $("br-account").selectedOptions[0];
+  if (!picked) return;
+  reportState.extra.set(picked.value, picked.text);
+  reportKinds();
+};
 
 async function reportKinds() {
   const s = reportState;
@@ -1279,9 +1301,20 @@ async function reportKinds() {
   const seq = s.serial;
   $("br-run").disabled = true;
   $("br-kind").replaceChildren(new Option("—", ""));
-  const kinds = await load("analytics_kinds", { account: $("br-account").value, company: "" });
-  if (reportState !== s || seq !== s.serial) return;
-  for (const k of kinds || []) $("br-kind").add(new Option(k.title, k.id));
+  $("br-extra").replaceChildren(...[...s.extra].map(([id, title]) => {
+    const remove = el("button", title + " ×");
+    remove.type = "button";
+    remove.onclick = () => { s.extra.delete(id); reportKinds(); };
+    return remove;
+  }));
+  $("br-add").disabled = s.extra.has($("br-account").value);
+  const kinds = new Map();
+  for (const account of reportSelection().keys()) {
+    const found = await load("analytics_kinds", { account, company: "" });
+    if (reportState !== s || seq !== s.serial) return;
+    for (const k of found || []) kinds.set(k.id, k.title);
+  }
+  for (const [id, title] of kinds) $("br-kind").add(new Option(title, id));
   $("br-run").disabled = false;
 }
 
@@ -1289,11 +1322,11 @@ $("br-form").onsubmit = async event => {
   event.preventDefault();
   const s = reportState;
   invalidateTurnovers();
-  const seq = s.serial, account = $("br-account").value, kind = $("br-kind").value || null;
+  const seq = s.serial, selected = reportSelection(), kind = $("br-kind").value || null;
   const from = $("br-from").value, to = $("br-to").value;
-  const rows = await load("account_turnovers", { account, from, to, kind });
+  const rows = await load("account_turnovers", { accounts: [...selected.keys()], from, to, kind });
   if (!rows || reportState !== s || seq !== s.serial) return;
-  s.title = [view.base, $("br-account").selectedOptions[0].text, from, to, kind && $("br-kind").selectedOptions[0].text].filter(Boolean).join(" · ");
+  s.title = [view.base, [...selected.values()].join(", "), from, to, kind && $("br-kind").selectedOptions[0].text].filter(Boolean).join(" · ");
   s.rows = rows;
   renderTurnovers();
 };

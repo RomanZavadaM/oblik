@@ -1,5 +1,6 @@
 // Словник: українська (основна), en, de, es, fr, ko, ja, zh-CN. Масив — чистий JSON.
 const STRINGS = [
+  ["Додати рахунок","Add account","Konto hinzufügen","Añadir cuenta","Ajouter un compte","계정 추가","勘定科目を追加","添加科目"],
   ["Звіт за рахунком","Account report","Kontobericht","Informe de cuenta","Rapport par compte","계정 보고서","勘定科目別レポート","科目报表"],
   ["Аналітика","Dimension","Analysedimension","Dimensión","Axe analytique","분석 항목","分析項目","辅助核算"],
   ["Сортування","Sort by","Sortieren nach","Ordenar por","Trier par","정렬 기준","並べ替え","排序"],

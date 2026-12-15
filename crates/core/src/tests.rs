@@ -2300,7 +2300,7 @@ fn report_in_one_base_matches_both_sides_of_journal() {
     let (_dir, c) = base();
     let from = "2026-01-01";
     let to = "2026-01-31";
-    let rows = account_turnovers(&c, "01", from, to, None).unwrap();
+    let rows = account_turnovers(&c, &["01".into()], from, to, None).unwrap();
     assert_eq!(rows.len(), 2);
     for row in rows {
         let mut filter = JournalFilter::default();
@@ -2321,9 +2321,20 @@ fn report_in_one_base_matches_both_sides_of_journal() {
          SELECT '2026-01-21 12:00:00',x'bb',i,x'02',x'02',1,1 FROM n;",
     )
     .unwrap();
-    let rows = account_turnovers(&c, "01", from, to, None).unwrap();
+    let rows = account_turnovers(&c, &["01".into()], from, to, None).unwrap();
     assert_eq!(rows.len(), 408);
-    let income = account_turnovers(&c, "03", from, to, Some("11")).unwrap();
+    let overlap = ["01".into(), "02".into(), "02".into()];
+    let both = account_turnovers(&c, &overlap, from, to, None).unwrap();
+    assert_eq!(both.len(), rows.len());
+    let all = ["01".into(), "03".into()];
+    let combined = account_turnovers(&c, &all, from, to, None).unwrap();
+    assert_eq!(combined.len(), 410);
+    let mut sides = [0_i64; 2];
+    for item in combined {
+        sides[usize::from(!item.debit)] += item.kopecks.parse::<i64>().unwrap();
+    }
+    assert_eq!(sides, [2803, 2803]);
+    let income = account_turnovers(&c, &["03".into()], from, to, Some("11")).unwrap();
     assert_eq!(income[0].group_title, "Покупець");
     assert_eq!(income[1].group_id, "n");
     if let Some(path) = std::env::var_os("OBLIK_TEST_CLOSING_XLSX") {

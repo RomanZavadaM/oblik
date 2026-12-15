@@ -618,19 +618,27 @@ pub struct Turnover {
 
 pub fn account_turnovers(
     c: &Connection,
-    account: &str,
+    accounts: &[String],
     from: &str,
     to: &str,
     kind: Option<&str>,
 ) -> Result<Vec<Turnover>> {
     check_date(from)?;
     check_date(to)?;
-    let id = unhex(account)?;
+    // UNION виключає повтор субрахунку, вибраного також через батьківський рахунок.
+    let mut roots = Vec::new();
+    for account in accounts {
+        roots.push(hex(&unhex(account)?));
+    }
+    let ids = serde_json::to_string(&roots)?;
     let dimension = kind.map(unhex).transpose()?;
     crate::links::ensure(c)?;
     // Одне читання на весь період. Сторінки картки тут не обмежують підсумки.
     let mut q = c.prepare(&format!(
-        "{SUBTREE}, sides(side) AS (VALUES(0),(1))
+        "WITH RECURSIVE sub(id) AS (
+           SELECT id FROM account WHERE lower(hex(id)) IN (SELECT value FROM json_each(?1))
+           UNION SELECT a.id FROM account a JOIN sub ON a.parent = sub.id
+         ), sides(side) AS (VALUES(0),(1))
          SELECT {ENTRY_COLUMNS}, sides.side,
            (SELECT d.value FROM entry_dim d WHERE d.doc IS entry.doc
             AND d.line = entry.line AND d.side = sides.side AND d.kind = ?4
@@ -640,7 +648,7 @@ pub fn account_turnovers(
            AND CASE sides.side WHEN 0 THEN dt ELSE ct END IN (SELECT id FROM sub)
          ORDER BY period, doc, line, sides.side"
     ))?;
-    let mut found = q.query((id, from, format!("{to} 23:59:59"), dimension))?;
+    let mut found = q.query((ids, from, format!("{to} 23:59:59"), dimension))?;
     let mut result = Vec::new();
     while let Some(row) = found.next()? {
         if result.len() >= 50000 {

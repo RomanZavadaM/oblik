@@ -6,7 +6,9 @@
 
 Si mueve el archivo, quite la entrada anterior de la lista. El archivo se conserva. Añada el archivo existente desde la nueva ruta. Puede registrar cada copia con un nombre distinto.
 
-**[Versión de prueba 0.10-r8](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r8)** · Informes
+**[Versión de prueba 0.10-r9](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r9)** · Informes
+
+Elija la primera cuenta, pulse ＋ y elija la siguiente. Se incluyen las cuentas fijadas y la actual. Use × para desfijar. Las subcuentas no se cuentan dos veces.
 
 Informes → Generador de informes → Informe de cuenta. En la base de la empresa elija período, cuenta y dimensión opcional. Genere el informe, elija columnas, busque, ordene, agrupe por mes y abra documentos vinculados. Excel incluye todas las filas filtradas y el total sin subtotales. Reduzca el período si supera las 50 000 filas. Pulse el subtotal para plegar o desplegar los asientos. Excel incluye las filas plegadas.
 
