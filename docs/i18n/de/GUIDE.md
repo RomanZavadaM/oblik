@@ -6,7 +6,9 @@
 
 Entfernen Sie nach dem Verschieben den alten Listeneintrag. Die Datei bleibt erhalten. Fügen Sie die vorhandene Datei am neuen Pfad hinzu. Jede Kopie kann einen eigenen Namen erhalten.
 
-**[Testversion 0.11-r7](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r7)** · Berichte
+**[Testversion 0.11-r8](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r8)** · Berichte
+
+Korrektur: Die ESV-Prüfung und die ESV-Aufstellung nach Personen funktionieren jetzt auch, wenn das Betragsfeld des Registers sechs Nachkommastellen hat, wie in echten 1C-Datenbanken. Zuvor erschien dort ein Genauigkeitsfehler. Beträge werden voll genau summiert und je Gruppe einmal auf Cent gerundet.
 
 Berichte → Standardberichte der Buchhaltung → Kontenanalyse. Konto und Zeitraum wählen und Bericht erstellen. Gegenkonto für Buchungen aufklappen. Excel-Übersicht exportiert Gruppensummen, Excel (.xlsx) die Details. Beide berücksichtigen die Suche.
 

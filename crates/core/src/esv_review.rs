@@ -1,5 +1,5 @@
 //! Контрольні показники за активними рядками регістру. Жодних ставок або кодів звіту.
-use crate::salary::{parse_month, Src};
+use crate::salary::{parse_month, rescale, Src};
 use crate::{presentation, scaled};
 use oblik_storage::rusqlite::{types::Value, Connection};
 use oblik_storage::{Error, Result};
@@ -28,6 +28,22 @@ pub(crate) fn label(c: &Connection, value: Value) -> Result<String> {
     }
 }
 
+/// Точність поля «Сумма»: у реальних базах 1С це 6 знаків, у спрощених — 2.
+/// Решта сум регістру має рівно 2 знаки. Усе зводимо до копійок після підсумовування.
+fn amount_scale(src: &Src) -> Option<u32> {
+    src.scales
+        .get("Сумма")
+        .copied()
+        .filter(|s| (2..=6).contains(s))
+}
+
+fn exact(src: &Src, names: &[&str]) -> bool {
+    names
+        .iter()
+        .filter(|n| **n != "Сумма")
+        .all(|n| src.scales.get(*n) == Some(&2))
+}
+
 fn incomplete() -> Error {
     Error("Перевірте поля та точність сум у регістрі ЄСВ.".into())
 }
@@ -49,9 +65,10 @@ pub fn esv_review(c: &Connection, month: &str) -> Result<Vec<EsvReview>> {
         "СтатьяНалоговойДекларации",
         "ТипНачисления",
     ];
-    if required.iter().any(|name| t.column(name).is_none())
-        || amounts.iter().any(|name| src.scales.get(*name) != Some(&2))
-    {
+    let Some(own) = amount_scale(&src) else {
+        return Err(incomplete());
+    };
+    if required.iter().any(|name| t.column(name).is_none()) || !exact(&src, &amounts) {
         return Err(incomplete());
     }
 
@@ -74,7 +91,7 @@ pub fn esv_review(c: &Connection, month: &str) -> Result<Vec<EsvReview>> {
             return Err(incomplete());
         }
         let total_base: i64 = r.get(4)?;
-        let total: i64 = r.get(5)?;
+        let total = rescale(r.get::<_, i64>(5)?, own, 2);
         let extra_base: i64 = r.get(6)?;
         let extra: i64 = r.get(7)?;
         let base = total_base.checked_sub(extra_base).ok_or_else(incomplete)?;
@@ -193,8 +210,11 @@ pub fn esv_people(c: &Connection, month: &str) -> Result<EsvPeople> {
         "РезультатДоначисление",
     ];
     let required = ["Period", "Active", "Организация", "ФизическоеЛицо"];
+    let Some(own) = amount_scale(&src) else {
+        return Err(incomplete());
+    };
     if required.iter().any(|name| t.column(name).is_none())
-        || amounts.iter().any(|name| src.scales.get(*name) != Some(&2))
+        || !exact(&src, &amounts)
         || (t.column("База").is_some() && src.scales.get("База") != Some(&2))
     {
         return Err(incomplete());
@@ -222,7 +242,7 @@ pub fn esv_people(c: &Connection, month: &str) -> Result<EsvPeople> {
             records,
             accrued: r.get(3)?,
             total_base: r.get(4)?,
-            total: r.get(5)?,
+            total: rescale(r.get::<_, i64>(5)?, own, 2),
             extra_base: r.get(6)?,
             extra: r.get(7)?,
         };

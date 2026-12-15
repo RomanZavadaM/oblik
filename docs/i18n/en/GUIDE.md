@@ -6,7 +6,9 @@
 
 After moving a file, remove the old entry from the list. This leaves the file intact. Choose Add existing and select the new path. You can register each copy under a separate name.
 
-**[Test release 0.11-r7](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r7)** · Reports
+**[Test release 0.11-r8](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r8)** · Reports
+
+Fix: the ESV check and the ESV statement by person now work when the register Amount field has six decimals, as in real 1C databases. Previously they showed a precision error on such databases. Amounts are summed in full precision and rounded to cents once per group.
 
 Reports → Standard accounting reports → Account analysis. Select the account and period, then generate. Expand each offsetting account to see its entries. Excel summary exports group totals and Excel (.xlsx) exports details. Both respect the search.
 

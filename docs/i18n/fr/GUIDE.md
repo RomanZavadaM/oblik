@@ -6,7 +6,9 @@
 
 Après un déplacement, retirez l’ancienne entrée de la liste. Le fichier reste intact. Ajoutez le fichier existant depuis son nouvel emplacement. Chaque copie peut avoir son propre nom.
 
-**[Version de test 0.11-r7](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r7)** · Rapports
+**[Version de test 0.11-r8](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r8)** · Rapports
+
+Correction : le contrôle ESV et l’état ESV par personne fonctionnent désormais quand le champ Montant du registre a six décimales, comme dans les vraies bases 1C. Auparavant, une erreur de précision s’affichait. Les montants sont additionnés en pleine précision et arrondis au centime une fois par groupe.
 
 Rapports → Rapports comptables standard → Analyse de compte. Choisissez le compte et la période puis générez le rapport. Dépliez chaque compte de contrepartie pour voir les écritures. Synthèse Excel exporte les totaux par groupe et Excel (.xlsx) le détail. Les deux tiennent compte de la recherche.
 

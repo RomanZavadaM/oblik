@@ -6,7 +6,9 @@
 
 Si mueve el archivo, quite la entrada anterior de la lista. El archivo se conserva. Añada el archivo existente desde la nueva ruta. Puede registrar cada copia con un nombre distinto.
 
-**[Versión de prueba 0.11-r7](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r7)** · Informes
+**[Versión de prueba 0.11-r8](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r8)** · Informes
+
+Corrección: la verificación de ESV y el estado de ESV por persona ahora funcionan cuando el campo Importe del registro tiene seis decimales, como en las bases 1C reales. Antes mostraban un error de precisión. Los importes se suman con toda la precisión y se redondean a céntimos una vez por grupo.
 
 Informes → Informes contables estándar → Análisis de cuenta. Elija cuenta y período y genere el informe. Despliegue la contrapartida para ver los asientos. Resumen de Excel exporta totales de grupo y Excel (.xlsx) los detalles. Ambos respetan la búsqueda.
 

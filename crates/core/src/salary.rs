@@ -172,7 +172,7 @@ impl Src {
     }
 }
 
-fn rescale(value: i64, from: u32, to: u32) -> i64 {
+pub(crate) fn rescale(value: i64, from: u32, to: u32) -> i64 {
     if to >= from {
         value * 10i64.pow(to - from)
     } else {

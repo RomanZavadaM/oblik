@@ -2127,6 +2127,16 @@ fn esv_review_keeps_months_companies_and_corrections_separate() {
     assert_eq!(rows[1].total, scaled(-22, 2));
     assert!(esv_review(&c, "2026-04").unwrap().is_empty());
     assert!(esv_review(&c, "2026-13").is_err());
+    c.execute(
+        "UPDATE src_column SET scale = 6 WHERE table_id = 912 AND name = 'Сумма'",
+        [],
+    )
+    .unwrap();
+    c.execute("UPDATE t912 SET c6 = c6 * 10000", []).unwrap();
+    assert_eq!(
+        esv_review(&c, "2026-02").unwrap()[0].total,
+        scaled(3300, 2)
+    );
     c.execute("UPDATE src_column SET scale=0 WHERE table_id=912", [])
         .unwrap();
     assert!(esv_review(&c, "2026-02").is_err());
@@ -2539,6 +2549,16 @@ fn esv_people_sums_each_person_with_card_data() {
     assert!(book.starts_with(b"PK\x03\x04"));
     assert!(esv_people_xlsx(&c, "2026-04").is_err());
     assert!(esv_people(&c, "2026-13").is_err());
+    // у реальних базах «Сумма» має 6 знаків: результат той самий
+    c.execute(
+        "UPDATE src_column SET scale = 6 WHERE table_id = 913 AND name = 'Сумма'",
+        [],
+    )
+    .unwrap();
+    c.execute("UPDATE t913 SET c5 = c5 * 10000", []).unwrap();
+    let wide = esv_people(&c, "2026-02").unwrap();
+    assert_eq!(wide.totals.total, people.totals.total);
+    assert_eq!(wide.rows[0].contribution, people.rows[0].contribution);
     c.execute("UPDATE src_column SET scale=0 WHERE table_id=913", [])
         .unwrap();
     assert!(esv_people(&c, "2026-02").is_err());
