@@ -388,7 +388,13 @@ fn paid_by_person(c: &Connection, month: &str) -> Result<BTreeMap<(String, i64),
         return Ok(out);
     };
     let t = &src.t;
-    let names = ["Active", "RecordKind", "ПериодВзаиморасчетов", "Контрагент", "ДоходНДФЛ"];
+    let names = [
+        "Active",
+        "RecordKind",
+        "ПериодВзаиморасчетов",
+        "Контрагент",
+        "ДоходНДФЛ",
+    ];
     if names.iter().any(|n| t.column(n).is_none()) {
         return Ok(out);
     }
@@ -402,7 +408,8 @@ fn paid_by_person(c: &Connection, month: &str) -> Result<BTreeMap<(String, i64),
     let mut statement = c.prepare(&sql)?;
     let mut found = statement.query([month])?;
     while let Some(r) = found.next()? {
-        let (Value::Blob(person), Value::Blob(sort)) = (r.get::<_, Value>(0)?, r.get::<_, Value>(1)?)
+        let (Value::Blob(person), Value::Blob(sort)) =
+            (r.get::<_, Value>(0)?, r.get::<_, Value>(1)?)
         else {
             continue;
         };
@@ -422,9 +429,18 @@ fn pit_rows(c: &Connection, month: &str) -> Result<Vec<PitRow>> {
     let m = parse_month(month)?;
     let src = Src::open(c, "НДФЛПоСотрудникам", Some("Регістр накопичення"))?;
     let t = &src.t;
-    let required = ["Period", "Active", "ФизическоеЛицо", "ДоходНДФЛ", "Доход", "Налог"];
+    let required = [
+        "Period",
+        "Active",
+        "ФизическоеЛицо",
+        "ДоходНДФЛ",
+        "Доход",
+        "Налог",
+    ];
     if required.iter().any(|n| t.column(n).is_none()) || !exact(&src, &required[4..]) {
-        return Err(Error("Перевірте поля та точність сум у регістрі ПДФО.".into()));
+        return Err(Error(
+            "Перевірте поля та точність сум у регістрі ПДФО.".into(),
+        ));
     }
     let [period, active, who, kind, income, tax] = required.map(|n| t.sql(n));
     let sql = format!(
@@ -437,13 +453,18 @@ fn pit_rows(c: &Connection, month: &str) -> Result<Vec<PitRow>> {
     let mut base: BTreeMap<(String, i64), (i64, i64)> = BTreeMap::new();
     let mut levy: BTreeMap<(String, i64), i64> = BTreeMap::new();
     while let Some(r) = found.next()? {
-        let (Value::Blob(person), Value::Blob(sort)) = (r.get::<_, Value>(0)?, r.get::<_, Value>(1)?)
+        let (Value::Blob(person), Value::Blob(sort)) =
+            (r.get::<_, Value>(0)?, r.get::<_, Value>(1)?)
         else {
-            return Err(Error("Особа без ІПН: перевірте картки фізичних осіб.".into()));
+            return Err(Error(
+                "Особа без ІПН: перевірте картки фізичних осіб.".into(),
+            ));
         };
         let tin = person_tin(c, &person)?;
         if tin.is_empty() {
-            return Err(Error("Особа без ІПН: перевірте картки фізичних осіб.".into()));
+            return Err(Error(
+                "Особа без ІПН: перевірте картки фізичних осіб.".into(),
+            ));
         }
         let code = income_code(c, &sort)?;
         let (earned, withheld): (i64, i64) = (r.get(2)?, r.get(3)?);
@@ -470,14 +491,19 @@ fn pit_rows(c: &Connection, month: &str) -> Result<Vec<PitRow>> {
     for key in loose {
         let amount = levy.remove(&key).unwrap_or(0);
         let Some(first) = base.keys().find(|k| k.0 == key.0).cloned() else {
-            return Err(Error("Військовий збір без відповідного доходу в місяці.".into()));
+            return Err(Error(
+                "Військовий збір без відповідного доходу в місяці.".into(),
+            ));
         };
         *levy.entry(first).or_default() += amount;
     }
     let paid = paid_by_person(c, month)?;
     let mut out = Vec::new();
     for ((tin, code), (income, tax)) in base {
-        let (paid_income, paid_tax) = paid.get(&(tin.clone(), code)).copied().unwrap_or((income, tax));
+        let (paid_income, paid_tax) = paid
+            .get(&(tin.clone(), code))
+            .copied()
+            .unwrap_or((income, tax));
         let levy = levy.remove(&(tin.clone(), code)).unwrap_or(0);
         out.push(PitRow {
             tin,
@@ -490,13 +516,20 @@ fn pit_rows(c: &Connection, month: &str) -> Result<Vec<PitRow>> {
         });
     }
     if !levy.is_empty() {
-        return Err(Error("Військовий збір без відповідного доходу в місяці.".into()));
+        return Err(Error(
+            "Військовий збір без відповідного доходу в місяці.".into(),
+        ));
     }
     Ok(out)
 }
 
 /// Головна форма й додаток 1 за місяць (за бажанням і додаток 4ДФ): файли з іменами за правилами ДПС.
-pub fn esv_xml(c: &Connection, month: &str, header_json: &str, with_pit: bool) -> Result<Vec<XmlFile>> {
+pub fn esv_xml(
+    c: &Connection,
+    month: &str,
+    header_json: &str,
+    with_pit: bool,
+) -> Result<Vec<XmlFile>> {
     let header: XmlHeader = serde_json::from_str(header_json)
         .map_err(|_| Error("Заповніть реквізити підприємства для XML.".into()))?;
     check_header(&header)?;
@@ -558,7 +591,11 @@ pub fn esv_xml(c: &Connection, month: &str, header_json: &str, with_pit: bool) -
         ("HKBOS", one(header.boss_tin.clone())),
         ("HBOS", one(header.boss_name.clone())),
     ];
-    let pit = if with_pit { pit_rows(c, month)? } else { Vec::new() };
+    let pit = if with_pit {
+        pit_rows(c, month)?
+    } else {
+        Vec::new()
+    };
     if with_pit {
         main_values.push(("R064G3", one("1".into())));
         main_values.push(("R064G4", one("1".into())));

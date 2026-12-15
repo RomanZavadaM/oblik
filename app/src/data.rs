@@ -513,7 +513,10 @@ pub async fn esv_xml(
         return Ok(Vec::new());
     };
     let dir = folder.into_path().map_err(err)?;
-    let files = query(s, name, move |c| oblik_core::esv_xml(c, &month, &header, pit)).await?;
+    let files = query(s, name, move |c| {
+        oblik_core::esv_xml(c, &month, &header, pit)
+    })
+    .await?;
     let mut saved = Vec::new();
     for file in files {
         std::fs::write(dir.join(&file.name), &file.bytes).map_err(err)?;

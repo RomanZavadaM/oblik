@@ -2744,7 +2744,13 @@ fn esv_xml_adds_pit_appendix_with_levy_and_settlements() {
         "Довідник",
         "ID Marked:bool Folder:bool Description:str ФИО:str ДатаРождения:date КодПоДРФО:str",
     );
-    table(&c, 401, "ВидыДоходовНДФЛ", "Довідник", "ID Marked:bool Code:str Description:str");
+    table(
+        &c,
+        401,
+        "ВидыДоходовНДФЛ",
+        "Довідник",
+        "ID Marked:bool Code:str Description:str",
+    );
     table(
         &c,
         915,
