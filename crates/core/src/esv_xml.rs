@@ -96,7 +96,7 @@ struct PitRow {
 }
 
 /// Елементи тіла додатка 1, які ми заповнюємо, у порядку схеми J0510111.
-const D1_ORDER: [&str; 29] = [
+const D1_ORDER: [&str; 30] = [
     "HZ",
     "HZY",
     "HZM",
@@ -126,6 +126,7 @@ const D1_ORDER: [&str; 29] = [
     "R01G20",
     "HFILL",
     "HKBOS",
+    "HBOS",
 ];
 
 enum Val {

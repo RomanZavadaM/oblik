@@ -25,3 +25,4 @@ jobs:
           name: xml-sample
           path: xml-sample
           retention-days: 1
+# повторний запуск

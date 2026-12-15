@@ -2730,6 +2730,7 @@ fn esv_xml_builds_main_form_and_appendix_with_extra_line() {
     assert!(d1.contains("<T1RXXXXG9 ROWNUM=\"3\">13</T1RXXXXG9>"));
     assert!(d1.contains("<T1RXXXXG18 ROWNUM=\"3\">3647.00</T1RXXXXG18>"));
     assert!(d1.contains("<R01G20>4102.34</R01G20>"));
+    assert!(d1.contains("<HBOS>"));
     // кирилиця у windows-1251: «І» — байт 0xB2
     assert!(files[1].bytes.contains(&0xB2));
     assert!(esv_xml(&c, "2026-07", "{}", false).is_err());
