@@ -254,17 +254,31 @@ $("register-export").onclick = async () => {
   if (done && table === view.table && filter === view.filter) $("register-saved").textContent = T("Збережено в таблицю.");
 };
 
+$("register-archive").onclick = async () => {
+  const { table, filter } = view;
+  if (view.menuKey !== "registers" || table === null || view.by !== "") return;
+  const title = [view.tableName, filter.search, filter.from, filter.to].filter(Boolean).join(" · ");
+  const params = JSON.stringify({ source: "register", table: view.tableName, filter });
+  const id = await load("archive_register", { table, filter, title, params });
+  if (id === null || table !== view.table || filter !== view.filter) return;
+  $("register-saved").textContent = T("Збережено в архів.");
+  const box = $("report-archive");
+  if (box) await renderArchive(box);
+};
+
 function openMenu(key, groups, source = null) {
   $("register-save").hidden = true;
   $("register-back").hidden = $("register-hint").hidden = key !== "registers";
   $("register-saved").textContent = "";
   $("register-export").hidden = key !== "registers" || view.table === null || view.by !== "";
+  $("register-archive").hidden = key !== "registers" || view.table === null || view.by !== "";
   const same = view.menuKey === key;
   view.menu = groups;
   view.menuKey = key;
   tab("data");
   if (same && key !== "registers") return renderTables();
   $("register-export").hidden = true;
+  $("register-archive").hidden = true;
   $("table-filter").value = "";
   // у розділі відразу відкривається перший журнал
   if (source) return;
@@ -1053,6 +1067,7 @@ function selectTable(t, defer = false) {
 async function showRows(page) {
   $("register-save").hidden = true;
   $("register-export").hidden = true;
+  $("register-archive").hidden = true;
   $("register-saved").textContent = "";
   const { table: id, filter } = view;
   const data = await load("rows", { table: id, filter, page });
@@ -1061,6 +1076,7 @@ async function showRows(page) {
   view.schema = JSON.stringify([data.positions, data.columns]);
   $("register-save").hidden = view.menuKey !== "registers";
   $("register-export").hidden = view.menuKey !== "registers" || !data.total;
+  $("register-archive").hidden = view.menuKey !== "registers" || !data.total;
   $("dates").hidden = !data.dated;
   if (!$("group").options.length) {
     $("group").replaceChildren(new Option(T("— без групування —"), ""), ...data.groupable.map(g => new Option(TR(g.title), g.pos)));
@@ -1175,6 +1191,7 @@ function localTools(shown) {
 async function showGroups() {
   $("register-save").hidden = true;
   $("register-export").hidden = true;
+  $("register-archive").hidden = true;
   $("register-saved").textContent = "";
   const { table: id, filter, by } = view;
   const data = await load("groups", { table: id, by: Number(by), filter });

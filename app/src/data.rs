@@ -344,6 +344,21 @@ pub async fn archive_save(
 }
 
 #[tauri::command]
+pub async fn archive_register(
+    s: State<'_, Bases>,
+    name: String,
+    table: i64,
+    filter: Filter,
+    title: String,
+    params: String,
+) -> R<i64> {
+    query(s, name, move |c| {
+        oblik_core::archive_register(c, table, &filter, &title, &params)
+    })
+    .await
+}
+
+#[tauri::command]
 pub async fn archive_rows(
     s: State<'_, Bases>,
     name: String,

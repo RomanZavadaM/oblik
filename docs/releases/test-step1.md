@@ -1,5 +1,7 @@
 ## 🇺🇦 Українська
 
+- 0.11-r4 — Архів працює й для регістрів: у «Звіти» → «Регістри» після «Показати» натисніть «У архів». Зберігається поточний відбір (до 10 000 рядків і 500 000 клітинок), як у Excel. Перегляд, Excel і вилучення — так само, як для звіту за рахунком.
+
 - 0.11-r3 — У звіті за рахунком або в аналізі рахунку натисніть «У архів». Рядки звіту зберігаються у цій базі як окремий примірник із датою. Відкрийте його в розділі «Звіти» → «Архів сформованих звітів»: суми не змінюються після змін у проводках, а «Excel (.xlsx)» бере збережені рядки без перерахунку. Примірник можна вилучити після підтвердження; проводки це не чіпає. Це збережений результат, а не подання звітності. Архів переноситься разом з іншими власними даними бази.
 
 - 0.11-r2 — Звіти → Стандартні бухгалтерські → Аналіз рахунку. Виберіть рахунок і період, натисніть «Сформувати». Кожний рядок показує обороти з одним кореспондуючим рахунком. Натисніть підсумок для перегляду проводок. «Зведення Excel» зберігає суми груп, а «Excel (.xlsx)» — детальні рядки. Обидва файли враховують пошук.
@@ -65,6 +67,8 @@
 **Чому в списку два однакові номери?** Відкрийте «Банк і каса» → «Касова книга». Вкажіть початкову дату потрібного року й натисніть «Звірити номери». Навіть якщо вибрано лише березень, перевірка охопить увесь рік, окремо для кожного підприємства та виду ордера. Наприклад, серед номерів 001, 1 і 4 ви побачите два ордери з номером 1 і можливий пропуск 2–3. Натисніть номер або дату, щоб відкрити документ. Спочатку звірте його з паперовим примірником. Програма сама номерів не змінює.
 
 ## 🇬🇧 English
+
+- 0.11-r4 — The archive also works for registers: in Reports → Registers, after Show, choose To archive. The current selection is stored (up to 10,000 rows and 500,000 cells), as in Excel. Viewing, Excel and removal work as for an account report.
 
 - 0.11-r3 — In an account report or account analysis choose To archive. The report rows are stored in this database as a separate dated copy. Open it under Reports → Generated reports archive: totals do not change when entries change, and Excel (.xlsx) uses the stored rows without recalculation. After confirmation a copy can be removed; entries are not affected. This is a stored result, not a report submission. The archive moves together with the other own data of the database.
 
@@ -132,6 +136,8 @@ Import creates a separate `.oblik` file. Changes there do not automatically upda
 
 ## 🇩🇪 Deutsch
 
+- 0.11-r4 — Das Archiv gilt auch für Register: Unter Berichte → Register nach Anzeigen Archivieren wählen. Die aktuelle Auswahl wird gespeichert (bis 10.000 Zeilen und 500.000 Zellen), wie bei Excel. Ansicht, Excel und Entfernen funktionieren wie beim Kontobericht.
+
 - 0.11-r3 — Im Kontobericht oder in der Kontenanalyse Archivieren wählen. Die Berichtszeilen werden in dieser Datenbank als eigene Kopie mit Datum gespeichert. Unter Berichte → Archiv erstellter Berichte öffnen: Summen ändern sich bei späteren Buchungsänderungen nicht, und Excel (.xlsx) verwendet die gespeicherten Zeilen ohne Neuberechnung. Nach Bestätigung lässt sich eine Kopie entfernen; Buchungen bleiben unberührt. Das ist ein gespeichertes Ergebnis, keine Einreichung des Berichts. Das Archiv wird zusammen mit den übrigen eigenen Daten der Datenbank übertragen.
 
 - 0.11-r2 — Berichte → Standardberichte der Buchhaltung → Kontenanalyse. Konto und Zeitraum wählen und Bericht erstellen. Gegenkonto für Buchungen aufklappen. Excel-Übersicht exportiert Gruppensummen, Excel (.xlsx) die Details. Beide berücksichtigen die Suche.
@@ -197,6 +203,8 @@ Der Import legt eine eigene Datei `.oblik` an. Änderungen darin aktualisieren `
 **Warum erscheint eine Nummer zweimal?** Unter Bank und Kasse das Kassenbuch öffnen, Startdatum wählen und Nummern prüfen. Auch bei einer Auswahl für März gilt das ganze Jahr je Unternehmen und Belegart. 001, 1 und 4 ergeben zweimal 1 und eine mögliche Lücke 2–3. Nummer oder Datum anklicken und mit dem Papierbeleg vergleichen. Die Nummern bleiben unverändert.
 
 ## 🇪🇸 Español
+
+- 0.11-r4 — El archivo también sirve para registros: en Informes → Registros, tras Mostrar, elija Al archivo. Se guarda la selección actual (hasta 10 000 filas y 500 000 celdas), como en Excel. Consulta, Excel y eliminación funcionan igual que en el informe de cuenta.
 
 - 0.11-r3 — En un informe de cuenta o en el análisis de cuenta elija Al archivo. Las filas del informe se guardan en esta base como una copia independiente con fecha. Ábrala en Informes → Archivo de informes generados: los totales no cambian si se modifican los asientos y Excel (.xlsx) usa las filas guardadas sin recalcular. Tras confirmar se puede eliminar una copia; los asientos no se tocan. Es un resultado guardado, no una presentación del informe. El archivo se traslada junto con los demás datos propios de la base.
 
@@ -264,6 +272,8 @@ La importación crea un archivo `.oblik` independiente. Los cambios no actualiza
 
 ## 🇫🇷 Français
 
+- 0.11-r4 — Les archives fonctionnent aussi pour les registres : dans Rapports → Registres, après Afficher, choisissez Archiver. La sélection actuelle est enregistrée (jusqu’à 10 000 lignes et 500 000 cellules), comme pour Excel. Consultation, Excel et retrait fonctionnent comme pour un rapport par compte.
+
 - 0.11-r3 — Dans un rapport par compte ou l’analyse de compte, choisissez Archiver. Les lignes du rapport sont enregistrées dans cette base comme un exemplaire distinct et daté. Ouvrez-le dans Rapports → Archives des rapports générés : les totaux ne changent pas si les écritures sont modifiées, et Excel (.xlsx) utilise les lignes enregistrées sans recalcul. Après confirmation, un exemplaire peut être retiré ; les écritures ne sont pas touchées. C’est un résultat conservé, pas un dépôt de déclaration. Les archives sont transférées avec les autres données propres de la base.
 
 - 0.11-r2 — Rapports → Rapports comptables standard → Analyse de compte. Choisissez le compte et la période puis générez le rapport. Dépliez chaque compte de contrepartie pour voir les écritures. Synthèse Excel exporte les totaux par groupe et Excel (.xlsx) le détail. Les deux tiennent compte de la recherche.
@@ -329,6 +339,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 **Pourquoi un numéro apparaît-il deux fois ?** Dans Banque et caisse, ouvrez le livre de caisse, choisissez une date de début et vérifiez les numéros. Même pour mars, le contrôle porte sur l’année entière par entreprise et type de pièce. Avec 001, 1 et 4, le 1 apparaît deux fois et 2–3 pourraient manquer. Cliquez sur le numéro ou la date et comparez avec le papier. Aucune renumérotation.
 
 ## 🇰🇷 한국어
+
+- 0.11-r4 — 보관함은 레지스터에도 사용할 수 있습니다. 보고서 → 레지스터에서 표시 후 보관함에 저장을 누르세요. 현재 선택 항목이 Excel과 같이 최대 10,000행 및 500,000셀까지 저장됩니다. 보기, Excel, 삭제는 계정 보고서와 같습니다.
 
 - 0.11-r3 — 계정 보고서 또는 계정 분석에서 보관함에 저장을 누르세요. 보고서 행이 이 데이터베이스에 날짜가 있는 별도 사본으로 저장됩니다. 보고서 → 생성된 보고서 보관함에서 열면 분개가 바뀌어도 합계는 변하지 않고, Excel (.xlsx)은 저장된 행을 다시 계산하지 않고 사용합니다. 확인 후 사본을 삭제할 수 있으며 분개에는 영향이 없습니다. 이는 저장된 결과이며 보고서 제출이 아닙니다. 보관함은 데이터베이스의 다른 고유 데이터와 함께 이전됩니다.
 
@@ -396,6 +408,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 
 ## 🇯🇵 日本語
 
+- 0.11-r4 — アーカイブはレジスターにも使えます。レポート → レジスターで「表示」後に「アーカイブへ」を選びます。現在の抽出結果をExcelと同じく最大1万行・50万セルまで保存します。表示、Excel、削除は勘定科目レポートと同じです。
+
 - 0.11-r3 — 勘定科目レポートまたは勘定科目分析で「アーカイブへ」を選びます。レポートの行がこのデータベースに日付付きの別コピーとして保存されます。レポート → 作成済みレポートのアーカイブで開くと、仕訳を変更しても合計は変わらず、Excel (.xlsx) は再計算せず保存した行を使います。確認後にコピーを削除できます。仕訳には影響しません。これは保存した結果であり、レポートの提出ではありません。アーカイブはデータベースの他の独自データと一緒に移行されます。
 
 - 0.11-r2 — レポート → 標準会計レポート → 勘定科目分析。科目と期間を選び作成します。相手科目を展開すると仕訳が表示されます。Excel集計はグループ合計、Excel (.xlsx) は明細を出力します。検索条件は両方に適用されます。
@@ -461,6 +475,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 **同じ番号が二つあるのはなぜですか？** 銀行と現金から現金出納帳を開き、開始日を選んで番号を照合します。3月だけを選んでも会社・伝票種別ごとにその年全体を確認します。001、1、4なら1が二つ、2～3が欠番の候補です。番号か日付で開き原票と照合してください。番号は自動変更されません。
 
 ## 🇨🇳 简体中文
+
+- 0.11-r4 — 存档也适用于登记簿：在 报表 → 登记簿 中点击“显示”后选择“存入存档”。保存当前筛选结果，与 Excel 相同，上限为 10,000 行和 500,000 个单元格。查看、Excel 和删除方式与科目报表相同。
 
 - 0.11-r3 — 在科目报表或科目分析中选择“存入存档”。报表行会作为带日期的独立副本保存在本数据库中。在 报表 → 已生成报表存档 中打开：分录变更后合计不会改变，Excel (.xlsx) 使用已保存的行而不重新计算。确认后可删除副本，分录不受影响。这是已保存的结果，不是报表提交。存档会与数据库的其他自有数据一起迁移。
 

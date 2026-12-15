@@ -6,7 +6,7 @@
 
 **[⬇ Завантажити](https://github.com/RomanZavadaM/oblik/releases/latest)** — Windows: `*_windows-x64-portable.zip` — розпакуйте й запустіть `oblik.exe` (потрібен WebView2). macOS (Apple Silicon): `*_macos-arm64-portable.zip`. Збірки не підписані.
 
-**[Тестова версія 0.11-r3](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r3)** · Звіти · Аналіз рахунку · Архів
+**[Тестова версія 0.11-r4](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r4)** · Звіти · Аналіз рахунку · Архів
 
 ## Стабільна версія · 0.10.3
 

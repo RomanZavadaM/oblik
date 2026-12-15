@@ -270,6 +270,7 @@ fn main() {
             data::report_presets,
             data::report_archive,
             data::archive_save,
+            data::archive_register,
             data::archive_rows,
             data::archive_remove,
             data::journal,

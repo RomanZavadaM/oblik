@@ -29,6 +29,11 @@ const invoke = async (cmd, args) => {
     archive.push({ id: archive.length + 1, created: "2026-12-15 10:00:00", title: args.title, rows: args.rows });
     return archive.length;
   }
+  if (cmd === "archive_register") {
+    archive.push({ id: archive.length + 1, created: "2026-12-15 10:00:00", title: args.title,
+      rows: [[args.title, ""], ["Period", "Sum"], ["15.01.2026", "1,00"]], params: args.params });
+    return archive.length;
+  }
   if (cmd === "archive_rows") return archive.find(a => a.id === args.id);
   if (cmd === "archive_remove") { archive.splice(archive.findIndex(a => a.id === args.id), 1); return null; }
   if (cmd === "balance") return {rows:[{code:"30", id:"01", title:"Test"},{code:"70", id:"03", title:"Other"}]};
@@ -130,6 +135,10 @@ const invoke = async (cmd, args) => {
   $("register-back").click();
   $("report-presets").lastElementChild.children[1].click(); await tick();
   check(view.current==="data" && view.table===3 && $("data-from").value==="2026-01-01","register preset");
+  check(!$("register-archive").hidden,"register archive button");
+  $("register-archive").click(); await tick();
+  check(archive.length===2 && archive[1].title.includes("Sales") && JSON.parse(archive[1].params).source==="register","register archived");
+  archive.pop();
   $("register-back").click();
   check(view.current==="reports","report menu");
   check($("report-archive").querySelectorAll(".archive-item").length===1,"archive listed");

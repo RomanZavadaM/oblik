@@ -15,6 +15,8 @@ pub struct ArchiveItem {
     pub created: String,
     pub title: String,
     pub lines: i64,
+    /// Звідки примірник: `account` або `register`.
+    pub source: String,
 }
 
 struct Stored {
@@ -33,16 +35,20 @@ pub struct ArchiveCopy {
     pub rows: Vec<Vec<String>>,
 }
 
+const LIST: &str = "SELECT id, created, title, lines, COALESCE(json_extract(params, '$.source'), '')
+    FROM report_archive ORDER BY id DESC";
+
 /// Новіші примірники першими.
 pub fn report_archive(c: &Connection) -> Result<Vec<ArchiveItem>> {
     let found = c
-        .prepare("SELECT id, created, title, lines FROM report_archive ORDER BY id DESC")?
+        .prepare(LIST)?
         .query_map([], |r| {
             Ok(ArchiveItem {
                 id: r.get(0)?,
                 created: r.get(1)?,
                 title: r.get(2)?,
                 lines: r.get(3)?,
+                source: r.get(4)?,
             })
         })?
         .collect::<std::result::Result<Vec<_>, _>>()?;
@@ -74,6 +80,46 @@ pub fn archive_save(
         (title, params, body, rows.len() as i64),
     )?;
     Ok(c.last_insert_rowid())
+}
+
+/// Зберігає відбір імпортованого регістру так само, як його бачить користувач.
+/// Межі ті самі, що в Excel: до 10 000 рядків і 500 000 клітинок.
+pub fn archive_register(
+    c: &Connection,
+    id: i64,
+    filter: &crate::Filter,
+    title: &str,
+    params: &str,
+) -> Result<i64> {
+    crate::links::ensure(c)?;
+    let tx = c.unchecked_transaction()?;
+    let name: String = tx.query_row(
+        "SELECT title FROM src_table WHERE id=?1
+         AND kind IN ('Регістр відомостей','Регістр накопичення')",
+        [id],
+        |r| r.get(0),
+    )?;
+    let label = if title.trim().is_empty() {
+        name
+    } else {
+        title.to_owned()
+    };
+    let mut data = crate::table_rows(&tx, id, filter, 0)?;
+    let width = data.columns.len();
+    if width == 0 || data.total > 10000 || data.total.saturating_mul(width) > 500000 {
+        return Err(Error("Звузьте відбір регістру.".into()));
+    }
+    let mut heading = vec![String::new(); width];
+    heading[0] = label.clone();
+    let mut rows = vec![heading, data.columns.clone()];
+    for page in 0..data.total.div_ceil(crate::PAGE) {
+        if page > 0 {
+            data = crate::table_rows(&tx, id, filter, page)?;
+        }
+        rows.extend_from_slice(&data.rows);
+    }
+    tx.commit()?;
+    archive_save(c, &label, params, &rows)
 }
 
 /// Збережені рядки без перерахунку.
