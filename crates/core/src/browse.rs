@@ -629,11 +629,9 @@ pub fn register_slice(c: &Connection, table: i64, date: &str) -> Result<Slice> {
     crate::check_date(date)?;
     crate::links::ensure(c)?;
     let t = load(c, table)?;
-    let kind: String = c.query_row(
-        "SELECT kind FROM src_table WHERE id = ?1",
-        [table],
-        |r| r.get(0),
-    )?;
+    let kind: String = c.query_row("SELECT kind FROM src_table WHERE id = ?1", [table], |r| {
+        r.get(0)
+    })?;
     let accumulation = match kind.as_str() {
         "Регістр накопичення" => true,
         "Регістр відомостей" => false,
@@ -695,7 +693,8 @@ pub fn register_slice(c: &Connection, table: i64, date: &str) -> Result<Slice> {
         }
         out.columns = dims.iter().map(|c| c.title.clone()).collect();
         out.columns.push("Рядків".to_string());
-        out.columns.extend(resources.iter().map(|c| c.title.clone()));
+        out.columns
+            .extend(resources.iter().map(|c| c.title.clone()));
         let at: Vec<usize> = (0..dims.len()).collect();
         out.rows.sort_by_cached_key(|r| sort_key(r, &at));
         out.mode = "balance".to_string();
