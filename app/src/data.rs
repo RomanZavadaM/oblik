@@ -500,6 +500,28 @@ pub async fn pit_people(
 }
 
 #[tauri::command]
+pub async fn esv_xml(
+    app: AppHandle,
+    s: State<'_, Bases>,
+    name: String,
+    month: String,
+    header: String,
+    title: String,
+) -> R<Vec<String>> {
+    let Some(folder) = app.dialog().file().set_title(title).blocking_pick_folder() else {
+        return Ok(Vec::new());
+    };
+    let dir = folder.into_path().map_err(err)?;
+    let files = query(s, name, move |c| oblik_core::esv_xml(c, &month, &header)).await?;
+    let mut saved = Vec::new();
+    for file in files {
+        std::fs::write(dir.join(&file.name), &file.bytes).map_err(err)?;
+        saved.push(file.name);
+    }
+    Ok(saved)
+}
+
+#[tauri::command]
 pub async fn closing_review(
     s: State<'_, Bases>,
     name: String,

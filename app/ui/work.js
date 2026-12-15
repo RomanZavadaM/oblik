@@ -497,10 +497,27 @@ $("closing-form").onsubmit = async e => {
   })), i => i >= 4));
 };
 
+const ESV_XML_TEMPLATE = `{
+  "tin": "", "name": "", "c_reg": 0, "c_raj": 0, "c_sti": 0, "fill_date": "",
+  "boss_tin": "", "boss_name": "", "katottg": "", "address": "", "zip": "", "sti_name": "", "kved": "",
+  "verified_cases": []
+}`;
+
+// Файли XML складаються в обраній теці; реквізити запам'ятовуються окремо для кожної бази.
+$("esv-xml-run").onclick = async () => {
+  const month = $("esv-month").value;
+  if (!month) return;
+  const header = $("esv-xml-header").value;
+  localStorage.setItem("esvxml:" + view.base, header);
+  const saved = await load("esv_xml", { month, header, title: T("Виберіть теку для файлів XML") });
+  if (saved && saved.length) $("esv-saved").textContent = T("Збережено файлів: {}", saved.length);
+};
+
 function openEsv() {
   tab("esv");
   $("esv-table").replaceChildren();
   $("esv-month").value = ($("to").value || view.anchor || "").slice(0, 7);
+  $("esv-xml-header").value = localStorage.getItem("esvxml:" + view.base) || ESV_XML_TEMPLATE;
 }
 
 $("esv-month").oninput = () => {

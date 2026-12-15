@@ -8,6 +8,7 @@ mod card;
 mod cash;
 mod document;
 mod esv_review;
+mod esv_xml;
 mod goods;
 mod hire;
 mod input;
@@ -59,6 +60,7 @@ pub use cash::{
 };
 pub use document::{document, Document, Section};
 pub use esv_review::{esv_people, esv_review, EsvPeople, EsvPerson, EsvReview};
+pub use esv_xml::{esv_xml, XmlFile};
 pub use goods::{Goods, Row};
 pub use input::{
     blank, delete, draft, form_data, forms, lock, own, preview, salary_count, save, save_checked,

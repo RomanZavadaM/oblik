@@ -2659,3 +2659,72 @@ fn register_slice_gives_balance_and_latest_record() {
         .unwrap();
     assert!(register_slice(&c, 920, "2026-01-31").is_err());
 }
+
+#[test]
+fn esv_xml_builds_main_form_and_appendix_with_extra_line() {
+    let (_dir, c) = base();
+    table(
+        &c,
+        400,
+        "ФизическиеЛица",
+        "Довідник",
+        "ID Marked:bool Folder:bool Description:str ФИО:str ДатаРождения:date КодПоДРФО:str",
+    );
+    table(
+        &c,
+        915,
+        "ЕСВПоСотрудникам",
+        "Регістр накопичення",
+        "Period:date Active:bool Организация ФизическоеЛицо ВидЕСВ КатегорияЕСВ \\
+         СтатьяНалоговойДекларации База:num:2 БазаВзноса:num:2 БазаДоначисление:num:2 \\
+         РезультатДоначисление:num:2 Сумма:num:2",
+    );
+    c.execute_batch(
+        "INSERT INTO t400 (c0, c3, c4, c6) VALUES
+         (x'a1', 'Ів', 'Іваненко Іван Іванович', '1234567890'),
+         (x'a2', 'Пе', 'Петренко Петро Петрович', '0987654321');
+         INSERT INTO t915 VALUES
+         ('2026-07-05 00:00:00',1,'A',x'a1','Основна зарплата','Найманий працівник','Нарахування ЄСВ (22 %)',
+          1000000,1000000,0,0,220000),
+         ('2026-07-06 00:00:00',1,'A',x'a2','Основна зарплата','Найманий працівник','Нарахування ЄСВ (22 %)',
+          500000,864700,364700,80234,190234);",
+    )
+    .unwrap();
+    let header = r#"{"tin":"32764314","name":"Тест","c_reg":26,"c_raj":10,"c_sti":2600,
+        "fill_date":"2026-08-10","boss_tin":"1111111111","boss_name":"Т Т",
+        "katottg":"UA26040010010012345","address":"м. Т","zip":"79000","sti_name":"ДПІ","kved":"49.39"}"#;
+    let files = esv_xml(&c, "2026-07", header).unwrap();
+    assert_eq!(files.len(), 2);
+    assert_eq!(files[0].name, "26000032764314J0500111100000000110720262600.xml");
+    let main = String::from_utf8_lossy(&files[0].bytes).into_owned();
+    for part in [
+        "<R0101G3>15000.00</R0101G3>",
+        "<R0102G3>18647.00</R0102G3>",
+        "<R01025G3>3647.00</R01025G3>",
+        "<R0103G3>4102.34</R0103G3>",
+        "<R01035G3>802.34</R01035G3>",
+        "<R091G3>2</R091G3>",
+    ] {
+        assert!(main.contains(part), "{part}");
+    }
+    let at = |text: &str, tag: &str| text.find(tag).unwrap();
+    assert!(at(&main, "<HZ>") < at(&main, "<R0101G3>") && at(&main, "<R0107G3>") < at(&main, "<HFILL>"));
+    let d1 = String::from_utf8_lossy(&files[1].bytes).into_owned();
+    assert!(d1.contains("<T1RXXXXG9 ROWNUM=\"3\">13</T1RXXXXG9>"));
+    assert!(d1.contains("<T1RXXXXG18 ROWNUM=\"3\">3647.00</T1RXXXXG18>"));
+    assert!(d1.contains("<R01G20>4102.34</R01G20>"));
+    // кирилиця у windows-1251: «І» — байт 0xB2
+    assert!(files[1].bytes.contains(&0xB2));
+    assert!(esv_xml(&c, "2026-07", "{}").is_err());
+    assert!(esv_xml(&c, "2026-09", header).is_err());
+    // лікарняні потребують явного дозволу
+    c.execute(
+        "INSERT INTO t915 VALUES ('2026-07-07 00:00:00',1,'A',x'a1','Лікарняні','Працівник на лікарняному',
+         'Нарахування ЄСВ (22 %)',100000,100000,0,0,22000)",
+        [],
+    )
+    .unwrap();
+    assert!(esv_xml(&c, "2026-07", header).is_err());
+    let allowed = header.replace("\"kved\"", "\"verified_cases\":[\"sick\"],\"kved\"");
+    assert!(esv_xml(&c, "2026-07", &allowed).is_ok());
+}

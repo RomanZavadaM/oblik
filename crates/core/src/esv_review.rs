@@ -30,21 +30,21 @@ pub(crate) fn label(c: &Connection, value: Value) -> Result<String> {
 
 /// Точність поля «Сумма»: у реальних базах 1С це 6 знаків, у спрощених — 2.
 /// Решта сум регістру має рівно 2 знаки. Усе зводимо до копійок після підсумовування.
-fn amount_scale(src: &Src) -> Option<u32> {
+pub(crate) fn amount_scale(src: &Src) -> Option<u32> {
     src.scales
         .get("Сумма")
         .copied()
         .filter(|s| (2..=6).contains(s))
 }
 
-fn exact(src: &Src, names: &[&str]) -> bool {
+pub(crate) fn exact(src: &Src, names: &[&str]) -> bool {
     names
         .iter()
         .filter(|n| **n != "Сумма")
         .all(|n| src.scales.get(*n) == Some(&2))
 }
 
-fn incomplete() -> Error {
+pub(crate) fn incomplete() -> Error {
     Error("Перевірте поля та точність сум у регістрі ЄСВ.".into())
 }
 
