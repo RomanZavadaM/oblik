@@ -396,12 +396,14 @@ pub async fn export_workbook(
     month: String,
     title: String,
     esv: bool,
-    people: Option<bool>,
+    people: Option<String>,
     overhead: Option<bool>,
     report: Option<Vec<Vec<String>>>,
     register: Option<(i64, Filter)>,
 ) -> R<bool> {
-    let file = if people.is_some() {
+    let file = if people.as_deref() == Some("pit") {
+        "ПДФО_особи"
+    } else if people.is_some() {
         "ЄСВ_особи"
     } else if register.is_some() {
         "Register"
@@ -434,8 +436,12 @@ pub async fn export_workbook(
         return Err("Потрібне розширення .xlsx".into());
     }
     let bytes = query(s, name, move |c| {
-        if people.is_some() {
-            oblik_core::esv_people_xlsx(c, &month)
+        if let Some(kind) = people {
+            if kind == "pit" {
+                oblik_core::pit_people_xlsx(c, &month)
+            } else {
+                oblik_core::esv_people_xlsx(c, &month)
+            }
         } else if let Some((id, filter)) = register {
             oblik_core::register_xlsx(c, id, &filter)
         } else if let Some(rows) = report {
@@ -469,6 +475,15 @@ pub async fn esv_people(
     month: String,
 ) -> R<oblik_core::EsvPeople> {
     query(s, name, move |c| oblik_core::esv_people(c, &month)).await
+}
+
+#[tauri::command]
+pub async fn pit_people(
+    s: State<'_, Bases>,
+    name: String,
+    month: String,
+) -> R<oblik_core::PitPeople> {
+    query(s, name, move |c| oblik_core::pit_people(c, &month)).await
 }
 
 #[tauri::command]

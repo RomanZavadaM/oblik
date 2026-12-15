@@ -59,7 +59,11 @@ const invoke = async (cmd, args) => {
       extra_base:"0",extra:"0",total_base:"1",total:"1"};
     return {rows:[row], totals:row};
   }
-  if (cmd === "export_workbook") { saved=args.register || args.report || (args.people && "people"); return true; }
+  if (cmd === "pit_people") {
+    const row = {organization:"A",person:"P",tax_code:"1",income_kind:"Salary",records:2,income:"1",tax:"1"};
+    return {rows:[row], totals:row};
+  }
+  if (cmd === "export_workbook") { saved=args.register || args.report || (args.people && "people-" + args.people); return true; }
   return null;
 };
 </script><script>
@@ -163,7 +167,12 @@ const invoke = async (cmd, args) => {
   $("esv-people-run").click(); await tick();
   check($("esv-people-table").querySelectorAll("tbody tr").length===2 && !$("esv-people-xlsx").hidden,"esv people");
   saved=null; $("esv-people-xlsx").click(); await tick();
-  check(saved==="people","esv people export");
+  check(saved==="people-esv","esv people export");
+  check($("pit-people-xlsx").hidden,"pit hidden before run");
+  $("pit-people-run").click(); await tick();
+  check($("pit-people-table").querySelectorAll("tbody tr").length===2 && !$("pit-people-xlsx").hidden,"pit people");
+  saved=null; $("pit-people-xlsx").click(); await tick();
+  check(saved==="people-pit","pit people export");
   document.body.dataset.test="passed";
 })().catch(e=>{document.body.dataset.error=String(e);});
 </script>""", encoding="utf-8")

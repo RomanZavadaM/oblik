@@ -2543,3 +2543,54 @@ fn esv_people_sums_each_person_with_card_data() {
         .unwrap();
     assert!(esv_people(&c, "2026-02").is_err());
 }
+
+#[test]
+fn pit_people_groups_income_by_person_and_kind() {
+    let (_dir, c) = base();
+    table(
+        &c,
+        400,
+        "ФизическиеЛица",
+        "Довідник",
+        "ID Marked:bool Folder:bool Description:str ФИО:str ДатаРождения:date КодПоДРФО:str",
+    );
+    table(
+        &c,
+        914,
+        "НДФЛПоСотрудникам",
+        "Регістр накопичення",
+        "Period:date Active:bool Организация ФизическоеЛицо ДоходНДФЛ Налог:num:2 Доход:num:2",
+    );
+    c.execute_batch(
+        "INSERT INTO t400 (c0, c3, c4, c6) VALUES (x'a1', 'Ів', 'Іваненко Іван', '1234567890');
+         INSERT INTO t914 VALUES
+         ('2026-02-01',1,'A',x'a1','Зарплата',1800,10000),
+         ('2026-02-15',1,'A',x'a1','Зарплата',900,5000),
+         ('2026-02-15',1,'A',x'a1','Премія',180,1000),
+         ('2026-02-15',0,'A',x'a1','Зарплата',900,5000),
+         ('2026-03-01',1,'A',x'a1','Зарплата',900,5000);",
+    )
+    .unwrap();
+    let data = pit_people(&c, "2026-02").unwrap();
+    assert_eq!(data.rows.len(), 2);
+    let (salary, bonus) = (&data.rows[0], &data.rows[1]);
+    assert_eq!(salary.income_kind, "Зарплата");
+    assert_eq!(
+        (salary.records, salary.person.as_str()),
+        (2, "Іваненко Іван")
+    );
+    assert_eq!(salary.tax_code, "1234567890");
+    assert_eq!(salary.income, scaled(15000, 2));
+    assert_eq!(salary.tax, scaled(2700, 2));
+    assert_eq!(bonus.income_kind, "Премія");
+    assert_eq!(data.totals.records, 3);
+    assert_eq!(data.totals.income, scaled(16000, 2));
+    assert_eq!(data.totals.tax, scaled(2880, 2));
+    let book = pit_people_xlsx(&c, "2026-02").unwrap();
+    assert!(book.starts_with(b"PK\x03\x04"));
+    assert!(pit_people_xlsx(&c, "2026-04").is_err());
+    assert!(pit_people(&c, "2026-13").is_err());
+    c.execute("UPDATE src_column SET scale=0 WHERE table_id=914", [])
+        .unwrap();
+    assert!(pit_people(&c, "2026-02").is_err());
+}

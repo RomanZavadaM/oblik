@@ -8,7 +8,7 @@ Desktop-Buchhaltung in Rust für Windows und macOS. Jede Datenbank ist eine eige
 
 **[⬇ Herunterladen](https://github.com/RomanZavadaM/oblik/releases/latest)** — Windows: `*_windows-x64-portable.zip` entpacken und `oblik.exe` starten (WebView2 nötig). macOS (Apple Silicon): `*_macos-arm64-portable.zip`. Die Builds sind nicht signiert.
 
-**[Testversion 0.11-r5](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r5)** · Berichte · Kontenanalyse · Archiv
+**[Testversion 0.11-r6](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r6)** · Berichte · Kontenanalyse · Archiv
 
 ## Stabile Version · 0.10.3
 

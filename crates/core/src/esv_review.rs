@@ -19,7 +19,7 @@ pub struct EsvReview {
     pub total: String,
 }
 
-fn label(c: &Connection, value: Value) -> Result<String> {
+pub(crate) fn label(c: &Connection, value: Value) -> Result<String> {
     match value {
         Value::Blob(id) if id.iter().any(|b| *b != 0) => presentation(c, &id),
         Value::Text(s) if !s.is_empty() => Ok(s),
@@ -161,7 +161,7 @@ impl Amounts {
 }
 
 /// Прізвище та податковий номер із картки фізособи; порожні, якщо картки немає.
-fn person_card(c: &Connection, id: &[u8]) -> Result<(String, String)> {
+pub(crate) fn person_card(c: &Connection, id: &[u8]) -> Result<(String, String)> {
     let Some(people) = crate::meta::table(c, "ФизическиеЛица", None)? else {
         return Ok((String::new(), String::new()));
     };

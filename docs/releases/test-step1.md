@@ -1,5 +1,7 @@
 ## 🇺🇦 Українська
 
+- 0.11-r6 — ЄСВ → «Відомість ПДФО по особах»: за місяць по кожній особі й виду доходу показує нараховані дохід і ПДФО з регістру, з підсумком; «Excel ПДФО по особах» зберігає її в книгу. Виплата й перерахування тут не обчислюються. Це контрольні дані, не додаток 4ДФ і не файл для подання.
+
 - 0.11-r5 — Розділ ЄСВ → «Відомість по особах»: за місяць показує по кожній особі ІПН, записи, нараховано, базу, внесок і доплату з регістру ЄСВ, з підсумком; «Excel по особах» зберігає її в книгу. Це контрольні дані регістру, не звіт до ДПС і не файл для M.E.Doc: коди форми й схему XSD на 2026 рік ще не підтверджено.
 
 - 0.11-r4 — Архів працює й для регістрів: у «Звіти» → «Регістри» після «Показати» натисніть «У архів». Зберігається поточний відбір (до 10 000 рядків і 500 000 клітинок), як у Excel. Перегляд, Excel і вилучення — так само, як для звіту за рахунком.
@@ -69,6 +71,8 @@
 **Чому в списку два однакові номери?** Відкрийте «Банк і каса» → «Касова книга». Вкажіть початкову дату потрібного року й натисніть «Звірити номери». Навіть якщо вибрано лише березень, перевірка охопить увесь рік, окремо для кожного підприємства та виду ордера. Наприклад, серед номерів 001, 1 і 4 ви побачите два ордери з номером 1 і можливий пропуск 2–3. Натисніть номер або дату, щоб відкрити документ. Спочатку звірте його з паперовим примірником. Програма сама номерів не змінює.
 
 ## 🇬🇧 English
+
+- 0.11-r6 — ESV → PIT statement by person: for the month shows income and personal income tax accrued for each person and income type from the register, with a total; PIT Excel by person saves it to a workbook. Payment and remittance are not calculated here. These are control data, not Appendix 4DF and not a file for submission.
 
 - 0.11-r5 — ESV section → Statement by person: for the month it shows each person's tax ID, records, accrued amount, base, contribution and top-up from the ESV register, with a total; Excel by person saves it to a workbook. These are register control data, not a tax report and not a file for M.E.Doc: the 2026 form code and XSD schema are not yet confirmed.
 
@@ -140,6 +144,8 @@ Import creates a separate `.oblik` file. Changes there do not automatically upda
 
 ## 🇩🇪 Deutsch
 
+- 0.11-r6 — ESV → PIT-Aufstellung nach Personen: zeigt für den Monat je Person und Einkommensart das berechnete Einkommen und die berechnete Einkommensteuer aus dem Register samt Summe; PIT-Excel nach Personen speichert sie in eine Arbeitsmappe. Auszahlung und Abführung werden hier nicht berechnet. Das sind Kontrolldaten, keine Anlage 4DF und keine Datei zur Einreichung.
+
 - 0.11-r5 — Bereich ESV → Aufstellung nach Personen: zeigt für den Monat je Person Steuernummer, Einträge, berechneten Betrag, Bemessungsgrundlage, Beitrag und Aufstockung aus dem ESV-Register samt Summe; Excel nach Personen speichert sie in eine Arbeitsmappe. Das sind Kontrolldaten des Registers, keine Steuermeldung und keine Datei für M.E.Doc: Formularcode und XSD-Schema für 2026 sind noch nicht bestätigt.
 
 - 0.11-r4 — Das Archiv gilt auch für Register: Unter Berichte → Register nach Anzeigen Archivieren wählen. Die aktuelle Auswahl wird gespeichert (bis 10.000 Zeilen und 500.000 Zellen), wie bei Excel. Ansicht, Excel und Entfernen funktionieren wie beim Kontobericht.
@@ -209,6 +215,8 @@ Der Import legt eine eigene Datei `.oblik` an. Änderungen darin aktualisieren `
 **Warum erscheint eine Nummer zweimal?** Unter Bank und Kasse das Kassenbuch öffnen, Startdatum wählen und Nummern prüfen. Auch bei einer Auswahl für März gilt das ganze Jahr je Unternehmen und Belegart. 001, 1 und 4 ergeben zweimal 1 und eine mögliche Lücke 2–3. Nummer oder Datum anklicken und mit dem Papierbeleg vergleichen. Die Nummern bleiben unverändert.
 
 ## 🇪🇸 Español
+
+- 0.11-r6 — ESV → Estado de IRPF por persona: muestra para el mes el ingreso y el IRPF devengados por persona y tipo de ingreso según el registro, con total; Excel de IRPF por persona lo guarda en un libro. Aquí no se calculan pagos ni transferencias. Son datos de control, no el anexo 4DF ni un archivo para presentar.
 
 - 0.11-r5 — Sección ESV → Estado por persona: muestra para el mes el NIF, los registros, lo devengado, la base, la cuota y el complemento de cada persona según el registro ESV, con total; Excel por persona lo guarda en un libro. Son datos de control del registro, no una declaración fiscal ni un archivo para M.E.Doc: el código de formulario y el esquema XSD de 2026 aún no están confirmados.
 
@@ -280,6 +288,8 @@ La importación crea un archivo `.oblik` independiente. Los cambios no actualiza
 
 ## 🇫🇷 Français
 
+- 0.11-r6 — ESV → État de l’impôt sur le revenu par personne : affiche pour le mois le revenu et l’impôt calculés par personne et type de revenu d’après le registre, avec un total ; Excel de l’impôt par personne l’enregistre dans un classeur. Paiement et reversement ne sont pas calculés ici. Ce sont des données de contrôle, pas l’annexe 4DF ni un fichier à déposer.
+
 - 0.11-r5 — Section ESV → État par personne : affiche pour le mois, par personne, le numéro fiscal, les écritures, le montant calculé, la base, la cotisation et le complément du registre ESV, avec un total ; Excel par personne l’enregistre dans un classeur. Ce sont des données de contrôle du registre, pas une déclaration fiscale ni un fichier pour M.E.Doc : le code de formulaire et le schéma XSD de 2026 ne sont pas encore confirmés.
 
 - 0.11-r4 — Les archives fonctionnent aussi pour les registres : dans Rapports → Registres, après Afficher, choisissez Archiver. La sélection actuelle est enregistrée (jusqu’à 10 000 lignes et 500 000 cellules), comme pour Excel. Consultation, Excel et retrait fonctionnent comme pour un rapport par compte.
@@ -349,6 +359,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 **Pourquoi un numéro apparaît-il deux fois ?** Dans Banque et caisse, ouvrez le livre de caisse, choisissez une date de début et vérifiez les numéros. Même pour mars, le contrôle porte sur l’année entière par entreprise et type de pièce. Avec 001, 1 et 4, le 1 apparaît deux fois et 2–3 pourraient manquer. Cliquez sur le numéro ou la date et comparez avec le papier. Aucune renumérotation.
 
 ## 🇰🇷 한국어
+
+- 0.11-r6 — ESV → 개인별 소득세 명세: 해당 월의 레지스터에서 개인 및 소득 유형별 발생 소득과 소득세를 합계와 함께 표시하며, 개인별 소득세 Excel로 통합 문서에 저장합니다. 지급과 납부는 여기서 계산하지 않습니다. 점검용 데이터이며 부록 4DF나 제출 파일이 아닙니다.
 
 - 0.11-r5 — ESV 메뉴 → 개인별 명세: 해당 월의 ESV 레지스터에서 개인별 납세자 번호, 기록 수, 발생액, 기준액, 분담금, 추가 납부액을 합계와 함께 표시하며, 개인별 Excel로 통합 문서에 저장합니다. 레지스터 점검용 데이터이며 세무 보고서나 M.E.Doc용 파일이 아닙니다. 2026년 양식 코드와 XSD 스키마는 아직 확인되지 않았습니다.
 
@@ -420,6 +432,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 
 ## 🇯🇵 日本語
 
+- 0.11-r6 — ESV → 個人別所得税一覧：当月のレジスターから個人・所得の種類ごとの計上所得と所得税を合計付きで表示し、「個人別所得税Excel」でブックに保存します。支払と納付はここでは計算しません。確認用データであり、付表4DFでも提出用ファイルでもありません。
+
 - 0.11-r5 — ESVメニュー → 個人別一覧：当月のESVレジスターから個人ごとの納税者番号、記録数、計上額、基準額、拠出額、追加額を合計付きで表示し、「個人別Excel」でブックに保存します。レジスターの確認用データであり、税務申告書でもM.E.Doc用ファイルでもありません。2026年の様式コードとXSDスキーマは未確認です。
 
 - 0.11-r4 — アーカイブはレジスターにも使えます。レポート → レジスターで「表示」後に「アーカイブへ」を選びます。現在の抽出結果をExcelと同じく最大1万行・50万セルまで保存します。表示、Excel、削除は勘定科目レポートと同じです。
@@ -489,6 +503,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 **同じ番号が二つあるのはなぜですか？** 銀行と現金から現金出納帳を開き、開始日を選んで番号を照合します。3月だけを選んでも会社・伝票種別ごとにその年全体を確認します。001、1、4なら1が二つ、2～3が欠番の候補です。番号か日付で開き原票と照合してください。番号は自動変更されません。
 
 ## 🇨🇳 简体中文
+
+- 0.11-r6 — ESV → 按人员个税明细表：显示当月登记簿中每人每种收入类型已计提的收入和个税并给出合计；“按人员个税导出 Excel”可保存为工作簿。此处不计算支付和缴纳。这是核对数据，不是附件 4DF，也不是申报文件。
 
 - 0.11-r5 — ESV 菜单 → 按人员明细表：显示当月 ESV 登记簿中每人的税号、记录数、已计提金额、基数、缴费额和补缴额并给出合计；“按人员导出 Excel”可保存为工作簿。这是登记簿核对数据，不是税务申报表，也不是 M.E.Doc 文件：2026 年表格代码和 XSD 架构尚未确认。
 

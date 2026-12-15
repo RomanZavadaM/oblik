@@ -17,6 +17,7 @@ mod meta;
 mod moves;
 mod orders;
 mod orders_load;
+mod pit_review;
 mod policy;
 mod presets;
 mod print;
@@ -70,6 +71,7 @@ pub use orders::{
     orders, Order, OrderChoices, OrderItem, OrderList, OrderRow, Person,
 };
 pub use orders_load::{orders_load, Loaded};
+pub use pit_review::{pit_people, PitPeople, PitPerson};
 pub use policy::{
     policy, policy_applied, policy_delete, policy_save, policy_sections, Applied, Policy,
     PolicyChange, PolicyField, PolicyRow, PolicySection,
@@ -85,7 +87,10 @@ pub use timesheet::{
     Timesheet,
 };
 pub use transfer::{transfer, Skipped, Transfer};
-pub use xlsx::{closing_xlsx, esv_people_xlsx, esv_xlsx, register_xlsx, time_xlsx, turnover_xlsx};
+pub use xlsx::{
+    closing_xlsx, esv_people_xlsx, esv_xlsx, pit_people_xlsx, register_xlsx, time_xlsx,
+    turnover_xlsx,
+};
 
 use oblik_storage::rusqlite::{types::Value, types::ValueRef, Connection, OptionalExtension};
 use oblik_storage::{Error, Result};

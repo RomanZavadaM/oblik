@@ -6,7 +6,7 @@
 
 Après un déplacement, retirez l’ancienne entrée de la liste. Le fichier reste intact. Ajoutez le fichier existant depuis son nouvel emplacement. Chaque copie peut avoir son propre nom.
 
-**[Version de test 0.11-r5](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r5)** · Rapports
+**[Version de test 0.11-r6](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r6)** · Rapports
 
 Rapports → Rapports comptables standard → Analyse de compte. Choisissez le compte et la période puis générez le rapport. Dépliez chaque compte de contrepartie pour voir les écritures. Synthèse Excel exporte les totaux par groupe et Excel (.xlsx) le détail. Les deux tiennent compte de la recherche.
 
@@ -15,6 +15,8 @@ Dans un rapport par compte ou l’analyse de compte, choisissez Archiver. Les li
 Les archives fonctionnent aussi pour les registres : dans Rapports → Registres, après Afficher, choisissez Archiver. La sélection actuelle est enregistrée (jusqu’à 10 000 lignes et 500 000 cellules), comme pour Excel. Consultation, Excel et retrait fonctionnent comme pour un rapport par compte.
 
 Section ESV → État par personne : affiche pour le mois, par personne, le numéro fiscal, les écritures, le montant calculé, la base, la cotisation et le complément du registre ESV, avec un total ; Excel par personne l’enregistre dans un classeur. Ce sont des données de contrôle du registre, pas une déclaration fiscale ni un fichier pour M.E.Doc : le code de formulaire et le schéma XSD de 2026 ne sont pas encore confirmés.
+
+ESV → État de l’impôt sur le revenu par personne : affiche pour le mois le revenu et l’impôt calculés par personne et type de revenu d’après le registre, avec un total ; Excel de l’impôt par personne l’enregistre dans un classeur. Paiement et reversement ne sont pas calculés ici. Ce sont des données de contrôle, pas l’annexe 4DF ni un fichier à déposer.
 
 Dans un rapport par compte ou registre, choisissez Enregistrer la variante et donnez-lui un nom. Rouvrez-la dans Rapports pour consulter les données actuelles de cette base. L’étoile la place en tête. Après confirmation, × retire seulement les paramètres. Les résultats ne sont pas archivés.
 

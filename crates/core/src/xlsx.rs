@@ -1,5 +1,5 @@
 //! Книги для аналізу. Текст з бази записується як inlineStr, формули не створюються.
-use crate::{esv_people, esv_review, timesheet};
+use crate::{esv_people, esv_review, pit_people, timesheet};
 use oblik_storage::rusqlite::Connection;
 use oblik_storage::{Error, Result};
 use std::fmt::Write;
@@ -443,6 +443,44 @@ pub fn esv_people_xlsx(c: &Connection, month: &str) -> Result<Vec<u8>> {
                 &row.total,
             ],
             3..11,
+        );
+    }
+    package(vec![sheet])
+}
+
+/// Відомість ПДФО по особах за місяць: лише нараховане, контрольні дані регістру.
+pub fn pit_people_xlsx(c: &Connection, month: &str) -> Result<Vec<u8>> {
+    let data = pit_people(c, month)?;
+    if data.rows.is_empty() {
+        return Err(Error("За цей місяць немає активних записів ПДФО.".into()));
+    }
+    let widths = [34, 36, 14, 30, 10, 16, 16];
+    let mut sheet = Sheet::new("ПДФО по особах", &widths);
+    sheet.line(&["Відомість ПДФО по особах", month, "Контрольні дані"], 0..0);
+    sheet.line(
+        &[
+            "Організація",
+            "Особа",
+            "ІПН",
+            "Вид доходу",
+            "Записів",
+            "Нараховано доходу",
+            "Нараховано ПДФО",
+        ],
+        0..0,
+    );
+    for row in data.rows.iter().chain(std::iter::once(&data.totals)) {
+        sheet.line(
+            &[
+                &row.organization,
+                &row.person,
+                &row.tax_code,
+                &row.income_kind,
+                &row.records.to_string(),
+                &row.income,
+                &row.tax,
+            ],
+            4..7,
         );
     }
     package(vec![sheet])

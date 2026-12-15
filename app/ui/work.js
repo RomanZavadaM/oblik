@@ -468,8 +468,11 @@ function openEsv() {
 $("esv-month").oninput = () => {
   view.esvRequest = null;
   view.peopleRequest = null;
+  view.pitRequest = null;
   $("esv-people-table").replaceChildren();
+  $("pit-people-table").replaceChildren();
   $("esv-people-xlsx").hidden = true;
+  $("pit-people-xlsx").hidden = true;
   $("esv-table").replaceChildren();
 };
 
@@ -519,11 +522,43 @@ $("esv-people-run").onclick = async () => {
   $("esv-people-xlsx").hidden = false;
 };
 
+// ПДФО по особах: лише нараховане за видом доходу, без виплати й перерахування.
+$("pit-people-run").onclick = async () => {
+  const field = $("esv-month");
+  if (!field.value || !field.reportValidity()) return;
+  const month = field.value;
+  const request = view.pitRequest = {};
+  const out = $("pit-people-table");
+  out.replaceChildren();
+  $("pit-people-xlsx").hidden = true;
+  const data = await load("pit_people", { month });
+  if (!data || request !== view.pitRequest || field.value !== month) return;
+  if (!data.rows.length) {
+    out.textContent = T("За цей місяць немає активних записів ПДФО.");
+    return;
+  }
+  const headers = [T("Організація"), T("Особа"), T("ІПН"), T("Вид доходу"), T("Записів"),
+    T("Нараховано доходу"), T("Нараховано ПДФО")];
+  const line = r => ({ cells: [r.organization, r.person, r.tax_code, r.income_kind, String(r.records), r.income, r.tax] });
+  const rows = [...data.rows.map(line), { ...line(data.totals), className: "total" }];
+  rows[rows.length - 1].cells[0] = T("Разом");
+  out.replaceChildren(table(headers, rows, i => i >= 4, i => i === 2));
+  $("pit-people-xlsx").hidden = false;
+};
+
+$("pit-people-xlsx").onclick = async () => {
+  const field = $("esv-month");
+  if (!field.value) return;
+  const month = field.value;
+  const done = await load("export_workbook", { month, esv: true, people: "pit", title: T("Зберегти книгу Excel") });
+  if (done && month === field.value) $("esv-saved").textContent = T("Збережено в таблицю.");
+};
+
 $("esv-people-xlsx").onclick = async () => {
   const field = $("esv-month");
   if (!field.value) return;
   const month = field.value;
-  const done = await load("export_workbook", { month, esv: true, people: true, title: T("Зберегти книгу Excel") });
+  const done = await load("export_workbook", { month, esv: true, people: "esv", title: T("Зберегти книгу Excel") });
   if (done && month === field.value) $("esv-saved").textContent = T("Збережено в таблицю.");
 };
 
