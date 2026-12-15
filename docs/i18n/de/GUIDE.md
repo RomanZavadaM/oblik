@@ -6,7 +6,9 @@
 
 Entfernen Sie nach dem Verschieben den alten Listeneintrag. Die Datei bleibt erhalten. Fügen Sie die vorhandene Datei am neuen Pfad hinzu. Jede Kopie kann einen eigenen Namen erhalten.
 
-**[Testversion 0.11-r8](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r8)** · Berichte
+**[Testversion 0.11-r9](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r9)** · Berichte
+
+ESV → XML für M.E.Doc (Entwurf): Unternehmens- und Unterzeichnerangaben (JSON) ausfüllen, XML erstellen wählen und einen Ordner angeben: Das Programm schreibt die Hauptform J0500111 und Anlage 1 J0510111 für den gewählten Monat (ab Juli 2026). Die Dateien in M.E.Doc importieren (Datei → Import → Berichte importieren); die Anlage zum Paket der Hauptform hinzufügen. Nur gewöhnliche Arbeitgeber: Krankengeld und Personen mit Behinderung benötigen die Freigabe verified_cases, weil M.E.Doc sie noch nicht bestätigt hat. Einkommensteuer (Anlage 4DF) erstellt das Programm noch nicht. Vor der Einreichung muss eine Person den Bericht prüfen und unterschreiben.
 
 Korrektur: Die ESV-Prüfung und die ESV-Aufstellung nach Personen funktionieren jetzt auch, wenn das Betragsfeld des Registers sechs Nachkommastellen hat, wie in echten 1C-Datenbanken. Zuvor erschien dort ein Genauigkeitsfehler. Beträge werden voll genau summiert und je Gruppe einmal auf Cent gerundet.
 

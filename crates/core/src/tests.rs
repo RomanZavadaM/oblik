@@ -2695,7 +2695,10 @@ fn esv_xml_builds_main_form_and_appendix_with_extra_line() {
         "katottg":"UA26040010010012345","address":"м. Т","zip":"79000","sti_name":"ДПІ","kved":"49.39"}"#;
     let files = esv_xml(&c, "2026-07", header).unwrap();
     assert_eq!(files.len(), 2);
-    assert_eq!(files[0].name, "26000032764314J0500111100000000110720262600.xml");
+    assert_eq!(
+        files[0].name,
+        "26000032764314J0500111100000000110720262600.xml"
+    );
     let main = String::from_utf8_lossy(&files[0].bytes).into_owned();
     for part in [
         "<R0101G3>15000.00</R0101G3>",
@@ -2708,7 +2711,9 @@ fn esv_xml_builds_main_form_and_appendix_with_extra_line() {
         assert!(main.contains(part), "{part}");
     }
     let at = |text: &str, tag: &str| text.find(tag).unwrap();
-    assert!(at(&main, "<HZ>") < at(&main, "<R0101G3>") && at(&main, "<R0107G3>") < at(&main, "<HFILL>"));
+    assert!(
+        at(&main, "<HZ>") < at(&main, "<R0101G3>") && at(&main, "<R0107G3>") < at(&main, "<HFILL>")
+    );
     let d1 = String::from_utf8_lossy(&files[1].bytes).into_owned();
     assert!(d1.contains("<T1RXXXXG9 ROWNUM=\"3\">13</T1RXXXXG9>"));
     assert!(d1.contains("<T1RXXXXG18 ROWNUM=\"3\">3647.00</T1RXXXXG18>"));

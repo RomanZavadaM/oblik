@@ -54,10 +54,35 @@ const MAIN_ORDER: [&str; 28] = [
 
 /// Елементи тіла додатка 1, які ми заповнюємо, у порядку схеми J0510111.
 const D1_ORDER: [&str; 29] = [
-    "HZ", "HZY", "HZM", "HNAME", "HTIN", "T1RXXXXG5", "T1RXXXXG7S", "T1RXXXXG8", "T1RXXXXG9",
-    "T1RXXXXG101", "T1RXXXXG102", "T1RXXXXG111S", "T1RXXXXG112S", "T1RXXXXG113S", "T1RXXXXG14",
-    "T1RXXXXG16", "T1RXXXXG17", "T1RXXXXG18", "T1RXXXXG20", "T1RXXXXG21", "T1RXXXXG22",
-    "T1RXXXXG23", "T1RXXXXG26", "R01G16", "R01G17", "R01G18", "R01G20", "HFILL", "HKBOS",
+    "HZ",
+    "HZY",
+    "HZM",
+    "HNAME",
+    "HTIN",
+    "T1RXXXXG5",
+    "T1RXXXXG7S",
+    "T1RXXXXG8",
+    "T1RXXXXG9",
+    "T1RXXXXG101",
+    "T1RXXXXG102",
+    "T1RXXXXG111S",
+    "T1RXXXXG112S",
+    "T1RXXXXG113S",
+    "T1RXXXXG14",
+    "T1RXXXXG16",
+    "T1RXXXXG17",
+    "T1RXXXXG18",
+    "T1RXXXXG20",
+    "T1RXXXXG21",
+    "T1RXXXXG22",
+    "T1RXXXXG23",
+    "T1RXXXXG26",
+    "R01G16",
+    "R01G17",
+    "R01G18",
+    "R01G20",
+    "HFILL",
+    "HKBOS",
 ];
 
 enum Val {
@@ -81,7 +106,9 @@ fn date8(iso: &str) -> Result<String> {
 }
 
 fn escape(text: &str) -> String {
-    text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
 }
 
 /// Символ у кодуванні windows-1251; те, чого в ньому немає, стає «?».
@@ -302,13 +329,22 @@ pub fn esv_xml(c: &Connection, month: &str, header_json: &str) -> Result<Vec<Xml
     let (accrued, base, extra) = (sum(&|l| l.accrued), sum(&|l| l.base), sum(&|l| l.extra));
     let esv = sum(&|l| l.esv);
     let esv_extra: i64 = data.iter().filter(|l| l.typ == 13).map(|l| l.esv).sum();
-    let mut people: Vec<(&str, &str)> = data.iter().map(|l| (l.tin.as_str(), l.name.as_str())).collect();
+    let mut people: Vec<(&str, &str)> = data
+        .iter()
+        .map(|l| (l.tin.as_str(), l.name.as_str()))
+        .collect();
     people.sort_unstable();
     people.dedup();
     let one = Val::One;
     let col = |f: &dyn Fn(&Line) -> String| Val::Col(data.iter().map(f).collect());
     let part = |l: &Line, i: usize| l.name.split_whitespace().nth(i).unwrap_or("").to_string();
-    let rest = |l: &Line| l.name.split_whitespace().skip(2).collect::<Vec<_>>().join(" ");
+    let rest = |l: &Line| {
+        l.name
+            .split_whitespace()
+            .skip(2)
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
     let mut main_values = vec![
         ("HZ", one("1".into())),
         ("HZY", one(year.clone())),
@@ -383,11 +419,21 @@ pub fn esv_xml(c: &Connection, month: &str, header_json: &str) -> Result<Vec<Xml
     Ok(vec![
         XmlFile {
             name: name("J0500111"),
-            bytes: render("J0500111", &head(&header, "001", &year, mon), &MAIN_ORDER, &main_values),
+            bytes: render(
+                "J0500111",
+                &head(&header, "001", &year, mon),
+                &MAIN_ORDER,
+                &main_values,
+            ),
         },
         XmlFile {
             name: name("J0510111"),
-            bytes: render("J0510111", &head(&header, "101", &year, mon), &D1_ORDER, &d1_values),
+            bytes: render(
+                "J0510111",
+                &head(&header, "101", &year, mon),
+                &D1_ORDER,
+                &d1_values,
+            ),
         },
     ])
 }

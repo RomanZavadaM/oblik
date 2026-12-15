@@ -6,7 +6,9 @@
 
 After moving a file, remove the old entry from the list. This leaves the file intact. Choose Add existing and select the new path. You can register each copy under a separate name.
 
-**[Test release 0.11-r8](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r8)** · Reports
+**[Test release 0.11-r9](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r9)** · Reports
+
+ESV → XML for M.E.Doc (draft): fill in the company and signatory details (JSON), choose Create XML and pick a folder: the program writes the main form J0500111 and appendix 1 J0510111 for the selected month (July 2026 onward). Import the files in M.E.Doc (File → Import → Import reports); add the appendix to the package with the main form. Ordinary employers only: sick leave and persons with disability need the verified_cases permission because M.E.Doc checks have not confirmed them yet. PIT (appendix 4DF) is not produced yet. A person must check and sign the report before filing.
 
 Fix: the ESV check and the ESV statement by person now work when the register Amount field has six decimals, as in real 1C databases. Previously they showed a precision error on such databases. Amounts are summed in full precision and rounded to cents once per group.
 

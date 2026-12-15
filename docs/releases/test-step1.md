@@ -1,5 +1,7 @@
 ## 🇺🇦 Українська
 
+- 0.11-r9 — ЄСВ → «XML для M.E.Doc (чернетка)»: заповніть реквізити підприємства й підписанта (JSON), натисніть «Скласти XML» і виберіть теку: програма запише головну форму J0500111 і додаток 1 J0510111 за вибраний місяць (липень 2026 і пізніше). Файли імпортуються в M.E.Doc (Файл → Імпорт → Імпорт звітів); додаток додається в пачку з головною формою. Лише звичайний роботодавець: лікарняні й особи з інвалідністю потребують дозволу verified_cases, бо ще не підтверджені перевіркою M.E.Doc. ПДФО (додаток 4ДФ) програма поки не складає. Перед поданням звіт перевіряє й підписує людина.
+
 - 0.11-r8 — Виправлення: звірка ЄСВ і відомість ЄСВ по особах працюють і тоді, коли поле «Сума» регістру має шість знаків після коми, як у справжніх базах 1С. Раніше на таких базах вони показували помилку про точність. Суми рахуються з усіма знаками й округлюються до копійок один раз на групу.
 
 - 0.11-r7 — Імпорт тепер запам'ятовує, які колонки регістру є вимірами й ресурсами (потрібно імпортувати базу знову: у старих файлах цього складу немає). У «Звіти» → «Регістри» вкажіть дату «по» і натисніть «Залишок або зріз на дату»: для регістру накопичення з видом руху показується залишок за вимірами (прихід мінус витрата, групи з нульовим залишком приховано), для регістру відомостей — останній запис кожного набору вимірів. «У архів» зберігає результат.
@@ -75,6 +77,8 @@
 **Чому в списку два однакові номери?** Відкрийте «Банк і каса» → «Касова книга». Вкажіть початкову дату потрібного року й натисніть «Звірити номери». Навіть якщо вибрано лише березень, перевірка охопить увесь рік, окремо для кожного підприємства та виду ордера. Наприклад, серед номерів 001, 1 і 4 ви побачите два ордери з номером 1 і можливий пропуск 2–3. Натисніть номер або дату, щоб відкрити документ. Спочатку звірте його з паперовим примірником. Програма сама номерів не змінює.
 
 ## 🇬🇧 English
+
+- 0.11-r9 — ESV → XML for M.E.Doc (draft): fill in the company and signatory details (JSON), choose Create XML and pick a folder: the program writes the main form J0500111 and appendix 1 J0510111 for the selected month (July 2026 onward). Import the files in M.E.Doc (File → Import → Import reports); add the appendix to the package with the main form. Ordinary employers only: sick leave and persons with disability need the verified_cases permission because M.E.Doc checks have not confirmed them yet. PIT (appendix 4DF) is not produced yet. A person must check and sign the report before filing.
 
 - 0.11-r8 — Fix: the ESV check and the ESV statement by person now work when the register Amount field has six decimals, as in real 1C databases. Previously they showed a precision error on such databases. Amounts are summed in full precision and rounded to cents once per group.
 
@@ -152,6 +156,8 @@ Import creates a separate `.oblik` file. Changes there do not automatically upda
 
 ## 🇩🇪 Deutsch
 
+- 0.11-r9 — ESV → XML für M.E.Doc (Entwurf): Unternehmens- und Unterzeichnerangaben (JSON) ausfüllen, XML erstellen wählen und einen Ordner angeben: Das Programm schreibt die Hauptform J0500111 und Anlage 1 J0510111 für den gewählten Monat (ab Juli 2026). Die Dateien in M.E.Doc importieren (Datei → Import → Berichte importieren); die Anlage zum Paket der Hauptform hinzufügen. Nur gewöhnliche Arbeitgeber: Krankengeld und Personen mit Behinderung benötigen die Freigabe verified_cases, weil M.E.Doc sie noch nicht bestätigt hat. Einkommensteuer (Anlage 4DF) erstellt das Programm noch nicht. Vor der Einreichung muss eine Person den Bericht prüfen und unterschreiben.
+
 - 0.11-r8 — Korrektur: Die ESV-Prüfung und die ESV-Aufstellung nach Personen funktionieren jetzt auch, wenn das Betragsfeld des Registers sechs Nachkommastellen hat, wie in echten 1C-Datenbanken. Zuvor erschien dort ein Genauigkeitsfehler. Beträge werden voll genau summiert und je Gruppe einmal auf Cent gerundet.
 
 - 0.11-r7 — Der Import merkt sich jetzt, welche Registerspalten Dimensionen und Ressourcen sind (Datenbank erneut importieren: ältere Dateien enthalten das nicht). Unter Berichte → Register das Datum „bis“ setzen und Saldo oder Stand zum Datum wählen: Bei einem Sammelregister mit Bewegungsart erscheint der Saldo je Dimensionen (Zugänge minus Abgänge, Gruppen mit Saldo null ausgeblendet), bei einem Informationsregister der letzte Eintrag je Dimensionskombination. Archivieren speichert das Ergebnis.
@@ -227,6 +233,8 @@ Der Import legt eine eigene Datei `.oblik` an. Änderungen darin aktualisieren `
 **Warum erscheint eine Nummer zweimal?** Unter Bank und Kasse das Kassenbuch öffnen, Startdatum wählen und Nummern prüfen. Auch bei einer Auswahl für März gilt das ganze Jahr je Unternehmen und Belegart. 001, 1 und 4 ergeben zweimal 1 und eine mögliche Lücke 2–3. Nummer oder Datum anklicken und mit dem Papierbeleg vergleichen. Die Nummern bleiben unverändert.
 
 ## 🇪🇸 Español
+
+- 0.11-r9 — ESV → XML para M.E.Doc (borrador): rellene los datos de la empresa y del firmante (JSON), elija Crear XML y una carpeta: el programa escribe el formulario principal J0500111 y el anexo 1 J0510111 del mes elegido (julio de 2026 en adelante). Importe los archivos en M.E.Doc (Archivo → Importar → Importar informes); añada el anexo al paquete del formulario principal. Solo empleadores ordinarios: las bajas por enfermedad y las personas con discapacidad requieren el permiso verified_cases porque M.E.Doc aún no los ha confirmado. El IRPF (anexo 4DF) aún no se genera. Una persona debe revisar y firmar el informe antes de presentarlo.
 
 - 0.11-r8 — Corrección: la verificación de ESV y el estado de ESV por persona ahora funcionan cuando el campo Importe del registro tiene seis decimales, como en las bases 1C reales. Antes mostraban un error de precisión. Los importes se suman con toda la precisión y se redondean a céntimos una vez por grupo.
 
@@ -304,6 +312,8 @@ La importación crea un archivo `.oblik` independiente. Los cambios no actualiza
 
 ## 🇫🇷 Français
 
+- 0.11-r9 — ESV → XML pour M.E.Doc (brouillon) : renseignez les coordonnées de l’entreprise et du signataire (JSON), choisissez Créer le XML et un dossier : le programme écrit le formulaire principal J0500111 et l’annexe 1 J0510111 du mois choisi (à partir de juillet 2026). Importez les fichiers dans M.E.Doc (Fichier → Importer → Importer des rapports) ; ajoutez l’annexe au paquet du formulaire principal. Employeurs ordinaires uniquement : les arrêts maladie et les personnes en situation de handicap exigent l’autorisation verified_cases, car M.E.Doc ne les a pas encore confirmés. L’impôt sur le revenu (annexe 4DF) n’est pas encore produit. Une personne doit vérifier et signer le rapport avant le dépôt.
+
 - 0.11-r8 — Correction : le contrôle ESV et l’état ESV par personne fonctionnent désormais quand le champ Montant du registre a six décimales, comme dans les vraies bases 1C. Auparavant, une erreur de précision s’affichait. Les montants sont additionnés en pleine précision et arrondis au centime une fois par groupe.
 
 - 0.11-r7 — L’import mémorise désormais quelles colonnes d’un registre sont des dimensions et des ressources (réimportez la base : les anciens fichiers ne l’ont pas). Dans Rapports → Registres, indiquez la date « au » et choisissez Solde ou coupe à la date : pour un registre de cumul avec type de mouvement, le solde par dimensions (entrées moins sorties, groupes à solde nul masqués) ; pour un registre d’informations, le dernier enregistrement de chaque combinaison de dimensions. Archiver conserve le résultat.
@@ -379,6 +389,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 **Pourquoi un numéro apparaît-il deux fois ?** Dans Banque et caisse, ouvrez le livre de caisse, choisissez une date de début et vérifiez les numéros. Même pour mars, le contrôle porte sur l’année entière par entreprise et type de pièce. Avec 001, 1 et 4, le 1 apparaît deux fois et 2–3 pourraient manquer. Cliquez sur le numéro ou la date et comparez avec le papier. Aucune renumérotation.
 
 ## 🇰🇷 한국어
+
+- 0.11-r9 — ESV → M.E.Doc용 XML(초안): 회사와 서명자 정보를 JSON으로 입력하고 XML 만들기를 눌러 폴더를 선택하세요. 프로그램이 선택한 달(2026년 7월 이후)의 주 양식 J0500111과 부록 1 J0510111을 저장합니다. M.E.Doc에서 파일 → 가져오기 → 보고서 가져오기로 파일을 가져오고, 부록은 주 양식과 같은 묶음에 추가하세요. 일반 고용주만 지원합니다. 병가와 장애인은 아직 M.E.Doc에서 확인되지 않아 verified_cases 허용이 필요합니다. 소득세(부록 4DF)는 아직 만들지 않습니다. 제출 전에 사람이 보고서를 검토하고 서명해야 합니다.
 
 - 0.11-r8 — 수정: 레지스터의 금액 필드가 실제 1C 데이터베이스처럼 소수점 여섯 자리여도 ESV 점검과 개인별 ESV 명세가 작동합니다. 이전에는 이런 데이터베이스에서 정밀도 오류가 표시되었습니다. 금액은 전체 정밀도로 합산하고 그룹마다 한 번 센트 단위로 반올림합니다.
 
@@ -456,6 +468,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 
 ## 🇯🇵 日本語
 
+- 0.11-r9 — ESV → M.E.Doc用XML（下書き）：会社と署名者の情報（JSON）を入力し、「XMLを作成」でフォルダーを選ぶと、選択した月（2026年7月以降）の主様式J0500111と付表1 J0510111を書き出します。M.E.Docでファイル → インポート → レポートのインポートでファイルを取り込み、付表は主様式と同じパッケージに追加します。通常の雇用主のみ対象です。傷病休暇と障害のある人はM.E.Docでまだ確認されていないためverified_casesの許可が必要です。所得税（付表4DF）はまだ作成しません。提出前に担当者が確認して署名してください。
+
 - 0.11-r8 — 修正：レジスターの金額フィールドが実際の1Cデータベースのように小数点以下6桁でも、ESV確認と個人別ESV一覧が動作します。以前はこのようなデータベースで精度エラーが表示されていました。金額は全桁で合計し、グループごとに1回だけセントに丸めます。
 
 - 0.11-r7 — インポートはレジスターのどの列がディメンションとリソースかを記憶するようになりました（データベースを再インポートしてください。古いファイルにはありません）。レポート → レジスターで終了日を指定し「指定日の残高またはスライス」を選びます。動きの種類を持つ蓄積レジスターはディメンション別残高（受入マイナス払出、残高ゼロのグループは非表示）、情報レジスターはディメンションの組ごとの最新記録を表示します。「アーカイブへ」で結果を保存します。
@@ -531,6 +545,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 **同じ番号が二つあるのはなぜですか？** 銀行と現金から現金出納帳を開き、開始日を選んで番号を照合します。3月だけを選んでも会社・伝票種別ごとにその年全体を確認します。001、1、4なら1が二つ、2～3が欠番の候補です。番号か日付で開き原票と照合してください。番号は自動変更されません。
 
 ## 🇨🇳 简体中文
+
+- 0.11-r9 — ESV → M.E.Doc 用 XML（草稿）：填写企业和签署人信息（JSON），点击“生成 XML”并选择文件夹，程序会写出所选月份（2026 年 7 月及以后）的主表 J0500111 和附件 1 J0510111。在 M.E.Doc 中通过 文件 → 导入 → 导入报表 导入文件，并把附件加入主表所在的包。仅支持普通雇主：病假和残疾人员尚未通过 M.E.Doc 验证，需要 verified_cases 许可。个税（附件 4DF）暂不生成。提交前必须由人工检查并签署。
 
 - 0.11-r8 — 修复：当登记簿的金额字段像真实 1C 数据库一样有六位小数时，ESV 核对和按人员 ESV 明细表现在可以正常工作。此前在此类数据库中会显示精度错误。金额按完整精度求和，并按分组一次性四舍五入到分。
 
