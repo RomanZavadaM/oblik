@@ -2133,10 +2133,7 @@ fn esv_review_keeps_months_companies_and_corrections_separate() {
     )
     .unwrap();
     c.execute("UPDATE t912 SET c6 = c6 * 10000", []).unwrap();
-    assert_eq!(
-        esv_review(&c, "2026-02").unwrap()[0].total,
-        scaled(3300, 2)
-    );
+    assert_eq!(esv_review(&c, "2026-02").unwrap()[0].total, scaled(3300, 2));
     c.execute("UPDATE src_column SET scale=0 WHERE table_id=912", [])
         .unwrap();
     assert!(esv_review(&c, "2026-02").is_err());
