@@ -316,6 +316,15 @@ pub async fn print_reset(s: State<'_, Bases>, name: String, id: String, form: St
 }
 
 #[tauri::command]
+pub async fn report_presets(
+    s: State<'_, Bases>,
+    name: String,
+    change: Option<oblik_core::PresetChange>,
+) -> R<Vec<(String, String)>> {
+    query(s, name, move |c| oblik_core::report_presets(c, change)).await
+}
+
+#[tauri::command]
 pub async fn account_turnovers(
     s: State<'_, Bases>,
     name: String,

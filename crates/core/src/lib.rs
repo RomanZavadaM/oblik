@@ -17,6 +17,7 @@ mod moves;
 mod orders;
 mod orders_load;
 mod policy;
+mod presets;
 mod print;
 mod salary;
 mod salary_calc;
@@ -68,6 +69,7 @@ pub use policy::{
     policy, policy_applied, policy_delete, policy_save, policy_sections, Applied, Policy,
     PolicyChange, PolicyField, PolicyRow, PolicySection,
 };
+pub use presets::{report_presets, PresetChange};
 pub use print::{print, print_forms, reset_print, save_print, PrintForm, Printed};
 pub use salary::{Accrual, Deduction, EsvRow, Pit, Salary};
 pub use sections::{sections, AppSection, Group};

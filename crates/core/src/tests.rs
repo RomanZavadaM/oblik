@@ -1605,6 +1605,8 @@ fn own_data_moves_into_a_freshly_imported_base() {
         c.query_row("SELECT count(*) FROM timesheet", [], |r| r.get(0))
             .unwrap()
     };
+    let preset = ("Cash".to_owned(), None, Some("{}".to_owned()));
+    report_presets(&old, Some(preset)).unwrap();
     let before = marks(&old);
     drop(old);
     let old_path = old_dir.path().join("a.oblik");
@@ -1616,6 +1618,7 @@ fn own_data_moves_into_a_freshly_imported_base() {
     assert!(report.skipped.is_empty(), "{:?}", report.skipped);
     assert!(std::path::Path::new(&report.backup).is_file());
     let new = oblik_storage::open(&new_path).unwrap();
+    assert_eq!(report_presets(&new, None).unwrap()[0].0, "Cash");
     let moved = order(&new, id).unwrap();
     assert_eq!(moved.items[0].employee, hired);
     assert!(!moved.items[0].linked);
@@ -2400,4 +2403,18 @@ fn register_report_reads_filtered_rows_without_editing_records() {
         let file = std::path::PathBuf::from(path).with_file_name("sample-register.xlsx");
         std::fs::write(file, book).unwrap();
     }
+}
+
+#[test]
+fn report_variants_are_local_and_check_previous_value() {
+    let (_dir, c) = base();
+    let (_other, other) = base();
+    let add = ("A".to_owned(), None, Some("{}".to_owned()));
+    assert_eq!(report_presets(&c, Some(add.clone())).unwrap().len(), 1);
+    assert!(report_presets(&c, Some(add)).is_err());
+    assert!(report_presets(&other, None).unwrap().is_empty());
+    let stale = ("A".to_owned(), Some("old".to_owned()), None);
+    assert!(report_presets(&c, Some(stale)).is_err());
+    let remove = ("A".to_owned(), Some("{}".to_owned()), None);
+    assert!(report_presets(&c, Some(remove)).unwrap().is_empty());
 }

@@ -1,5 +1,7 @@
 ## 🇺🇦 Українська
 
+- 0.11-r1 — У звіті за рахунком або регістром натисніть «Зберегти варіант» і вкажіть назву. У розділі «Звіти» відкрийте збережений варіант, щоб повторити відбір за актуальними даними тієї самої бази. Зірочка піднімає варіант на початок списку. «×» вилучає лише налаштування після підтвердження. Це не архів результатів.
+
 - 0.10-r10 — Звіти → Універсальний конструктор → Регістри. Виберіть імпортований регістр відомостей або накопичення. Задайте відбір і натисніть «Показати». Для датованих записів доступний період. Натисніть групу, щоб побачити її рядки. У режимі рядків Excel зберігає весь відбір до 10 000 рядків і 500 000 клітинок. Це записи без розрахунку залишків чи останнього значення на дату.
 
 - 0.10-r9 — Щоб включити кілька рахунків однієї бази, виберіть перший, натисніть «＋» і виберіть наступний. Звіт охоплює закріплені рахунки та поточний. «×» знімає закріплення. Рахунок і його субрахунок не подвоюють обороти.
@@ -59,6 +61,8 @@
 **Чому в списку два однакові номери?** Відкрийте «Банк і каса» → «Касова книга». Вкажіть початкову дату потрібного року й натисніть «Звірити номери». Навіть якщо вибрано лише березень, перевірка охопить увесь рік, окремо для кожного підприємства та виду ордера. Наприклад, серед номерів 001, 1 і 4 ви побачите два ордери з номером 1 і можливий пропуск 2–3. Натисніть номер або дату, щоб відкрити документ. Спочатку звірте його з паперовим примірником. Програма сама номерів не змінює.
 
 ## 🇬🇧 English
+
+- 0.11-r1 — In an account or register report choose Save preset and enter a name. Open the preset in Reports to rerun it on current data in this database. Star a preset to move it to the top. After confirmation × removes only the settings. Results are not archived.
 
 - 0.10-r10 — Reports → Report builder → Registers. Select an imported information or accumulation register and apply filters. Dated records support a period. Open a group to see its rows. In detail view Excel exports all filtered records up to 10,000 rows and 500,000 cells. Balances and latest values as of a date are not calculated.
 
@@ -120,6 +124,8 @@ Import creates a separate `.oblik` file. Changes there do not automatically upda
 
 ## 🇩🇪 Deutsch
 
+- 0.11-r1 — Im Konto- oder Registerbericht Variante speichern wählen und einen Namen eingeben. Unter Berichte erneut mit aktuellen Daten dieser Datenbank öffnen. Der Stern setzt die Variante nach oben. × entfernt nach Bestätigung nur die Einstellungen. Ergebnisse werden nicht archiviert.
+
 - 0.10-r10 — Berichte → Berichtsdesigner → Register. Importiertes Informations- oder Sammelregister wählen und filtern. Bei datierten Einträgen ist ein Zeitraum möglich. Gruppe für Details öffnen. Excel erfasst in der Detailansicht alle gefilterten Einträge bis 10.000 Zeilen und 500.000 Zellen. Keine Berechnung von Salden oder letzten Werten zum Stichtag.
 
 - 0.10-r9 — Erstes Konto wählen, ＋ drücken und das nächste wählen. Der Bericht umfasst angeheftete Konten und die aktuelle Auswahl. × löst die Markierung. Unterkonten werden nicht doppelt gezählt.
@@ -179,6 +185,8 @@ Der Import legt eine eigene Datei `.oblik` an. Änderungen darin aktualisieren `
 **Warum erscheint eine Nummer zweimal?** Unter Bank und Kasse das Kassenbuch öffnen, Startdatum wählen und Nummern prüfen. Auch bei einer Auswahl für März gilt das ganze Jahr je Unternehmen und Belegart. 001, 1 und 4 ergeben zweimal 1 und eine mögliche Lücke 2–3. Nummer oder Datum anklicken und mit dem Papierbeleg vergleichen. Die Nummern bleiben unverändert.
 
 ## 🇪🇸 Español
+
+- 0.11-r1 — En un informe de cuenta o registro elija Guardar variante y escriba un nombre. Ábrala en Informes para consultar los datos actuales de esta base. La estrella la coloca arriba. Tras confirmar, × elimina solo los ajustes. Los resultados no se archivan.
 
 - 0.10-r10 — Informes → Generador de informes → Registros. Elija un registro importado de información o acumulación y aplique filtros. Puede elegir un período si hay fechas. Abra un grupo para ver sus filas. Excel exporta el detalle filtrado hasta 10 000 filas y 500 000 celdas. No se calculan saldos ni últimos valores a una fecha.
 
@@ -240,6 +248,8 @@ La importación crea un archivo `.oblik` independiente. Los cambios no actualiza
 
 ## 🇫🇷 Français
 
+- 0.11-r1 — Dans un rapport par compte ou registre, choisissez Enregistrer la variante et donnez-lui un nom. Rouvrez-la dans Rapports pour consulter les données actuelles de cette base. L’étoile la place en tête. Après confirmation, × retire seulement les paramètres. Les résultats ne sont pas archivés.
+
 - 0.10-r10 — Rapports → Créateur de rapports → Registres. Choisissez un registre importé d’informations ou de cumul et filtrez les lignes. La période est disponible pour les lignes datées. Ouvrez un groupe pour voir le détail. Excel exporte le détail filtré dans la limite de 10 000 lignes et 500 000 cellules. Les soldes et dernières valeurs à une date ne sont pas calculés.
 
 - 0.10-r9 — Choisissez le premier compte, cliquez sur ＋ puis choisissez le suivant. Les comptes épinglés et le compte courant sont inclus. Cliquez sur × pour détacher un compte. Les sous-comptes ne sont pas comptés deux fois.
@@ -299,6 +309,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 **Pourquoi un numéro apparaît-il deux fois ?** Dans Banque et caisse, ouvrez le livre de caisse, choisissez une date de début et vérifiez les numéros. Même pour mars, le contrôle porte sur l’année entière par entreprise et type de pièce. Avec 001, 1 et 4, le 1 apparaît deux fois et 2–3 pourraient manquer. Cliquez sur le numéro ou la date et comparez avec le papier. Aucune renumérotation.
 
 ## 🇰🇷 한국어
+
+- 0.11-r1 — 계정 또는 레지스터 보고서에서 설정 저장을 누르고 이름을 입력하세요. 보고서 메뉴에서 다시 열면 해당 데이터베이스의 최신 데이터로 계산합니다. 별표를 누르면 위에 표시됩니다. ×는 확인 후 설정만 삭제합니다. 결과는 보관되지 않습니다.
 
 - 0.10-r10 — 보고서 → 보고서 작성기 → 레지스터. 가져온 정보 또는 누적 레지스터에서 필터를 적용하세요. 날짜가 있으면 기간을 지정할 수 있습니다. 그룹을 열면 상세 행이 표시됩니다. 상세 보기에서 Excel로 최대 10,000행 및 500,000셀까지 내보냅니다. 기준일 잔액이나 최종 값은 계산하지 않습니다.
 
@@ -360,6 +372,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 
 ## 🇯🇵 日本語
 
+- 0.11-r1 — 勘定科目またはレジスターのレポートで「設定を保存」を選び、名前を入力します。レポートから開くと同じデータベースの最新データで再計算されます。星印で上位に表示し、×で確認後に設定のみ削除します。結果は保存されません。
+
 - 0.10-r10 — レポート → レポート作成ツール → レジスター。インポートした情報または累積レジスターを選択し、抽出条件を適用します。日付がある場合は期間も指定できます。グループを開くと明細が表示されます。Excelには抽出した明細を最大1万行かつ50万セルまで出力します。指定日時点の残高や最新値は計算しません。
 
 - 0.10-r9 — 最初の科目を選び、＋を押して次の科目を選択します。固定した科目と現在の科目が対象です。×で固定を解除します。補助科目は二重計上されません。
@@ -419,6 +433,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 **同じ番号が二つあるのはなぜですか？** 銀行と現金から現金出納帳を開き、開始日を選んで番号を照合します。3月だけを選んでも会社・伝票種別ごとにその年全体を確認します。001、1、4なら1が二つ、2～3が欠番の候補です。番号か日付で開き原票と照合してください。番号は自動変更されません。
 
 ## 🇨🇳 简体中文
+
+- 0.11-r1 — 在科目或登记簿报表中选择“保存方案”并输入名称。在报表菜单中打开方案，将根据本数据库最新数据重新计算。星标可将方案置顶。点击×并确认后仅删除设置，不保存结果快照。
 
 - 0.10-r10 — 报表 → 报表设计器 → 登记簿。选择导入的信息或累积登记簿并筛选。有日期的记录可按期间筛选。打开分组查看明细。明细视图可将筛选结果导出到 Excel，上限为 10,000 行和 500,000 个单元格。不计算指定日期的余额或最新值。
 

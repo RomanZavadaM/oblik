@@ -6,7 +6,9 @@
 
 Après un déplacement, retirez l’ancienne entrée de la liste. Le fichier reste intact. Ajoutez le fichier existant depuis son nouvel emplacement. Chaque copie peut avoir son propre nom.
 
-**[Version de test 0.10-r10](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r10)** · Rapports
+**[Version de test 0.11-r1](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r1)** · Rapports
+
+Dans un rapport par compte ou registre, choisissez Enregistrer la variante et donnez-lui un nom. Rouvrez-la dans Rapports pour consulter les données actuelles de cette base. L’étoile la place en tête. Après confirmation, × retire seulement les paramètres. Les résultats ne sont pas archivés.
 
 Rapports → Créateur de rapports → Registres. Choisissez un registre importé d’informations ou de cumul et filtrez les lignes. La période est disponible pour les lignes datées. Ouvrez un groupe pour voir le détail. Excel exporte le détail filtré dans la limite de 10 000 lignes et 500 000 cellules. Les soldes et dernières valeurs à une date ne sont pas calculés.
 

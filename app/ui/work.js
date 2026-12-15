@@ -154,8 +154,8 @@ function tabList() {
 
 function openReports(own) {
   const actions = new Map(Object.values(own).flat().map(item => [item.key, item]));
-  actions.set("registers", { title: T("Регістри"), run: openRegisters });
-  actions.set("builder", { title: T("Звіт за рахунком"), run: openBuilder });
+  actions.set("registers", { title: T("Регістри"), run: () => openRegisters() });
+  actions.set("builder", { title: T("Звіт за рахунком"), run: () => openBuilder() });
   const groups = [
     [T("Стандартні бухгалтерські"), ["balance","journal","closing"]],
     [T("Банк і каса"), ["cash"]],
@@ -184,7 +184,11 @@ function openReports(own) {
       group.append(button);
     }
     if (keys.includes("balance")) group.append(el("small", T("Виберіть рахунок у відомості, щоб відкрити його картку."), "hint"));
-    if (!keys.length) group.append(el("small", T("Поки немає звітів"), "hint"));
+    if (title === T("Вибрані та власні звіти")) {
+      const box = el("div");
+      group.append(box);
+      renderPresets(box);
+    } else if (!keys.length) group.append(el("small", T("Поки немає звітів"), "hint"));
     grid.append(group);
   }
   tab("reports");
@@ -215,12 +219,22 @@ async function openAll() {
 }
 
 // Виводимо записи джерела без припущень про залишки або останній зріз.
-async function openRegisters() {
+async function openRegisters(preset = null) {
   const all = await load("tables", {});
   if (!all || view.current !== "reports") return;
   const groups = ["Регістр відомостей", "Регістр накопичення"]
     .map(title => ({ title, tables: all.filter(t => t.kind === title) }))
     .filter(g => g.tables.length);
+  if (preset) {
+    const source = groups.flatMap(g => g.tables).find(t => t.name === preset.name && t.kind === preset.kind);
+    if (!source) return invalidPreset();
+    const sample = await load("rows", { table: source.id, filter: {}, page: 0 });
+    if (!sample || view.current !== "reports") return;
+    if (preset.schema !== JSON.stringify([sample.positions, sample.columns])) return invalidPreset();
+    openMenu("registers", groups, source);
+    await restoreRegister(preset, source);
+    return;
+  }
   openMenu("registers", groups);
   if (!groups.length) $("table-title").textContent = T("Немає імпортованих регістрів.");
 }
@@ -235,7 +249,8 @@ $("register-export").onclick = async () => {
   if (done && table === view.table && filter === view.filter) $("register-saved").textContent = T("Збережено в таблицю.");
 };
 
-function openMenu(key, groups) {
+function openMenu(key, groups, source = null) {
+  $("register-save").hidden = true;
   $("register-back").hidden = $("register-hint").hidden = key !== "registers";
   $("register-saved").textContent = "";
   $("register-export").hidden = key !== "registers" || view.table === null || view.by !== "";
@@ -247,6 +262,7 @@ function openMenu(key, groups) {
   $("register-export").hidden = true;
   $("table-filter").value = "";
   // у розділі відразу відкривається перший журнал
+  if (source) return;
   if (key !== "all" && groups[0]) return selectTable(groups[0].tables[0]);
   view.table = null;
   view.filter = {};
@@ -1007,7 +1023,9 @@ $("work-period").onchange = async () => {
   if (view.current === "data" && t) selectTable(t);
 };
 
-function selectTable(t) {
+function selectTable(t, defer = false) {
+  view.source = t;
+  view.schema = null;
   view.table = t.id;
   view.tableName = t.name;
   $("new-doc").hidden = t.kind !== "Документ" || !view.forms.some(f => f.name === t.name);
@@ -1024,16 +1042,19 @@ function selectTable(t) {
   $("rows-table").replaceChildren();
   $("rows-pager").replaceChildren();
   renderTables();
-  showRows(0);
+  if (!defer) return showRows(0);
 }
 
 async function showRows(page) {
+  $("register-save").hidden = true;
   $("register-export").hidden = true;
   $("register-saved").textContent = "";
   const { table: id, filter } = view;
   const data = await load("rows", { table: id, filter, page });
   if (!data || id !== view.table || filter !== view.filter) return;
   if (view.by !== "") return;
+  view.schema = JSON.stringify([data.positions, data.columns]);
+  $("register-save").hidden = view.menuKey !== "registers";
   $("register-export").hidden = view.menuKey !== "registers" || !data.total;
   $("dates").hidden = !data.dated;
   if (!$("group").options.length) {
@@ -1147,6 +1168,7 @@ function localTools(shown) {
 }
 
 async function showGroups() {
+  $("register-save").hidden = true;
   $("register-export").hidden = true;
   $("register-saved").textContent = "";
   const { table: id, filter, by } = view;
@@ -1163,6 +1185,7 @@ async function showGroups() {
       showRows(0);
     },
   }));
+  $("register-save").hidden = view.menuKey !== "registers" || !view.schema;
   const more = data.total > data.rows.length ? T(" (перші {})", data.rows.length) : "";
   $("rows-pager").replaceChildren(el("span", T("груп: {}{}", data.total.toLocaleString(lang), more)));
   $("rows-table").replaceChildren(localTools(table(data.columns.map(TR), rows, i => i >= data.text_columns)));
@@ -1238,8 +1261,9 @@ $("close").onclick = () => {
 
 // Звіт прив'язаний до поточного сеансу. Зміна бази скидає і дані, і запити.
 let reportState;
-function clearTurnovers() {
+function clearTurnovers(keepMenu = false) {
   reportState = null;
+  if (!keepMenu) $("report-groups").replaceChildren();
   for (const id of ["br-extra", "br-account", "br-kind", "br-grid", "br-pages", "br-total", "br-status"]) $(id).replaceChildren();
   $("br-export").disabled = true;
   $("br-export").onclick = null;
@@ -1250,8 +1274,8 @@ function reportAmount(value) {
   return (value < 0n ? "-" : "") + (n / 100n) + "," + String(n % 100n).padStart(2, "0");
 }
 
-function openBuilder() {
-  clearTurnovers();
+async function openBuilder(preset = null) {
+  clearTurnovers(true);
   enter("builder");
   const columns = [
     ["period", T("Дата")], ["document", T("Документ")], ["debit_account", T("Дт")],
@@ -1274,7 +1298,13 @@ function openBuilder() {
     label.append(check, " " + title);
     return label;
   }));
-  reportAccounts();
+  if (preset) {
+    $("br-from").value = preset.from;
+    $("br-to").value = preset.to;
+  }
+  const state = reportState;
+  await reportAccounts();
+  if (preset && reportState === state && view.current === "builder") await restoreAccount(preset, state);
 }
 
 function invalidateTurnovers() {

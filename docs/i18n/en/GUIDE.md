@@ -6,7 +6,9 @@
 
 After moving a file, remove the old entry from the list. This leaves the file intact. Choose Add existing and select the new path. You can register each copy under a separate name.
 
-**[Test release 0.10-r10](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r10)** · Reports
+**[Test release 0.11-r1](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r1)** · Reports
+
+In an account or register report choose Save preset and enter a name. Open the preset in Reports to rerun it on current data in this database. Star a preset to move it to the top. After confirmation × removes only the settings. Results are not archived.
 
 Reports → Report builder → Registers. Select an imported information or accumulation register and apply filters. Dated records support a period. Open a group to see its rows. In detail view Excel exports all filtered records up to 10,000 rows and 500,000 cells. Balances and latest values as of a date are not calculated.
 

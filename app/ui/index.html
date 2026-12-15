@@ -55,7 +55,7 @@
     <div class="scroll" id="report-groups"></div>
   </section>
   <section id="builder" hidden>
-    <div class="bar"><button id="br-back">← Назад</button><h2>Звіт за рахунком</h2></div>
+    <div class="bar"><button id="br-back">← Назад</button><h2>Звіт за рахунком</h2><button id="br-save">Зберегти варіант</button></div>
     <form class="bar" id="br-form">
       <label>з <input id="br-from" type="date" required></label>
       <label>по <input id="br-to" type="date" required></label>
@@ -278,6 +278,7 @@
         <label id="all-fields-label"><input type="checkbox" id="all-fields"> усі реквізити</label>
         <button>Показати</button>
         <button type="button" id="group-off" hidden></button>
+        <button type="button" id="register-save" hidden>Зберегти варіант</button>
         <button type="button" id="register-export" hidden>Excel (.xlsx)</button>
         <span id="register-saved" role="status"></span>
         <span class="pager" id="rows-pager"></span>
@@ -344,6 +345,7 @@
 <script src="i18n.js"></script>
 <script src="app.js"></script>
 <script src="work.js"></script>
+<script src="presets.js"></script>
 <script src="form.js"></script>
 <script src="salary.js"></script>
 <script src="payout.js"></script>

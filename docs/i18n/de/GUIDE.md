@@ -6,7 +6,9 @@
 
 Entfernen Sie nach dem Verschieben den alten Listeneintrag. Die Datei bleibt erhalten. Fügen Sie die vorhandene Datei am neuen Pfad hinzu. Jede Kopie kann einen eigenen Namen erhalten.
 
-**[Testversion 0.10-r10](https://github.com/RomanZavadaM/oblik/releases/tag/v0.10-r10)** · Berichte
+**[Testversion 0.11-r1](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r1)** · Berichte
+
+Im Konto- oder Registerbericht Variante speichern wählen und einen Namen eingeben. Unter Berichte erneut mit aktuellen Daten dieser Datenbank öffnen. Der Stern setzt die Variante nach oben. × entfernt nach Bestätigung nur die Einstellungen. Ergebnisse werden nicht archiviert.
 
 Berichte → Berichtsdesigner → Register. Importiertes Informations- oder Sammelregister wählen und filtern. Bei datierten Einträgen ist ein Zeitraum möglich. Gruppe für Details öffnen. Excel erfasst in der Detailansicht alle gefilterten Einträge bis 10.000 Zeilen und 500.000 Zellen. Keine Berechnung von Salden oder letzten Werten zum Stichtag.
 

@@ -207,3 +207,6 @@ th.sorted { text-decoration: underline; }
 #br-total { font-variant-numeric: tabular-nums; }
 #builder { overflow: auto; }
 #br-grid { min-height: 140px; }
+
+.preset-item { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 4px; margin-bottom: 6px; }
+.preset-item button[aria-pressed="true"] { background: var(--gold-soft); }

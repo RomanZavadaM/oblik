@@ -1,5 +1,12 @@
 // Словник: українська (основна), en, de, es, fr, ko, ja, zh-CN. Масив — чистий JSON.
 const STRINGS = [
+  ["Зберегти варіант","Save preset","Variante speichern","Guardar variante","Enregistrer la variante","설정 저장","設定を保存","保存方案"],
+  ["Перевірте налаштування звіту.","Check the report settings.","Berichtseinstellungen prüfen.","Revise los ajustes del informe.","Vérifiez les paramètres du rapport.","보고서 설정을 확인하세요.","レポート設定を確認してください。","请检查报表设置。"],
+  ["Вкажіть назву до 100 символів.","Enter a name of up to 100 characters.","Namen mit höchstens 100 Zeichen eingeben.","Escriba un nombre de hasta 100 caracteres.","Saisissez un nom de 100 caractères maximum.","이름을 100자 이내로 입력하세요.","名前を100文字以内で入力してください。","请输入不超过100个字符的名称。"],
+  ["Список звітів змінився. Відкрийте його знову.","The report list changed. Reopen it.","Berichtsliste geändert. Bitte erneut öffnen.","La lista ha cambiado. Vuelva a abrirla.","La liste des rapports a changé. Rouvrez-la.","보고서 목록이 변경되었습니다. 다시 여세요.","レポート一覧が変更されました。開き直してください。","报表列表已更改，请重新打开。"],
+  ["Вилучити варіант «{}»?","Delete preset “{}”?","Variante „{}“ löschen?","¿Eliminar la variante «{}»?","Supprimer la variante « {} » ?","‘{}’ 설정을 삭제할까요?","設定「{}」を削除しますか？","删除方案“{}”？"],
+  ["Замінити варіант «{}»?","Replace preset “{}”?","Variante „{}“ ersetzen?","¿Reemplazar la variante «{}»?","Remplacer la variante « {} » ?","‘{}’ 설정을 바꿀까요?","設定「{}」を置き換えますか？","替换方案“{}”？"],
+  ["Варіант збережено.","Preset saved.","Variante gespeichert.","Variante guardada.","Variante enregistrée.","설정을 저장했습니다.","設定を保存しました。","方案已保存。"],
   ["Записи регістру. Excel містить усі відібрані рядки без групування.","Register records. Excel includes all filtered rows without grouping.","Registereinträge. Excel enthält alle gefilterten Zeilen ohne Gruppierung.","Registros. Excel incluye todas las filas filtradas sin agrupar.","Écritures du registre. Excel contient toutes les lignes filtrées sans regroupement.","레지스터 기록입니다. Excel에는 필터링한 모든 행이 그룹화 없이 포함됩니다.","レジスターの記録です。Excelには抽出した全行がグループ化せずに出力されます。","登记簿记录。Excel 包含筛选后的所有明细行，不分组。"],
   ["Немає імпортованих регістрів.","No imported registers.","Keine importierten Register.","No hay registros importados.","Aucun registre importé.","가져온 레지스터가 없습니다.","インポートしたレジスターはありません。","没有导入的登记簿。"],
   ["Звузьте відбір регістру.","Narrow the register filter.","Registerauswahl einschränken.","Restrinja el filtro del registro.","Affinez le filtre du registre.","레지스터 필터 범위를 좁히세요.","レジスターの抽出条件を絞ってください。","请缩小筛选范围。"],

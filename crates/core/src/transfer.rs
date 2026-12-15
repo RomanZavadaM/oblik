@@ -491,7 +491,8 @@ fn move_data(from: &Connection, to: &Connection) -> Result<Transfer> {
         // source.1cd.sha256 залишається від нового імпорту, інакше старий
         // відбиток дозволив би запис у невідповідну копію.
         "SELECT key, value FROM settings
-         WHERE key IN ('logo', 'lock', 'martial_from', 'martial_to')",
+         WHERE key IN ('logo', 'lock', 'martial_from', 'martial_to')
+            OR key GLOB 'report.v1.*'",
     )?;
     for row in &kept {
         put(to, "settings", "key, value", row)?;

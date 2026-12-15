@@ -6,12 +6,23 @@ import subprocess
 root = Path(os.environ["OBLIK_CASH_PDF_DIR"])
 page = Path("app/ui/index.html").read_text(encoding="utf-8").split('<script src="strings.js"')[0]
 work = Path("app/ui/work.js").read_text(encoding="utf-8")
+work += "\n" + Path("app/ui/presets.js").read_text(encoding="utf-8")
 fixture = root / "report.html"
 fixture.write_text(page + """
 <script>
 const $ = id => document.getElementById(id), T = t => t, TR = T, lang = "uk";
 let saved;
+const presets = new Map();
+let label = "A";
+const ask = async () => label;
 const invoke = async (cmd, args) => {
+  if (cmd === "report_presets") {
+    if (args.change) {
+      const [key, old, value] = args.change;
+      if (value === null) presets.delete(key); else presets.set(key, value);
+    }
+    return [...presets];
+  }
   if (cmd === "balance") return {rows:[{code:"30", id:"01", title:"Test"},{code:"70", id:"03", title:"Other"}]};
   if (cmd === "analytics_kinds") return [{id:"11", title:"Party"}];
   if (cmd === "account_turnovers") {
@@ -68,7 +79,14 @@ const invoke = async (cmd, args) => {
   $("br-export").click(); await tick();
   check(saved.length===4 && saved[2][0]==="2026-01 · Sample","group");
   check(saved[3].at(-2)==="0,01" && saved[3].at(-1)==="0,00","filter");
-  clearTurnovers();
+  $("br-save").click(); await tick();
+  check(presets.has("A"),"saved account");
+  $("br-back").click();
+  $("report-presets").querySelector("button").click(); await tick();
+  check(JSON.parse(presets.get("A")).star, "favorite");
+  $("report-presets").querySelector("button:nth-child(2)").click(); await tick();
+  check($("br-find").value==="Unique" && $("br-total").textContent.includes("0,01"),"recalculate");
+  clearTurnovers(true);
   check(!$("br-grid").children.length && !$("br-export").onclick,"clear");
   $("br-back").click();
   const registers = [...$("report-groups").querySelectorAll("button")].find(b=>b.textContent==="Регістри");
@@ -85,6 +103,11 @@ const invoke = async (cmd, args) => {
   check(view.doc.id==="bb" && view.current==="document","recorder");
   $("document").querySelector(".back").click();
   check(view.current==="data" && $("data-from").value==="2026-01-01","register return");
+  label="B"; $("register-save").click(); await tick();
+  check(presets.has("B"),"saved register");
+  $("register-back").click();
+  $("report-presets").lastElementChild.children[1].click(); await tick();
+  check(view.current==="data" && view.table===3 && $("data-from").value==="2026-01-01","register preset");
   $("register-back").click();
   check(view.current==="reports","report menu");
   document.body.dataset.test="passed";

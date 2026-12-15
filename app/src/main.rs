@@ -267,6 +267,7 @@ fn main() {
             data::balance,
             data::card,
             data::account_turnovers,
+            data::report_presets,
             data::journal,
             data::journal_export,
             data::journal_correspondence,
