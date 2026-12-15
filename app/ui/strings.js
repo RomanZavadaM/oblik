@@ -1,5 +1,14 @@
 // Словник: українська (основна), en, de, es, fr, ko, ja, zh-CN. Масив — чистий JSON.
 const STRINGS = [
+  ["Звіт за рахунком","Account report","Kontobericht","Informe de cuenta","Rapport par compte","계정 보고서","勘定科目別レポート","科目报表"],
+  ["Аналітика","Dimension","Analysedimension","Dimensión","Axe analytique","분석 항목","分析項目","辅助核算"],
+  ["Сортування","Sort by","Sortieren nach","Ordenar por","Trier par","정렬 기준","並べ替え","排序"],
+  ["Колонки","Columns","Spalten","Columnas","Colonnes","열","列","列"],
+  ["Змінити напрям сортування","Reverse sort order","Sortierrichtung ändern","Invertir el orden","Inverser le tri","정렬 순서 바꾸기","並び順を反転","反向排序"],
+  ["Група","Group","Gruppe","Grupo","Groupe","그룹","グループ","分组"],
+  ["Звузьте період звіту.","Shorten the reporting period.","Berichtszeitraum verkürzen.","Acorte el período del informe.","Réduisez la période du rapport.","보고 기간을 줄이세요.","対象期間を短くしてください。","请缩短报表期间。"],
+  ["Неправильні колонки звіту.","Invalid report columns.","Ungültige Berichtsspalten.","Columnas de informe no válidas.","Colonnes du rapport incorrectes.","보고서 열이 잘못되었습니다.","レポートの列が無効です。","报表列无效。"],
+  ["Без аналітики","No dimension","Ohne Zuordnung","Sin dimensión","Sans axe analytique","분석 항목 없음","分析項目なし","无辅助核算"],
   ["Звіти","Reports","Berichte","Informes","Rapports","보고서","レポート","报表"],
   ["Стандартні бухгалтерські","Standard accounting reports","Standardberichte der Buchhaltung","Informes contables estándar","Rapports comptables standard","표준 회계 보고서","標準会計レポート","标准会计报表"],
   ["Взаєморозрахунки","Settlements","Offene Posten","Liquidaciones","Règlements","정산","債権・債務","往来结算"],

@@ -266,6 +266,7 @@ fn main() {
             data::ledger_companies,
             data::balance,
             data::card,
+            data::account_turnovers,
             data::journal,
             data::journal_export,
             data::journal_correspondence,

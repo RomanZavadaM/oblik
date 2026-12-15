@@ -199,3 +199,11 @@ th.sorted { text-decoration: underline; }
 .report-group h3 { margin: 0 0 4px; font-size: 1rem; overflow-wrap: anywhere; }
 .report-group button { text-align: left; white-space: normal; overflow-wrap: anywhere; }
 .report-group small { white-space: normal; }
+
+#builder select { max-width: min(300px, 50vw); }
+#builder summary { color: var(--navy); cursor: pointer; }
+#br-cols { padding: 8px 0; }
+#br-grid tr.br-group { background: var(--soft); font-weight: bold; }
+#br-total { font-variant-numeric: tabular-nums; }
+#builder { overflow: auto; }
+#br-grid { min-height: 140px; }

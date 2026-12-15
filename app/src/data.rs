@@ -316,6 +316,22 @@ pub async fn print_reset(s: State<'_, Bases>, name: String, id: String, form: St
 }
 
 #[tauri::command]
+pub async fn account_turnovers(
+    s: State<'_, Bases>,
+    name: String,
+    account: String,
+    from: String,
+    to: String,
+    kind: Option<String>,
+) -> R<Vec<oblik_core::Turnover>> {
+    query(s, name, move |c| {
+        oblik_core::account_turnovers(c, &account, &from, &to, kind.as_deref())
+    })
+    .await
+}
+
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub async fn export_workbook(
     app: AppHandle,
     s: State<'_, Bases>,
@@ -324,8 +340,11 @@ pub async fn export_workbook(
     title: String,
     esv: bool,
     overhead: Option<bool>,
+    report: Option<Vec<Vec<String>>>,
 ) -> R<bool> {
-    let file = if overhead.is_some() {
+    let file = if report.is_some() {
+        "Report"
+    } else if overhead.is_some() {
         "Звірка"
     } else if esv {
         "ЄСВ"
@@ -352,7 +371,9 @@ pub async fn export_workbook(
         return Err("Потрібне розширення .xlsx".into());
     }
     let bytes = query(s, name, move |c| {
-        if let Some(include) = overhead {
+        if let Some(rows) = report {
+            oblik_core::turnover_xlsx(&rows)
+        } else if let Some(include) = overhead {
             oblik_core::closing_xlsx(c, &month, include)
         } else if esv {
             oblik_core::esv_xlsx(c, &month)

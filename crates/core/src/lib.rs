@@ -44,6 +44,7 @@ pub use card::{
     journal_problems, Card, CardRow, Correspondence, Journal, JournalFilter, JournalGroup, Link,
     Only,
 };
+pub use card::{account_turnovers, Turnover};
 pub use cash::{
     cash_currencies, cash_days, cash_forms, cash_organizations, cash_report, check_orders, CashDay,
     CashForms, CashLine, CashOptions, OrderCheck, OrderFinding,
@@ -77,7 +78,7 @@ pub use timesheet::{
     Timesheet,
 };
 pub use transfer::{transfer, Skipped, Transfer};
-pub use xlsx::{closing_xlsx, esv_xlsx, time_xlsx};
+pub use xlsx::{closing_xlsx, esv_xlsx, time_xlsx, turnover_xlsx};
 
 use oblik_storage::rusqlite::{types::Value, types::ValueRef, Connection, OptionalExtension};
 use oblik_storage::{Error, Result};

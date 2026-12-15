@@ -2294,3 +2294,43 @@ fn review_shows_missing_days_and_a_manual_mark_during_leave() {
     let salary = salary_count(&c, &input, true).unwrap();
     assert!(salary.warnings.iter().any(|w| w.contains("суперечливі")));
 }
+
+#[test]
+fn report_in_one_base_matches_both_sides_of_journal() {
+    let (_dir, c) = base();
+    let from = "2026-01-01";
+    let to = "2026-01-31";
+    let rows = account_turnovers(&c, "01", from, to, None).unwrap();
+    assert_eq!(rows.len(), 2);
+    for row in rows {
+        let mut filter = JournalFilter::default();
+        if row.debit {
+            filter.debit = "30".into();
+        } else {
+            filter.credit = "30".into();
+        }
+        let check = journal(&c, from, to, &filter, 0).unwrap();
+        assert_eq!(check.sum, money(row.kopecks.parse().unwrap()));
+        assert_eq!(row.entry.id, check.rows[0].id);
+        assert_eq!(row.month, "2026-01");
+    }
+    c.execute_batch(
+        "UPDATE entry_dim SET kind=x'11';
+         WITH RECURSIVE n(i) AS (VALUES(3) UNION ALL SELECT i+1 FROM n WHERE i<205)
+         INSERT INTO entry (period,doc,line,dt,ct,amount,active)
+         SELECT '2026-01-21 12:00:00',x'bb',i,x'02',x'02',1,1 FROM n;",
+    )
+    .unwrap();
+    let rows = account_turnovers(&c, "01", from, to, None).unwrap();
+    assert_eq!(rows.len(), 408);
+    let income = account_turnovers(&c, "03", from, to, Some("11")).unwrap();
+    assert_eq!(income[0].group_title, "Покупець");
+    assert_eq!(income[1].group_id, "n");
+    assert!(turnover_xlsx(&[]).is_err());
+    let line = vec!["=1+1".into(), "25,50".into(), "0,50".into()];
+    let bytes = turnover_xlsx(&[line.clone(), line.clone(), line]).unwrap();
+    let xml = String::from_utf8_lossy(&bytes);
+    assert!(xml.contains("<v>25.50</v>"));
+    assert!(xml.contains("<v>0.50</v>"));
+    assert!(!xml.contains("<f>"));
+}

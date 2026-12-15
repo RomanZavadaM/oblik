@@ -398,6 +398,22 @@ pub fn time_xlsx(c: &Connection, month: &str) -> Result<Vec<u8>> {
     package(vec![summary, days, codes, grid])
 }
 
+/// Рядки вже відібрані на екрані. Лише дві останні колонки є сумами.
+/// Текст документа, зокрема рядки з «=», не стає формулою.
+pub fn turnover_xlsx(rows: &[Vec<String>]) -> Result<Vec<u8>> {
+    let width = rows.first().map_or(0, Vec::len);
+    if !(3..=16).contains(&width) || rows.iter().any(|r| r.len() != width) {
+        return Err(Error("Неправильні колонки звіту.".into()));
+    }
+    let mut sheet = Sheet::new("Report", &vec![24; width]);
+    for (index, row) in rows.iter().enumerate() {
+        let cells: Vec<_> = row.iter().map(String::as_str).collect();
+        let start = if index < 2 { width } else { width - 2 };
+        sheet.line(&cells, start..width);
+    }
+    package(vec![sheet])
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

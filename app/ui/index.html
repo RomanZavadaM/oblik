@@ -54,6 +54,27 @@
     <h2>Звіти</h2>
     <div class="scroll" id="report-groups"></div>
   </section>
+  <section id="builder" hidden>
+    <div class="bar"><button id="br-back">← Назад</button><h2>Звіт за рахунком</h2></div>
+    <form class="bar" id="br-form">
+      <label>з <input id="br-from" type="date" required></label>
+      <label>по <input id="br-to" type="date" required></label>
+      <label>Рахунок <select id="br-account" required></select></label>
+      <label>Аналітика <select id="br-kind"></select></label>
+      <button class="primary" id="br-run">Сформувати</button>
+    </form>
+    <div class="bar">
+      <label>Пошук <input type="search" id="br-find"></label>
+      <label><input type="checkbox" id="br-month"> Місяць</label>
+      <label>Сортування <select id="br-sort"></select></label>
+      <button id="br-direction" aria-label="Змінити напрям сортування">↑</button>
+      <button id="br-export" disabled>Excel (.xlsx)</button>
+      <span role="status" id="br-status"></span>
+    </div>
+    <details><summary>Колонки</summary><div id="br-cols" class="bar"></div></details>
+    <div class="bar"><strong id="br-total"></strong><span class="pager" id="br-pages"></span></div>
+    <div class="scroll" id="br-grid"></div>
+  </section>
   <section id="balance">
     <form class="bar" id="period">
       <label>Організація <select id="ledger-company"></select></label>

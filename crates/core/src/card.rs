@@ -603,3 +603,59 @@ fn analytics(c: &Connection, doc: Option<&[u8]>, line: i64, side: i64) -> Result
     }
     Ok(out)
 }
+
+/// Один рядок на сторону вибраного рахунку. Внутрішнє переміщення між
+/// субрахунками дає і дебет, і кредит, іноді з різною аналітикою.
+#[derive(Debug, Serialize)]
+pub struct Turnover {
+    pub entry: CardRow,
+    pub month: String,
+    pub debit: bool,
+    pub kopecks: String,
+    pub group_id: String,
+    pub group_title: String,
+}
+
+pub fn account_turnovers(
+    c: &Connection,
+    account: &str,
+    from: &str,
+    to: &str,
+    kind: Option<&str>,
+) -> Result<Vec<Turnover>> {
+    check_date(from)?;
+    check_date(to)?;
+    let id = unhex(account)?;
+    let dimension = kind.map(unhex).transpose()?;
+    crate::links::ensure(c)?;
+    // Одне читання на весь період. Сторінки картки тут не обмежують підсумки.
+    let mut q = c.prepare(&format!(
+        "{SUBTREE}, sides(side) AS (VALUES(0),(1))
+         SELECT {ENTRY_COLUMNS}, sides.side,
+           (SELECT d.value FROM entry_dim d WHERE d.doc IS entry.doc
+            AND d.line = entry.line AND d.side = sides.side AND d.kind = ?4
+            ORDER BY d.rowid LIMIT 1)
+         FROM entry CROSS JOIN sides
+         WHERE active = 1 AND period BETWEEN ?2 AND ?3
+           AND CASE sides.side WHEN 0 THEN dt ELSE ct END IN (SELECT id FROM sub)
+         ORDER BY period, doc, line, sides.side"
+    ))?;
+    let mut found = q.query((id, from, format!("{to} 23:59:59"), dimension))?;
+    let mut result = Vec::new();
+    while let Some(row) = found.next()? {
+        if result.len() >= 50000 {
+            return Err(Error("Звузьте період звіту.".into()));
+        }
+        let period: String = row.get(0)?;
+        let value = row.get_ref(10)?;
+        result.push(Turnover {
+            entry: entry_row(c, row)?,
+            month: period.chars().take(7).collect(),
+            debit: row.get::<_, i64>(9)? == 0,
+            kopecks: row.get::<_, i64>(5)?.to_string(),
+            group_id: crate::key(value),
+            group_title: shown(c, value)?,
+        });
+    }
+    Ok(result)
+}
