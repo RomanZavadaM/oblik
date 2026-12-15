@@ -106,7 +106,8 @@ fn check(from: &Connection, to: &Connection) -> Result<()> {
         "SELECT (SELECT count(*) FROM own_doc) + (SELECT count(*) FROM hr_order)
               + (SELECT count(*) FROM timesheet) + (SELECT count(*) FROM regime)
               + (SELECT count(*) FROM absence) + (SELECT count(*) FROM param)
-              + (SELECT count(*) FROM print_edit) + (SELECT count(*) FROM policy_log)",
+              + (SELECT count(*) FROM print_edit) + (SELECT count(*) FROM policy_log)
+              + (SELECT count(*) FROM report_archive)",
         [],
         |r| r.get(0),
     )?;
@@ -421,6 +422,18 @@ fn registers(from: &Connection, to: &Connection, report: &mut Transfer) -> Resul
     Ok(())
 }
 
+/// Збережені примірники звітів переходять без перерахунку, з тими самими номерами.
+fn archive(from: &Connection, to: &Connection, report: &mut Transfer) -> Result<()> {
+    let columns = "id, created, title, params, body, lines";
+    let sql = format!("SELECT {columns} FROM report_archive ORDER BY id");
+    let copies = rows(from, &sql)?;
+    for row in &copies {
+        put(to, "report_archive", columns, row)?;
+    }
+    count(report, "Архів звітів", copies.len());
+    Ok(())
+}
+
 fn print_edits(from: &Connection, to: &Connection, report: &mut Transfer) -> Result<()> {
     let columns = "doc, form, html, source, saved";
     let mut n = 0;
@@ -484,6 +497,7 @@ fn move_data(from: &Connection, to: &Connection) -> Result<Transfer> {
     people.report(&mut report)?;
     documents(from, to, &mut report)?;
     print_edits(from, to, &mut report)?;
+    archive(from, to, &mut report)?;
 
     // заборону закритого періоду ставимо останньою, щоб вона не завадила перенесенню
     let kept = rows(

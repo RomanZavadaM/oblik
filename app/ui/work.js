@@ -1,7 +1,7 @@
 // Вікна відкритої бази. Лише показ: усі суми й відбори рахує ядро.
 // Усі значення вставляються тільки як текст: вони походять із завантаженого файлу.
 const PAGE = 200;
-const SECTIONS = ["builder", "reports", "closing", "esv", "cash", "balance", "journal", "card", "analytics", "document", "form", "data", "policy", "timesheet", "orders"];
+const SECTIONS = ["builder", "archive-view", "reports", "closing", "esv", "cash", "balance", "journal", "card", "analytics", "document", "form", "data", "policy", "timesheet", "orders"];
 const view = { base: null, session: 0 };
 
 function reset(name) {
@@ -169,7 +169,7 @@ function openReports(own) {
     [T("Управлінські звіти"), []],
     [T("Універсальний конструктор"), ["builder", "registers"]],
     [T("Вибрані та власні звіти"), []],
-    [T("Архів сформованих і поданих звітів"), []],
+    [T("Архів сформованих звітів"), []],
   ];
   const grid = $("report-groups");
   grid.replaceChildren();
@@ -189,6 +189,10 @@ function openReports(own) {
       const box = el("div");
       group.append(box);
       renderPresets(box);
+    } else if (title === T("Архів сформованих звітів")) {
+      const box = el("div");
+      group.append(box);
+      renderArchive(box);
     } else if (!keys.length) group.append(el("small", T("Поки немає звітів"), "hint"));
     grid.append(group);
   }
@@ -1268,6 +1272,8 @@ function clearTurnovers(keepMenu = false) {
   for (const id of ["br-extra", "br-account", "br-kind", "br-grid", "br-pages", "br-total", "br-status"]) $(id).replaceChildren();
   $("br-export").disabled = true;
   $("br-export").onclick = null;
+  $("br-archive").disabled = true;
+  $("br-archive").onclick = null;
   $("br-summary").hidden = true;
   $("br-summary").onclick = null;
 }
@@ -1319,6 +1325,8 @@ function invalidateTurnovers() {
   s.collapsed.clear();
   $("br-export").disabled = true;
   $("br-export").onclick = null;
+  $("br-archive").disabled = true;
+  $("br-archive").onclick = null;
   $("br-summary").hidden = true;
   $("br-summary").onclick = null;
   for (const id of ["br-grid", "br-pages", "br-total", "br-status"]) $(id).replaceChildren();
@@ -1476,13 +1484,28 @@ function renderTurnovers(anchor) {
       esv: false, title: T("Зберегти книгу Excel"), report });
     if (done && s === reportState) $("br-status").textContent = T("Збережено в таблицю.");
   };
-  // Вивантажуємо всі відібрані рядки, без повторного додавання проміжних сум.
-  $("br-export").onclick = async () => {
+  // Усі відібрані рядки без повторного додавання проміжних сум.
+  const sheet = () => {
     const title = headers.map(() => "");
     title[0] = s.title + (query ? " · " + query : "");
+    return [title, headers, ...details, total];
+  };
+  $("br-export").onclick = async () => {
     const done = await load("export_workbook", { month: $("br-from").value, esv: false,
-      title: T("Зберегти книгу Excel"), report: [title, headers, ...details, total] });
+      title: T("Зберегти книгу Excel"), report: sheet() });
     if (done && s === reportState) $("br-status").textContent = T("Збережено в таблицю.");
+  };
+  // Архів зберігає саме ці рядки. Подальші зміни проводок їх не переписують.
+  $("br-archive").disabled = !details.length;
+  $("br-archive").onclick = async () => {
+    const rows = sheet();
+    const params = JSON.stringify({ source: "account", from: $("br-from").value, to: $("br-to").value,
+      accounts: [...reportSelection().keys()], kind: $("br-kind").value, pairs, find: query, month: byMonth });
+    const id = await load("archive_save", { title: rows[0][0], params, rows });
+    if (id === null || s !== reportState) return;
+    $("br-status").textContent = T("Збережено в архів.");
+    const box = $("report-archive");
+    if (box) await renderArchive(box);
   };
 }
 

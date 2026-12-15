@@ -78,6 +78,9 @@ const MIGRATIONS: &[&str] = &[
      ALTER TABLE entry ADD COLUMN fx_ct INTEGER;
      ALTER TABLE entry ADD COLUMN nu_dt INTEGER;
      ALTER TABLE entry ADD COLUMN nu_ct INTEGER;",
+    // архів сформованих звітів: збережені рядки, а не параметри для перерахунку
+    "CREATE TABLE report_archive (id INTEGER PRIMARY KEY AUTOINCREMENT, created TEXT NOT NULL,
+     title TEXT NOT NULL, params TEXT NOT NULL, body TEXT NOT NULL, lines INTEGER NOT NULL);",
 ];
 
 fn pragma(c: &Connection, name: &str) -> Result<i64> {

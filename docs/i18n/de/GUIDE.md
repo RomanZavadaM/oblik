@@ -6,9 +6,11 @@
 
 Entfernen Sie nach dem Verschieben den alten Listeneintrag. Die Datei bleibt erhalten. Fügen Sie die vorhandene Datei am neuen Pfad hinzu. Jede Kopie kann einen eigenen Namen erhalten.
 
-**[Testversion 0.11-r2](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r2)** · Berichte
+**[Testversion 0.11-r3](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r3)** · Berichte
 
 Berichte → Standardberichte der Buchhaltung → Kontenanalyse. Konto und Zeitraum wählen und Bericht erstellen. Gegenkonto für Buchungen aufklappen. Excel-Übersicht exportiert Gruppensummen, Excel (.xlsx) die Details. Beide berücksichtigen die Suche.
+
+Im Kontobericht oder in der Kontenanalyse Archivieren wählen. Die Berichtszeilen werden in dieser Datenbank als eigene Kopie mit Datum gespeichert. Unter Berichte → Archiv erstellter Berichte öffnen: Summen ändern sich bei späteren Buchungsänderungen nicht, und Excel (.xlsx) verwendet die gespeicherten Zeilen ohne Neuberechnung. Nach Bestätigung lässt sich eine Kopie entfernen; Buchungen bleiben unberührt. Das ist ein gespeichertes Ergebnis, keine Einreichung des Berichts. Das Archiv wird zusammen mit den übrigen eigenen Daten der Datenbank übertragen.
 
 Im Konto- oder Registerbericht Variante speichern wählen und einen Namen eingeben. Unter Berichte erneut mit aktuellen Daten dieser Datenbank öffnen. Der Stern setzt die Variante nach oben. × entfernt nach Bestätigung nur die Einstellungen. Ergebnisse werden nicht archiviert.
 

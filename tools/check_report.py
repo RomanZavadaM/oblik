@@ -12,6 +12,7 @@ fixture.write_text(page + """
 <script>
 const $ = id => document.getElementById(id), T = t => t, TR = T, lang = "uk";
 let saved;
+const archive = [];
 const presets = new Map();
 let label = "A";
 const ask = async () => label;
@@ -23,6 +24,13 @@ const invoke = async (cmd, args) => {
     }
     return [...presets];
   }
+  if (cmd === "report_archive") return archive.map(a => ({ id: a.id, created: a.created, title: a.title, lines: a.rows.length }));
+  if (cmd === "archive_save") {
+    archive.push({ id: archive.length + 1, created: "2026-12-15 10:00:00", title: args.title, rows: args.rows });
+    return archive.length;
+  }
+  if (cmd === "archive_rows") return archive.find(a => a.id === args.id);
+  if (cmd === "archive_remove") { archive.splice(archive.findIndex(a => a.id === args.id), 1); return null; }
   if (cmd === "balance") return {rows:[{code:"30", id:"01", title:"Test"},{code:"70", id:"03", title:"Other"}]};
   if (cmd === "analytics_kinds") return [{id:"11", title:"Party"}];
   if (cmd === "account_turnovers") {
@@ -91,6 +99,8 @@ const invoke = async (cmd, args) => {
   $("br-export").click(); await tick();
   check(saved.length===4 && saved[2][0]==="2026-01 · Sample","group");
   check(saved[3].at(-2)==="0,01" && saved[3].at(-1)==="0,00","filter");
+  $("br-archive").click(); await tick();
+  check(archive.length===1 && archive[0].rows.length===4 && archive[0].rows.at(-1).at(-2)==="0,01","archived rows");
   $("br-save").click(); await tick();
   check(presets.has("A"),"saved account");
   $("br-back").click();
@@ -122,6 +132,16 @@ const invoke = async (cmd, args) => {
   check(view.current==="data" && view.table===3 && $("data-from").value==="2026-01-01","register preset");
   $("register-back").click();
   check(view.current==="reports","report menu");
+  check($("report-archive").querySelectorAll(".archive-item").length===1,"archive listed");
+  $("report-archive").querySelector(".archive-item button").click(); await tick();
+  check(view.current==="archive-view" && $("ar-title").textContent.includes("Unique"),"archive opened");
+  check($("ar-grid").querySelectorAll("tbody tr").length===2 && $("ar-count").textContent==="рядків: {}" && $("ar-note").textContent.length>0,"archive rows");
+  saved=null; $("ar-export").click(); await tick();
+  check(saved && saved.length===4,"archive export");
+  $("ar-back").click();
+  check(view.current==="reports","archive back");
+  $("report-archive").querySelector(".archive-item button:last-child").click(); await tick();
+  check(archive.length===0 && !$("report-archive").querySelector(".archive-item"),"archive removed");
   const analysis = [...$("report-groups").querySelectorAll("button")].find(b=>b.textContent==="Аналіз рахунку");
   analysis.click(); await tick();
   check($("br-pairs").checked && view.current==="builder","analysis shortcut");

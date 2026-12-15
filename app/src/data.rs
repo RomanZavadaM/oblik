@@ -325,6 +325,39 @@ pub async fn report_presets(
 }
 
 #[tauri::command]
+pub async fn report_archive(s: State<'_, Bases>, name: String) -> R<Vec<oblik_core::ArchiveItem>> {
+    query(s, name, oblik_core::report_archive).await
+}
+
+#[tauri::command]
+pub async fn archive_save(
+    s: State<'_, Bases>,
+    name: String,
+    title: String,
+    params: String,
+    rows: Vec<Vec<String>>,
+) -> R<i64> {
+    query(s, name, move |c| {
+        oblik_core::archive_save(c, &title, &params, &rows)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn archive_rows(
+    s: State<'_, Bases>,
+    name: String,
+    id: i64,
+) -> R<oblik_core::ArchiveCopy> {
+    query(s, name, move |c| oblik_core::archive_rows(c, id)).await
+}
+
+#[tauri::command]
+pub async fn archive_remove(s: State<'_, Bases>, name: String, id: i64) -> R<()> {
+    query(s, name, move |c| oblik_core::archive_remove(c, id)).await
+}
+
+#[tauri::command]
 pub async fn account_turnovers(
     s: State<'_, Bases>,
     name: String,

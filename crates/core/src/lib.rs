@@ -1,5 +1,6 @@
 //! Ядро обліку: рахунки, проводки та запити до них. Вікна лише показують готовий результат.
 mod analytics;
+mod archive;
 mod balance;
 mod browse;
 mod calendar;
@@ -32,6 +33,9 @@ mod xlsx;
 
 pub use analytics::{
     analytics, analytics_for, analytics_kinds, analytics_kinds_for, Analytics, Kind,
+};
+pub use archive::{
+    archive_remove, archive_rows, archive_save, report_archive, ArchiveCopy, ArchiveItem,
 };
 pub use balance::{
     closing_review, ledger_companies, period_of_data, trial_balance, trial_balance_for, Balance,

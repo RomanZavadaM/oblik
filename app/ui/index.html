@@ -72,12 +72,19 @@
       <label>Сортування <select id="br-sort"></select></label>
       <button id="br-direction" aria-label="Змінити напрям сортування">↑</button>
       <button id="br-export" disabled>Excel (.xlsx)</button>
+      <button id="br-archive" disabled>У архів</button>
       <button id="br-summary" hidden>Зведення Excel</button>
       <span role="status" id="br-status"></span>
     </div>
     <details><summary>Колонки</summary><div id="br-cols" class="bar"></div></details>
     <div class="bar"><strong id="br-total"></strong><span class="pager" id="br-pages"></span></div>
     <div class="scroll" id="br-grid"></div>
+  </section>
+  <section id="archive-view" hidden>
+    <div class="bar"><button id="ar-back">← Назад</button><h2 id="ar-title">Архів сформованих звітів</h2><button id="ar-export">Excel (.xlsx)</button></div>
+    <p class="hint" id="ar-note"></p>
+    <div class="bar"><strong id="ar-count"></strong><span class="pager" id="ar-pages"></span><span role="status" id="ar-status"></span></div>
+    <div class="scroll" id="ar-grid"></div>
   </section>
   <section id="balance">
     <form class="bar" id="period">

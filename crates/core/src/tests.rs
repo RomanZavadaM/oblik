@@ -1607,6 +1607,8 @@ fn own_data_moves_into_a_freshly_imported_base() {
     };
     let preset = ("Cash".to_owned(), None, Some("{}".to_owned()));
     report_presets(&old, Some(preset)).unwrap();
+    let archived = vec![vec!["a".to_owned(), "1,00".to_owned()]];
+    let kept = archive_save(&old, "Архів", "{}", &archived).unwrap();
     let before = marks(&old);
     drop(old);
     let old_path = old_dir.path().join("a.oblik");
@@ -1619,6 +1621,7 @@ fn own_data_moves_into_a_freshly_imported_base() {
     assert!(std::path::Path::new(&report.backup).is_file());
     let new = oblik_storage::open(&new_path).unwrap();
     assert_eq!(report_presets(&new, None).unwrap()[0].0, "Cash");
+    assert_eq!(archive_rows(&new, kept).unwrap().rows, archived);
     let moved = order(&new, id).unwrap();
     assert_eq!(moved.items[0].employee, hired);
     assert!(!moved.items[0].linked);
@@ -2427,4 +2430,50 @@ fn report_variants_are_local_and_check_previous_value() {
     assert!(report_presets(&c, Some(stale)).is_err());
     let remove = ("A".to_owned(), Some("{}".to_owned()), None);
     assert!(report_presets(&c, Some(remove)).unwrap().is_empty());
+}
+
+#[test]
+fn archived_report_keeps_sums_after_entries_change() {
+    let (dir, c) = base();
+    let (_other, other) = base();
+    let (from, to) = ("2026-01-01", "2026-01-31");
+    let sums = |c: &Connection| -> Vec<Vec<String>> {
+        account_turnovers(c, &["01".into()], from, to, None)
+            .unwrap()
+            .into_iter()
+            .map(|row| vec![row.entry.document, row.kopecks])
+            .collect()
+    };
+    let before = sums(&c);
+    assert_eq!(before.len(), 2);
+    let params = r#"{"source":"account"}"#;
+    let id = archive_save(&c, "Звіт за рахунком", params, &before).unwrap();
+    assert!(archive_save(&c, "Порожній", params, &[]).is_err());
+    assert!(archive_save(&c, "Не об'єкт", "[]", &before).is_err());
+    assert!(report_archive(&other).unwrap().is_empty());
+    // змінюємо проводку й повторно відкриваємо базу: перерахунок інший, примірник той самий
+    c.execute(
+        "UPDATE entry SET amount = 9999 WHERE doc = x'bb' AND line = 1",
+        [],
+    )
+    .unwrap();
+    drop(c);
+    let c = oblik_storage::open(&dir.path().join("a.oblik")).unwrap();
+    let after = sums(&c);
+    assert_ne!(after, before);
+    let copy = archive_rows(&c, id).unwrap();
+    assert_eq!(copy.rows, before);
+    assert_eq!(copy.params, params);
+    assert!(!copy.created.is_empty());
+    let list = report_archive(&c).unwrap();
+    assert_eq!((list.len(), list[0].lines), (1, 2));
+    // повторне збереження дає окремий примірник, а старий не змінюється
+    let second = archive_save(&c, "Після змін", params, &after).unwrap();
+    assert_ne!(second, id);
+    assert_eq!(archive_rows(&c, id).unwrap().rows, before);
+    assert_eq!(report_archive(&c).unwrap()[0].id, second);
+    archive_remove(&c, id).unwrap();
+    assert!(archive_rows(&c, id).is_err());
+    assert!(archive_remove(&c, id).is_err());
+    assert_eq!(archive_rows(&c, second).unwrap().rows, after);
 }

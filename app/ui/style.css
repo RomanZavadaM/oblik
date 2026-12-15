@@ -209,4 +209,5 @@ th.sorted { text-decoration: underline; }
 #br-grid { min-height: 140px; }
 
 .preset-item { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 4px; margin-bottom: 6px; }
+.archive-item { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 4px; margin-bottom: 6px; }
 .preset-item button[aria-pressed="true"] { background: var(--gold-soft); }

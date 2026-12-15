@@ -121,3 +121,53 @@ async function restoreRegister(data, source) {
   view.by = data.by;
   await showGroups();
 }
+
+// Архів сформованих звітів: збережені рядки, а не параметри для перерахунку.
+async function renderArchive(box) {
+  box.id = "report-archive";
+  const request = box.request = {};
+  const list = await load("report_archive", {});
+  if (!list || request !== box.request) return;
+  box.replaceChildren();
+  if (!list.length) box.append(el("small", T("Поки немає звітів"), "hint"));
+  for (const item of list) {
+    const line = el("div", undefined, "archive-item");
+    const open = el("button", item.title + " · " + item.created.slice(0, 16) + " · " + T("рядків: {}", Math.max(item.lines - 3, 0)));
+    const remove = el("button", "×");
+    remove.title = T("Вилучити");
+    open.onclick = () => openArchive(item.id);
+    remove.onclick = async () => {
+      if (!await ask(T("Вилучити примірник «{}» з архіву?", item.title))) return;
+      await load("archive_remove", { id: item.id });
+      if (box.isConnected) await renderArchive(box);
+    };
+    line.append(open, remove);
+    box.append(line);
+  }
+}
+
+async function openArchive(id) {
+  const copy = await load("archive_rows", { id });
+  if (!copy) return;
+  enter("archive-view");
+  // Перший рядок — назва, другий — заголовки колонок, останній — підсумок.
+  const rows = copy.rows, headers = rows.length > 1 ? rows[1] : rows[0], body = rows.slice(2);
+  $("ar-title").textContent = copy.title;
+  $("ar-note").textContent = T("Збережений примірник від {}. Суми не змінюються після змін у проводках. Це не подання звітності.", copy.created);
+  $("ar-count").textContent = T("рядків: {}", Math.max(body.length - 1, 0));
+  $("ar-status").textContent = "";
+  function page(index) {
+    pager("ar-pages", index, body.length, page);
+    const shown = body.slice(index * PAGE, (index + 1) * PAGE).map(cells => ({ cells }));
+    $("ar-grid").replaceChildren(table(headers, shown, i => i >= headers.length - 2));
+    $("ar-grid").scrollTop = 0;
+  }
+  page(0);
+  $("ar-export").onclick = async () => {
+    const done = await load("export_workbook", { month: copy.created.slice(0, 10), esv: false,
+      title: T("Зберегти книгу Excel"), report: rows });
+    if (done) $("ar-status").textContent = T("Збережено в таблицю.");
+  };
+}
+
+$("ar-back").onclick = () => goBack("reports");
