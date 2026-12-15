@@ -35,7 +35,8 @@ pub struct ArchiveCopy {
     pub rows: Vec<Vec<String>>,
 }
 
-const LIST: &str = "SELECT id, created, title, lines, COALESCE(json_extract(params, '$.source'), '')
+const LIST: &str =
+    "SELECT id, created, title, lines, COALESCE(json_extract(params, '$.source'), '')
     FROM report_archive ORDER BY id DESC";
 
 /// Новіші примірники першими.

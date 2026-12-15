@@ -138,7 +138,7 @@ const invoke = async (cmd, args) => {
   check(!$("register-archive").hidden,"register archive button");
   $("register-archive").click(); await tick();
   check(archive.length===2 && archive[1].title.includes("Sales") && JSON.parse(archive[1].params).source==="register","register archived");
-  archive.pop();
+  archive.pop(); await renderArchive($("report-archive"));
   $("register-back").click();
   check(view.current==="reports","report menu");
   check($("report-archive").querySelectorAll(".archive-item").length===1,"archive listed");

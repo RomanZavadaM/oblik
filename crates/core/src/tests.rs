@@ -2416,9 +2416,15 @@ fn register_report_reads_filtered_rows_without_editing_records() {
     let kept = archive_register(&c, 3, &filter, "Продажі", params).unwrap();
     assert!(archive_register(&c, 1, &filter, "", params).is_err());
     let copy = archive_rows(&c, kept).unwrap();
-    assert_eq!((copy.rows.len(), copy.rows[0][0].as_str()), (204, "Продажі"));
+    assert_eq!(
+        (copy.rows.len(), copy.rows[0][0].as_str()),
+        (204, "Продажі")
+    );
     let listed = report_archive(&c).unwrap();
-    assert_eq!((listed[0].lines, listed[0].source.as_str()), (204, "register"));
+    assert_eq!(
+        (listed[0].lines, listed[0].source.as_str()),
+        (204, "register")
+    );
     if let Some(path) = std::env::var_os("OBLIK_TEST_CLOSING_XLSX") {
         let file = std::path::PathBuf::from(path).with_file_name("sample-register.xlsx");
         std::fs::write(file, book).unwrap();
