@@ -134,7 +134,7 @@ const invoke = async (cmd, args) => {
   check(view.current==="reports","report menu");
   check($("report-archive").querySelectorAll(".archive-item").length===1,"archive listed");
   $("report-archive").querySelector(".archive-item button").click(); await tick();
-  check(view.current==="archive-view" && $("ar-title").textContent.includes("Unique"),"archive opened");
+  check(view.current==="archive-view" && $("ar-title").textContent.includes("unique"),"archive opened");
   check($("ar-grid").querySelectorAll("tbody tr").length===2 && $("ar-count").textContent==="рядків: {}" && $("ar-note").textContent.length>0,"archive rows");
   saved=null; $("ar-export").click(); await tick();
   check(saved && saved.length===4,"archive export");
