@@ -41,7 +41,9 @@ pub fn report_presets(
             (None, None) => 0,
         };
         if changed != 1 {
-            return Err(Error("Список звітів змінився. Відкрийте його знову.".into()));
+            return Err(Error(
+                "Список звітів змінився. Відкрийте його знову.".into(),
+            ));
         }
     }
     let result = tx
