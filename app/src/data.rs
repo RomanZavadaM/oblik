@@ -507,12 +507,13 @@ pub async fn esv_xml(
     month: String,
     header: String,
     title: String,
+    pit: bool,
 ) -> R<Vec<String>> {
     let Some(folder) = app.dialog().file().set_title(title).blocking_pick_folder() else {
         return Ok(Vec::new());
     };
     let dir = folder.into_path().map_err(err)?;
-    let files = query(s, name, move |c| oblik_core::esv_xml(c, &month, &header)).await?;
+    let files = query(s, name, move |c| oblik_core::esv_xml(c, &month, &header, pit)).await?;
     let mut saved = Vec::new();
     for file in files {
         std::fs::write(dir.join(&file.name), &file.bytes).map_err(err)?;

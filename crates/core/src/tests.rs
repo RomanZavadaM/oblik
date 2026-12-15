@@ -2693,7 +2693,7 @@ fn esv_xml_builds_main_form_and_appendix_with_extra_line() {
     let header = r#"{"tin":"32764314","name":"Тест","c_reg":26,"c_raj":10,"c_sti":2600,
         "fill_date":"2026-08-10","boss_tin":"1111111111","boss_name":"Т Т",
         "katottg":"UA26040010010012345","address":"м. Т","zip":"79000","sti_name":"ДПІ","kved":"49.39"}"#;
-    let files = esv_xml(&c, "2026-07", header).unwrap();
+    let files = esv_xml(&c, "2026-07", header, false).unwrap();
     assert_eq!(files.len(), 2);
     assert_eq!(
         files[0].name,
@@ -2720,8 +2720,8 @@ fn esv_xml_builds_main_form_and_appendix_with_extra_line() {
     assert!(d1.contains("<R01G20>4102.34</R01G20>"));
     // кирилиця у windows-1251: «І» — байт 0xB2
     assert!(files[1].bytes.contains(&0xB2));
-    assert!(esv_xml(&c, "2026-07", "{}").is_err());
-    assert!(esv_xml(&c, "2026-09", header).is_err());
+    assert!(esv_xml(&c, "2026-07", "{}", false).is_err());
+    assert!(esv_xml(&c, "2026-09", header, false).is_err());
     // лікарняні потребують явного дозволу
     c.execute(
         "INSERT INTO t915 VALUES ('2026-07-07 00:00:00',1,'A',x'a1','Лікарняні','Працівник на лікарняному',
@@ -2729,7 +2729,79 @@ fn esv_xml_builds_main_form_and_appendix_with_extra_line() {
         [],
     )
     .unwrap();
-    assert!(esv_xml(&c, "2026-07", header).is_err());
+    assert!(esv_xml(&c, "2026-07", header, false).is_err());
     let allowed = header.replace("\"kved\"", "\"verified_cases\":[\"sick\"],\"kved\"");
-    assert!(esv_xml(&c, "2026-07", &allowed).is_ok());
+    assert!(esv_xml(&c, "2026-07", &allowed, false).is_ok());
+}
+
+#[test]
+fn esv_xml_adds_pit_appendix_with_levy_and_settlements() {
+    let (_dir, c) = base();
+    table(
+        &c,
+        400,
+        "ФизическиеЛица",
+        "Довідник",
+        "ID Marked:bool Folder:bool Description:str ФИО:str ДатаРождения:date КодПоДРФО:str",
+    );
+    table(&c, 401, "ВидыДоходовНДФЛ", "Довідник", "ID Marked:bool Code:str Description:str");
+    table(
+        &c,
+        915,
+        "ЕСВПоСотрудникам",
+        "Регістр накопичення",
+        "Period:date Active:bool Организация ФизическоеЛицо ВидЕСВ КатегорияЕСВ \
+         СтатьяНалоговойДекларации База:num:2 БазаВзноса:num:2 БазаДоначисление:num:2 \
+         РезультатДоначисление:num:2 Сумма:num:2",
+    );
+    table(
+        &c,
+        916,
+        "НДФЛПоСотрудникам",
+        "Регістр накопичення",
+        "Period:date Active:bool Организация ФизическоеЛицо ДоходНДФЛ Налог:num:2 Доход:num:2",
+    );
+    table(
+        &c,
+        917,
+        "ВзаиморасчетыПоНДФЛ",
+        "Регістр накопичення",
+        "Period:date Active:bool RecordKind:num Организация Контрагент \
+         ПериодВзаиморасчетов:date ДоходНДФЛ Налог:num:2 Доход:num:2",
+    );
+    c.execute_batch(
+        "INSERT INTO t400 (c0, c3, c4, c6) VALUES (x'a1', 'Ів', 'Іваненко Іван Іванович', '1234567890');
+         INSERT INTO t401 (c0, c2, c3) VALUES (x'b1', '101', 'Зарплата'), (x'b2', 'ВЗ', 'Військовий збір');
+         INSERT INTO t915 VALUES
+         ('2026-07-05 00:00:00',1,'A',x'a1','Основна зарплата','Найманий працівник','Нарахування ЄСВ (22 %)',
+          1000000,1000000,0,0,220000);
+         INSERT INTO t916 VALUES
+         ('2026-07-05 00:00:00',1,'A',x'a1',x'b1',180000,1000000),
+         ('2026-07-05 00:00:00',1,'A',x'a1',x'b2',15000,1000000);
+         INSERT INTO t917 VALUES
+         ('2026-07-20 00:00:00',1,1,'A',x'a1','2026-07-01 00:00:00',x'b1',180000,990000),
+         ('2026-07-20 00:00:00',1,0,'A',x'a1','2026-07-01 00:00:00',x'b1',180000,1000000);",
+    )
+    .unwrap();
+    let header = r#"{"tin":"32764314","name":"Тест","c_reg":26,"c_raj":10,"c_sti":2600,
+        "fill_date":"2026-08-10","boss_tin":"1111111111","boss_name":"Т Т",
+        "katottg":"UA26040010010012345","address":"м. Т","zip":"79000","sti_name":"ДПІ","kved":"49.39"}"#;
+    assert_eq!(esv_xml(&c, "2026-07", header, false).unwrap().len(), 2);
+    let files = esv_xml(&c, "2026-07", header, true).unwrap();
+    assert_eq!(files.len(), 3);
+    let pit = String::from_utf8_lossy(&files[2].bytes).into_owned();
+    for part in [
+        "<T1RXXXXG02 ROWNUM=\"1\">1234567890</T1RXXXXG02>",
+        "<T1RXXXXG03A ROWNUM=\"1\">10000.00</T1RXXXXG03A>",
+        "<T1RXXXXG03 ROWNUM=\"1\">9900.00</T1RXXXXG03>",
+        "<T1RXXXXG04A ROWNUM=\"1\">1800.00</T1RXXXXG04A>",
+        "<T1RXXXXG5A ROWNUM=\"1\">150.00</T1RXXXXG5A>",
+        "<T1RXXXXG05 ROWNUM=\"1\">101</T1RXXXXG05>",
+        "<R01G03A>10000.00</R01G03A>",
+    ] {
+        assert!(pit.contains(part), "{part}");
+    }
+    let main = String::from_utf8_lossy(&files[0].bytes).into_owned();
+    assert!(main.contains("<R064G3>1</R064G3>"));
+    assert!(files[2].name.contains("J0510411"));
 }

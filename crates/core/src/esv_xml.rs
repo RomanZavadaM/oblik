@@ -6,6 +6,7 @@ use crate::salary::{parse_month, rescale, Src};
 use oblik_storage::rusqlite::{types::Value, Connection};
 use oblik_storage::{Error, Result};
 use serde::Deserialize;
+use std::collections::BTreeMap;
 
 /// Реквізити підприємства й підписанта: у базі їх немає, вводить користувач.
 #[derive(Debug, Deserialize)]
@@ -46,11 +47,53 @@ struct Line {
 }
 
 /// Елементи тіла головної форми, які ми заповнюємо, у порядку схеми J0500111.
-const MAIN_ORDER: [&str; 28] = [
+const MAIN_ORDER: [&str; 30] = [
     "HZ", "HZY", "HZM", "HNUM", "HNAME", "HTIN", "HKATOTTG", "HLOC", "HZIP", "HSTI", "R061G3",
-    "R061G4", "HKVED", "R081G3", "R091G3", "R092G3", "R0101G3", "R01011G3", "R0102G3", "R01021G3",
-    "R01025G3", "R0103G3", "R01031G3", "R01035G3", "R0107G3", "HFILL", "HKBOS", "HBOS",
+    "R061G4", "R064G3", "R064G4", "HKVED", "R081G3", "R091G3", "R092G3", "R0101G3", "R01011G3",
+    "R0102G3", "R01021G3", "R01025G3", "R0103G3", "R01031G3", "R01035G3", "R0107G3", "HFILL",
+    "HKBOS", "HBOS",
 ];
+
+/// Елементи тіла додатка 4ДФ, які ми заповнюємо, у порядку схеми J0510411.
+const PIT_ORDER: [&str; 26] = [
+    "HZ",
+    "HZY",
+    "HZM",
+    "HNUM",
+    "HNAME",
+    "HTIN",
+    "HKATOTTG",
+    "R00G01I",
+    "R00G02I",
+    "T1RXXXXG02",
+    "T1RXXXXG03A",
+    "T1RXXXXG03",
+    "T1RXXXXG04A",
+    "T1RXXXXG04",
+    "T1RXXXXG5A",
+    "T1RXXXXG5",
+    "T1RXXXXG05",
+    "R01G03A",
+    "R01G03",
+    "R01G04A",
+    "R01G04",
+    "R01G5A",
+    "R01G5",
+    "HFILL",
+    "HKBOS",
+    "HBOS",
+];
+
+/// Рядок додатка 4ДФ: особа й код доходу; суми в копійках.
+struct PitRow {
+    tin: String,
+    code: i64,
+    income: i64,
+    paid: i64,
+    tax: i64,
+    tax_paid: i64,
+    levy: i64,
+}
 
 /// Елементи тіла додатка 1, які ми заповнюємо, у порядку схеми J0510111.
 const D1_ORDER: [&str; 29] = [
@@ -310,8 +353,150 @@ fn check_header(header: &XmlHeader) -> Result<()> {
     Ok(())
 }
 
-/// Головна форма й додаток 1 за місяць: два файли з іменами за правилами ДПС.
-pub fn esv_xml(c: &Connection, month: &str, header_json: &str) -> Result<Vec<XmlFile>> {
+fn person_tin(c: &Connection, id: &[u8]) -> Result<String> {
+    let tin = person_card(c, id)?.1;
+    if !tin.is_empty() {
+        return Ok(tin);
+    }
+    let Some(staff) = crate::meta::table(c, "Сотрудники", None)? else {
+        return Ok(String::new());
+    };
+    for row in staff.rows(c, "ID", &Value::Blob(id.to_vec()))? {
+        if let Some(Value::Blob(person)) = row.get("ФизическоеЛицо") {
+            return Ok(person_card(c, person)?.1);
+        }
+    }
+    Ok(String::new())
+}
+
+/// Код доходу з довідника видів доходу ПДФО (101, 102, … або службові «ВЗ», «В…»).
+fn income_code(c: &Connection, kind: &[u8]) -> Result<String> {
+    let Some(catalog) = crate::meta::table(c, "ВидыДоходовНДФЛ", None)? else {
+        return Ok(String::new());
+    };
+    let rows = catalog.rows(c, "ID", &Value::Blob(kind.to_vec()))?;
+    Ok(match rows.first().and_then(|r| r.get("Code")) {
+        Some(Value::Text(code)) => code.trim().to_string(),
+        _ => String::new(),
+    })
+}
+
+/// Виплачене й перераховане: рухи «витрата» взаєморозрахунків за звітний місяць.
+fn paid_by_person(c: &Connection, month: &str) -> Result<BTreeMap<(String, i64), (i64, i64)>> {
+    let mut out = BTreeMap::new();
+    let Ok(src) = Src::open(c, "ВзаиморасчетыПоНДФЛ", None) else {
+        return Ok(out);
+    };
+    let t = &src.t;
+    let names = ["Active", "RecordKind", "ПериодВзаиморасчетов", "Контрагент", "ДоходНДФЛ"];
+    if names.iter().any(|n| t.column(n).is_none()) {
+        return Ok(out);
+    }
+    let [active, record, settled, who, kind] = names.map(|n| t.sql(n));
+    let (income, tax) = (t.sql("Доход"), t.sql("Налог"));
+    let sql = format!(
+        "SELECT {who}, {kind}, coalesce(sum({income}),0), coalesce(sum({tax}),0)
+         FROM t{} WHERE {active}=1 AND {record}=1 AND substr({settled},1,7)=?1 GROUP BY 1,2",
+        t.id
+    );
+    let mut statement = c.prepare(&sql)?;
+    let mut found = statement.query([month])?;
+    while let Some(r) = found.next()? {
+        let (Value::Blob(person), Value::Blob(sort)) = (r.get::<_, Value>(0)?, r.get::<_, Value>(1)?)
+        else {
+            continue;
+        };
+        let (tin, code) = (person_tin(c, &person)?, income_code(c, &sort)?);
+        if let (false, Ok(number)) = (tin.is_empty(), code.parse::<i64>()) {
+            let cell: &mut (i64, i64) = out.entry((tin, number)).or_default();
+            cell.0 += r.get::<_, i64>(2)?;
+            cell.1 += r.get::<_, i64>(3)?;
+        }
+    }
+    Ok(out)
+}
+
+/// Додаток 4ДФ: нараховане з регістру ПДФО по особі й коду доходу; військовий збір — записи з кодом
+/// «ВЗ» або «В…», їх податок додається до відповідного доходу.
+fn pit_rows(c: &Connection, month: &str) -> Result<Vec<PitRow>> {
+    let m = parse_month(month)?;
+    let src = Src::open(c, "НДФЛПоСотрудникам", Some("Регістр накопичення"))?;
+    let t = &src.t;
+    let required = ["Period", "Active", "ФизическоеЛицо", "ДоходНДФЛ", "Доход", "Налог"];
+    if required.iter().any(|n| t.column(n).is_none()) || !exact(&src, &required[4..]) {
+        return Err(Error("Перевірте поля та точність сум у регістрі ПДФО.".into()));
+    }
+    let [period, active, who, kind, income, tax] = required.map(|n| t.sql(n));
+    let sql = format!(
+        "SELECT {who}, {kind}, coalesce(sum({income}),0), coalesce(sum({tax}),0)
+         FROM t{} WHERE {active}=1 AND substr({period},1,10) BETWEEN ?1 AND ?2 GROUP BY 1,2",
+        t.id
+    );
+    let mut statement = c.prepare(&sql)?;
+    let mut found = statement.query([m.first, m.last])?;
+    let mut base: BTreeMap<(String, i64), (i64, i64)> = BTreeMap::new();
+    let mut levy: BTreeMap<(String, i64), i64> = BTreeMap::new();
+    while let Some(r) = found.next()? {
+        let (Value::Blob(person), Value::Blob(sort)) = (r.get::<_, Value>(0)?, r.get::<_, Value>(1)?)
+        else {
+            return Err(Error("Особа без ІПН: перевірте картки фізичних осіб.".into()));
+        };
+        let tin = person_tin(c, &person)?;
+        if tin.is_empty() {
+            return Err(Error("Особа без ІПН: перевірте картки фізичних осіб.".into()));
+        }
+        let code = income_code(c, &sort)?;
+        let (earned, withheld): (i64, i64) = (r.get(2)?, r.get(3)?);
+        let rest = code.strip_prefix('В').unwrap_or("");
+        match code.parse::<i64>() {
+            Ok(number) if (101..=212).contains(&number) => {
+                let cell = base.entry((tin, number)).or_default();
+                cell.0 += earned;
+                cell.1 += withheld;
+            }
+            _ if code == "ВЗ" => *levy.entry((tin, 0)).or_default() += withheld,
+            _ if rest.parse::<i64>().is_ok() => {
+                *levy.entry((tin, rest.parse().unwrap_or(0))).or_default() += withheld;
+            }
+            _ => {
+                return Err(Error(format!(
+                    "Невідомий код доходу «{code}»: потрібне відображення на ознаку доходу 4ДФ."
+                )))
+            }
+        }
+    }
+    // військовий збір без вказаного коду належить доходу особи з найменшим кодом
+    let loose: Vec<(String, i64)> = levy.keys().filter(|k| k.1 == 0).cloned().collect();
+    for key in loose {
+        let amount = levy.remove(&key).unwrap_or(0);
+        let Some(first) = base.keys().find(|k| k.0 == key.0).cloned() else {
+            return Err(Error("Військовий збір без відповідного доходу в місяці.".into()));
+        };
+        *levy.entry(first).or_default() += amount;
+    }
+    let paid = paid_by_person(c, month)?;
+    let mut out = Vec::new();
+    for ((tin, code), (income, tax)) in base {
+        let (paid_income, paid_tax) = paid.get(&(tin.clone(), code)).copied().unwrap_or((income, tax));
+        let levy = levy.remove(&(tin.clone(), code)).unwrap_or(0);
+        out.push(PitRow {
+            tin,
+            code,
+            income,
+            paid: paid_income,
+            tax,
+            tax_paid: paid_tax,
+            levy,
+        });
+    }
+    if !levy.is_empty() {
+        return Err(Error("Військовий збір без відповідного доходу в місяці.".into()));
+    }
+    Ok(out)
+}
+
+/// Головна форма й додаток 1 за місяць (за бажанням і додаток 4ДФ): файли з іменами за правилами ДПС.
+pub fn esv_xml(c: &Connection, month: &str, header_json: &str, with_pit: bool) -> Result<Vec<XmlFile>> {
     let header: XmlHeader = serde_json::from_str(header_json)
         .map_err(|_| Error("Заповніть реквізити підприємства для XML.".into()))?;
     check_header(&header)?;
@@ -373,6 +558,11 @@ pub fn esv_xml(c: &Connection, month: &str, header_json: &str) -> Result<Vec<Xml
         ("HKBOS", one(header.boss_tin.clone())),
         ("HBOS", one(header.boss_name.clone())),
     ];
+    let pit = if with_pit { pit_rows(c, month)? } else { Vec::new() };
+    if with_pit {
+        main_values.push(("R064G3", one("1".into())));
+        main_values.push(("R064G4", one("1".into())));
+    }
     if extra != 0 {
         main_values.push(("R01025G3", one(money(extra))));
         main_values.push(("R01035G3", one(money(esv_extra))));
@@ -416,7 +606,37 @@ pub fn esv_xml(c: &Connection, month: &str, header_json: &str) -> Result<Vec<Xml
             tin = header.tin
         )
     };
-    Ok(vec![
+    let pit_col = |f: &dyn Fn(&PitRow) -> String| Val::Col(pit.iter().map(f).collect());
+    let pit_sum = |f: &dyn Fn(&PitRow) -> i64| money(pit.iter().map(f).sum::<i64>());
+    let pit_values = vec![
+        ("HZ", one("1".into())),
+        ("HZY", one(year.clone())),
+        ("HZM", one(mon.to_string())),
+        ("HNUM", one("1".into())),
+        ("HNAME", one(header.name.clone())),
+        ("HTIN", one(header.tin.clone())),
+        ("HKATOTTG", one(header.katottg.clone())),
+        ("R00G01I", one(pit.len().to_string())),
+        ("R00G02I", one("0".into())),
+        ("T1RXXXXG02", pit_col(&|p| p.tin.clone())),
+        ("T1RXXXXG03A", pit_col(&|p| money(p.income))),
+        ("T1RXXXXG03", pit_col(&|p| money(p.paid))),
+        ("T1RXXXXG04A", pit_col(&|p| money(p.tax))),
+        ("T1RXXXXG04", pit_col(&|p| money(p.tax_paid))),
+        ("T1RXXXXG5A", pit_col(&|p| money(p.levy))),
+        ("T1RXXXXG5", pit_col(&|p| money(p.levy))),
+        ("T1RXXXXG05", pit_col(&|p| p.code.to_string())),
+        ("R01G03A", one(pit_sum(&|p| p.income))),
+        ("R01G03", one(pit_sum(&|p| p.paid))),
+        ("R01G04A", one(pit_sum(&|p| p.tax))),
+        ("R01G04", one(pit_sum(&|p| p.tax_paid))),
+        ("R01G5A", one(pit_sum(&|p| p.levy))),
+        ("R01G5", one(pit_sum(&|p| p.levy))),
+        ("HFILL", one(date8(&header.fill_date)?)),
+        ("HKBOS", one(header.boss_tin.clone())),
+        ("HBOS", one(header.boss_name.clone())),
+    ];
+    let mut files = vec![
         XmlFile {
             name: name("J0500111"),
             bytes: render(
@@ -435,5 +655,17 @@ pub fn esv_xml(c: &Connection, month: &str, header_json: &str) -> Result<Vec<Xml
                 &d1_values,
             ),
         },
-    ])
+    ];
+    if with_pit {
+        files.push(XmlFile {
+            name: name("J0510411"),
+            bytes: render(
+                "J0510411",
+                &head(&header, "104", &year, mon),
+                &PIT_ORDER,
+                &pit_values,
+            ),
+        });
+    }
+    Ok(files)
 }

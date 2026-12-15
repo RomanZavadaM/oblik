@@ -509,7 +509,7 @@ $("esv-xml-run").onclick = async () => {
   if (!month) return;
   const header = $("esv-xml-header").value;
   localStorage.setItem("esvxml:" + view.base, header);
-  const saved = await load("esv_xml", { month, header, title: T("Виберіть теку для файлів XML") });
+  const saved = await load("esv_xml", { month, header, pit: $("esv-xml-pit").checked, title: T("Виберіть теку для файлів XML") });
   if (saved && saved.length) $("esv-saved").textContent = T("Збережено файлів: {}", saved.length);
 };
 
