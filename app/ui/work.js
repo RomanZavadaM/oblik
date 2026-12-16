@@ -543,7 +543,7 @@ $("reconcile-form").onsubmit = async e => {
     ...found.rows.map(r => ({ cells: [r.date, r.document, r.accounts, r.debit, r.credit] })),
     total(T("Обороти за період"), found.turnover_debit, found.turnover_credit),
     total(T("Сальдо на кінець"), found.closing_debit, found.closing_credit),
-  ]], i => i >= 3));
+  ], i => i >= 3));
 };
 
 function openEsv() {

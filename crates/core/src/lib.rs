@@ -82,9 +82,7 @@ pub use policy::{
 };
 pub use presets::{report_presets, PresetChange};
 pub use print::{print, print_forms, reset_print, save_print, PrintForm, Printed};
-pub use reconcile::{
-    reconcile, reconcile_parties, ReconcileParty, ReconcileRow, Reconciliation,
-};
+pub use reconcile::{reconcile, reconcile_parties, ReconcileParty, ReconcileRow, Reconciliation};
 pub use salary::{Accrual, Deduction, EsvRow, Pit, Salary};
 pub use sections::{sections, AppSection, Group};
 pub use sheet::{PayFund, PayRow, PayTax, Payout, Sheet, Unpaid};

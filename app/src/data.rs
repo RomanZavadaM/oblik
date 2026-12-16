@@ -506,7 +506,10 @@ pub async fn reconcile(
     from: String,
     to: String,
 ) -> R<oblik_core::Reconciliation> {
-    query(s, name, move |c| oblik_core::reconcile(c, &party, &from, &to)).await
+    query(s, name, move |c| {
+        oblik_core::reconcile(c, &party, &from, &to)
+    })
+    .await
 }
 
 #[tauri::command]
