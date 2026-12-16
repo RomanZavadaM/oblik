@@ -8,9 +8,7 @@ Desktop accounting in Rust for Windows and macOS. Each database is an independen
 
 **[⬇ Download](https://github.com/RomanZavadaM/oblik/releases/latest)** — Windows: `*_windows-x64-portable.zip` — unpack and run `oblik.exe` (WebView2 required). macOS (Apple Silicon): `*_macos-arm64-portable.zip`. Builds are not signed.
 
-**[Test release 0.12-r7](https://github.com/RomanZavadaM/oblik/releases/tag/v0.12-r7)** · Reports · Account analysis · Archive
-
-## Stable release · 0.10.3
+## Stable release · 0.12.7
 
 **Import creates a separate `.oblik` file. Changes there do not automatically update `1Cv8.1CD`. Close 1C and work on a separate copy. Never open the same database in both applications at once.**
 
@@ -22,9 +20,9 @@ The timesheet flags days for review. Export the timesheet, social contributions 
 
 Starting a blank document is separate from creating one based on an existing record. Export checks fields and file structure. Acceptance of new documents in 1C still needs verification.
 
-[Change summary](../releases/v0.10.3.md)
+[Change summary](../releases/v0.12.7.md)
 
-## Features · v0.10.3
+## Features · v0.12.7
 - accounting areas in a left panel and a “Workflow” hint showing the order of documents in each area;
 - import from 1C: a `.dt` export or the `1Cv8.1CD` file (8.2.14);
 - trial balance, account and document cards, analytics, journals, search;
@@ -41,8 +39,13 @@ Starting a blank document is separate from creating one based on an existing rec
 - closed-period lock; interface in 8 languages.
 - cash book (KO-4) and register of cash orders (KO-3);
 - writing and posting entered documents straight into a copy of a 1C base (`1Cv8.1CD`), and unposting;
+- Reports section: account analysis, universal builder, registers, balance or slice at a date, saved variants and report archive;
+- ESV and PIT statements by person; fixed ESV sums in databases with six decimals;
+- XML for M.E.Doc (draft): main form, appendix 1 and appendix 4DF;
+- reconciliation statement with a counterparty from the books, with Excel;
+- writing to 1C: fixed index key compression (chdbfl no longer reports inconsistency), document comments are written, test of a failure during writing;
 
-## Not yet available · v0.10.3
+## Not yet available · v0.12.7
 Only selected document operations on a 1CD copy are supported. Full database export is unavailable. Review each document result and verify it in 1C. VAT, vacation and sick pay, sales of goods and statutory reporting remain incomplete.
 
 📘 [User guide](en/GUIDE.md)

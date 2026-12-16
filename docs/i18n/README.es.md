@@ -8,9 +8,7 @@ Contabilidad de escritorio en Rust para Windows y macOS. Cada base es un archivo
 
 **[⬇ Descargar](https://github.com/RomanZavadaM/oblik/releases/latest)** — Windows: `*_windows-x64-portable.zip`, descomprima y ejecute `oblik.exe` (requiere WebView2). macOS (Apple Silicon): `*_macos-arm64-portable.zip`. Sin firma.
 
-**[Versión de prueba 0.12-r7](https://github.com/RomanZavadaM/oblik/releases/tag/v0.12-r7)** · Informes · Análisis de cuenta · Archivo
-
-## Versión estable · 0.10.3
+## Versión estable · 0.12.7
 
 **La importación crea un archivo `.oblik` independiente. Los cambios no actualizan automáticamente `1Cv8.1CD`. Cierre 1C y trabaje con una copia separada. Nunca abra la misma base en ambas aplicaciones a la vez.**
 
@@ -22,9 +20,9 @@ El parte señala días para revisar. Exporte a Excel el parte, la revisión de c
 
 Crear un documento vacío y basarlo en otro son acciones distintas. Se comprueban los campos y la estructura del archivo antes de exportar. Falta confirmar la aceptación de documentos nuevos en 1C.
 
-[Resumen de cambios](../releases/v0.10.3.md)
+[Resumen de cambios](../releases/v0.12.7.md)
 
-## Funciones · v0.10.3
+## Funciones · v0.12.7
 - áreas contables en un panel izquierdo y la ayuda «Orden de trabajo» con la secuencia de documentos de cada área;
 - importación desde 1C: exportación `.dt` o archivo `1Cv8.1CD` (8.2.14);
 - balance, mayor y fichas de documentos, analítica, diarios, búsqueda;
@@ -41,8 +39,13 @@ Crear un documento vacío y basarlo en otro son acciones distintas. Se comprueba
 - bloqueo de periodos cerrados; interfaz en 8 idiomas.
 - libro de caja (KO-4) y registro de órdenes de caja (KO-3);
 - escritura y contabilización de los documentos directamente en una copia de la base 1C (`1Cv8.1CD`) y su anulación;
+- sección Informes: análisis de cuenta, constructor universal, registros, saldo o corte a una fecha, variantes guardadas y archivo de informes;
+- estados ESV e IRPF por persona; corregidas las sumas ESV en bases con seis decimales;
+- XML para M.E.Doc (borrador): formulario principal, anexo 1 y anexo 4DF;
+- conciliación con una contraparte según la contabilidad, con Excel;
+- escritura en 1C: corregida la compresión de claves de índice (chdbfl ya no señala incoherencias), se escriben los comentarios de los documentos, prueba de fallo durante la escritura;
 
-## Aún no disponible · v0.10.3
+## Aún no disponible · v0.12.7
 Se admiten operaciones con determinados documentos en una copia 1CD. No hay exportación completa. Revise cada resultado en el informe y en 1C. El IVA, las vacaciones, las bajas por enfermedad, las ventas de mercancías y los informes oficiales siguen incompletos.
 
 📘 [Guía de usuario](es/GUIDE.md)

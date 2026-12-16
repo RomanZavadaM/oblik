@@ -1,16 +1,14 @@
 # Guide d’utilisation
 
-**Oblik 0.10.3 · Version stable**
+**Oblik 0.12.7 · Version stable**
 
 🇺🇦 [Українська](../../GUIDE.md) · 🇬🇧 [English](../en/GUIDE.md) · 🇩🇪 [Deutsch](../de/GUIDE.md) · 🇪🇸 [Español](../es/GUIDE.md) · 🇫🇷 [Français](../fr/GUIDE.md) · 🇰🇷 [한국어](../ko/GUIDE.md) · 🇯🇵 [日本語](../ja/GUIDE.md) · 🇨🇳 [简体中文](../zh-CN/GUIDE.md)
 
 Après un déplacement, retirez l’ancienne entrée de la liste. Le fichier reste intact. Ajoutez le fichier existant depuis son nouvel emplacement. Chaque copie peut avoir son propre nom.
 
-**[Version de test 0.12-r7](https://github.com/RomanZavadaM/oblik/releases/tag/v0.12-r7)** · Rapports
-
 Rapports → Règlements → Rapprochement d’après la comptabilité : choisissez un tiers et une période pour voir le solde d’ouverture, les pièces au débit et au crédit, les mouvements et le solde de clôture des comptes 36, 37, 63 et 68 (compensé). Lecture seule ; ce n’est pas un document signé, vérifiez avant envoi. Le bouton « Excel (.xlsx) » enregistre le même rapprochement dans un classeur.
 
-ESV → XML pour M.E.Doc (brouillon) : renseignez les coordonnées de l’entreprise et du signataire (JSON), choisissez Créer le XML et un dossier : le programme écrit le formulaire principal J0500111 et l’annexe 1 J0510111 du mois choisi (à partir de juillet 2026). Importez les fichiers dans M.E.Doc (Fichier → Importer → Importer des rapports) ; ajoutez l’annexe au paquet du formulaire principal. Employeurs ordinaires uniquement : les arrêts maladie et les personnes en situation de handicap exigent l’autorisation verified_cases, car M.E.Doc ne les a pas encore confirmés. L’impôt sur le revenu (annexe 4DF) n’est pas encore produit. Une personne doit vérifier et signer le rapport avant le dépôt. Avec la case « Ajouter l’impôt sur le revenu (annexe 4DF) », le programme produit aussi l’annexe 4DF J0510411 (calculé d’après le registre de l’impôt, payé d’après les règlements, prélèvement militaire). Le fichier n’est pas encore vérifié dans M.E.Doc ; une personne doit le contrôler avant le dépôt.
+ESV → XML pour M.E.Doc (brouillon) : renseignez les coordonnées de l’entreprise et du signataire (JSON), choisissez Créer le XML et un dossier : le programme écrit le formulaire principal J0500111 et l’annexe 1 J0510111 du mois choisi (à partir de juillet 2026). Importez les fichiers dans M.E.Doc (Fichier → Importer → Importer des rapports) ; ajoutez l’annexe au paquet du formulaire principal. Employeurs ordinaires uniquement : les arrêts maladie et les personnes en situation de handicap exigent l’autorisation verified_cases, car M.E.Doc ne les a pas encore confirmés. Une personne doit vérifier et signer le rapport avant le dépôt. Avec la case « Ajouter l’impôt sur le revenu (annexe 4DF) », le programme produit aussi l’annexe 4DF J0510411 (calculé d’après le registre de l’impôt, payé d’après les règlements, prélèvement militaire).
 
 Correction : le contrôle ESV et l’état ESV par personne fonctionnent désormais quand le champ Montant du registre a six décimales, comme dans les vraies bases 1C. Auparavant, une erreur de précision s’affichait. Les montants sont additionnés en pleine précision et arrondis au centime une fois par groupe.
 
@@ -48,7 +46,7 @@ Si la base a changé, arrêtez-vous. Conservez les deux fichiers, importez une c
 
 Après une interruption, ne relancez pas immédiatement l’écriture. Gardez le rapport, les deux fichiers et la sauvegarde `.before-oblik-…`. Vérifiez le résultat sur une autre copie. La récupération automatique et le cycle complet entre 1C et Oblik restent à valider.
 
-[Résumé des changements](../../releases/v0.10.3.md)
+[Résumé des changements](../../releases/v0.12.7.md)
 
 ## Langue
 Choisissez la langue en haut à droite de la liste des bases. Le choix est mémorisé. Seul l’affichage du programme est traduit : les noms de comptes, documents et champs issus de la configuration 1C et les données des référentiels restent tels que dans la base.

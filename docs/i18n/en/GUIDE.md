@@ -1,16 +1,14 @@
 # User guide
 
-**Oblik 0.10.3 · Stable release**
+**Oblik 0.12.7 · Stable release**
 
 🇺🇦 [Українська](../../GUIDE.md) · 🇬🇧 [English](../en/GUIDE.md) · 🇩🇪 [Deutsch](../de/GUIDE.md) · 🇪🇸 [Español](../es/GUIDE.md) · 🇫🇷 [Français](../fr/GUIDE.md) · 🇰🇷 [한국어](../ko/GUIDE.md) · 🇯🇵 [日本語](../ja/GUIDE.md) · 🇨🇳 [简体中文](../zh-CN/GUIDE.md)
 
 After moving a file, remove the old entry from the list. This leaves the file intact. Choose Add existing and select the new path. You can register each copy under a separate name.
 
-**[Test release 0.12-r7](https://github.com/RomanZavadaM/oblik/releases/tag/v0.12-r7)** · Reports
-
 Reports → Settlements → Reconciliation statement from the books: choose a counterparty and period to see the opening balance, documents with debit and credit, turnover and closing balance on accounts 36, 37, 63 and 68 (netted). Read-only; it is not a signed statement, check it before sending. The “Excel (.xlsx)” button saves the same statement to a workbook.
 
-ESV → XML for M.E.Doc (draft): fill in the company and signatory details (JSON), choose Create XML and pick a folder: the program writes the main form J0500111 and appendix 1 J0510111 for the selected month (July 2026 onward). Import the files in M.E.Doc (File → Import → Import reports); add the appendix to the package with the main form. Ordinary employers only: sick leave and persons with disability need the verified_cases permission because M.E.Doc checks have not confirmed them yet. PIT (appendix 4DF) is not produced yet. A person must check and sign the report before filing. With the “Add PIT (appendix 4DF)” checkbox the program now also writes appendix 4DF J0510411 (accrued from the PIT register, paid from settlements, military levy). The file has not yet been checked in M.E.Doc; a person must check it before filing.
+ESV → XML for M.E.Doc (draft): fill in the company and signatory details (JSON), choose Create XML and pick a folder: the program writes the main form J0500111 and appendix 1 J0510111 for the selected month (July 2026 onward). Import the files in M.E.Doc (File → Import → Import reports); add the appendix to the package with the main form. Ordinary employers only: sick leave and persons with disability need the verified_cases permission because M.E.Doc checks have not confirmed them yet. A person must check and sign the report before filing. With the “Add PIT (appendix 4DF)” checkbox the program now also writes appendix 4DF J0510411 (accrued from the PIT register, paid from settlements, military levy).
 
 Fix: the ESV check and the ESV statement by person now work when the register Amount field has six decimals, as in real 1C databases. Previously they showed a precision error on such databases. Amounts are summed in full precision and rounded to cents once per group.
 
@@ -48,7 +46,7 @@ If the database changed, stop. Keep both files, import a current copy of the 1CD
 
 After an interruption, do not retry immediately. Keep the report, both files and the `.before-oblik-…` backup. Check the result on another copy. Automatic crash recovery and a full round trip between 1C and Oblik have not been verified.
 
-[Change summary](../../releases/v0.10.3.md)
+[Change summary](../../releases/v0.12.7.md)
 
 ## Language
 Choose the language at the top right of the database list. The choice is remembered. Only what the program displays is translated: account, document and field names from the 1C configuration and catalog data stay as they are in the database.

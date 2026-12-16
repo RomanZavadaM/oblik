@@ -1,16 +1,14 @@
 # Benutzerhandbuch
 
-**Oblik 0.10.3 · Stabile Version**
+**Oblik 0.12.7 · Stabile Version**
 
 🇺🇦 [Українська](../../GUIDE.md) · 🇬🇧 [English](../en/GUIDE.md) · 🇩🇪 [Deutsch](../de/GUIDE.md) · 🇪🇸 [Español](../es/GUIDE.md) · 🇫🇷 [Français](../fr/GUIDE.md) · 🇰🇷 [한국어](../ko/GUIDE.md) · 🇯🇵 [日本語](../ja/GUIDE.md) · 🇨🇳 [简体中文](../zh-CN/GUIDE.md)
 
 Entfernen Sie nach dem Verschieben den alten Listeneintrag. Die Datei bleibt erhalten. Fügen Sie die vorhandene Datei am neuen Pfad hinzu. Jede Kopie kann einen eigenen Namen erhalten.
 
-**[Testversion 0.12-r7](https://github.com/RomanZavadaM/oblik/releases/tag/v0.12-r7)** · Berichte
-
 Berichte → Verrechnungen → Saldenabstimmung aus der Buchhaltung: Geschäftspartner und Zeitraum wählen, um Anfangssaldo, Belege mit Soll und Haben, Umsätze und Endsaldo der Konten 36, 37, 63 und 68 (verrechnet) zu sehen. Nur Lesen; keine unterzeichnete Abstimmung, vor dem Versand prüfen. Die Schaltfläche „Excel (.xlsx)“ speichert dieselbe Abstimmung als Arbeitsmappe.
 
-ESV → XML für M.E.Doc (Entwurf): Unternehmens- und Unterzeichnerangaben (JSON) ausfüllen, XML erstellen wählen und einen Ordner angeben: Das Programm schreibt die Hauptform J0500111 und Anlage 1 J0510111 für den gewählten Monat (ab Juli 2026). Die Dateien in M.E.Doc importieren (Datei → Import → Berichte importieren); die Anlage zum Paket der Hauptform hinzufügen. Nur gewöhnliche Arbeitgeber: Krankengeld und Personen mit Behinderung benötigen die Freigabe verified_cases, weil M.E.Doc sie noch nicht bestätigt hat. Einkommensteuer (Anlage 4DF) erstellt das Programm noch nicht. Vor der Einreichung muss eine Person den Bericht prüfen und unterschreiben. Mit dem Kontrollkästchen „Einkommensteuer hinzufügen (Anlage 4DF)“ erstellt das Programm nun auch Anlage 4DF J0510411 (berechnet aus dem Steuerregister, gezahlt aus den Verrechnungen, Militärabgabe). Die Datei ist in M.E.Doc noch nicht geprüft; vor der Einreichung muss eine Person sie prüfen.
+ESV → XML für M.E.Doc (Entwurf): Unternehmens- und Unterzeichnerangaben (JSON) ausfüllen, XML erstellen wählen und einen Ordner angeben: Das Programm schreibt die Hauptform J0500111 und Anlage 1 J0510111 für den gewählten Monat (ab Juli 2026). Die Dateien in M.E.Doc importieren (Datei → Import → Berichte importieren); die Anlage zum Paket der Hauptform hinzufügen. Nur gewöhnliche Arbeitgeber: Krankengeld und Personen mit Behinderung benötigen die Freigabe verified_cases, weil M.E.Doc sie noch nicht bestätigt hat. Vor der Einreichung muss eine Person den Bericht prüfen und unterschreiben. Mit dem Kontrollkästchen „Einkommensteuer hinzufügen (Anlage 4DF)“ erstellt das Programm nun auch Anlage 4DF J0510411 (berechnet aus dem Steuerregister, gezahlt aus den Verrechnungen, Militärabgabe).
 
 Korrektur: Die ESV-Prüfung und die ESV-Aufstellung nach Personen funktionieren jetzt auch, wenn das Betragsfeld des Registers sechs Nachkommastellen hat, wie in echten 1C-Datenbanken. Zuvor erschien dort ein Genauigkeitsfehler. Beträge werden voll genau summiert und je Gruppe einmal auf Cent gerundet.
 
@@ -48,7 +46,7 @@ Bei geänderter Datenbank halten Sie an. Bewahren Sie beide Dateien auf, importi
 
 Nach einem Abbruch nicht sofort erneut schreiben. Bewahren Sie den Bericht, beide Dateien und die Sicherung `.before-oblik-…` auf. Prüfen Sie das Ergebnis an einer weiteren Kopie. Automatische Wiederherstellung und der vollständige Wechsel zwischen 1C und Oblik sind noch nicht bestätigt.
 
-[Änderungsübersicht](../../releases/v0.10.3.md)
+[Änderungsübersicht](../../releases/v0.12.7.md)
 
 ## Sprache
 Wählen Sie die Sprache oben rechts in der Datenbankliste. Die Wahl wird gespeichert. Übersetzt wird nur die Anzeige des Programms: Namen von Konten, Belegen und Feldern aus der 1C-Konfiguration sowie Stammdaten bleiben wie in der Datenbank.

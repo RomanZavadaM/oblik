@@ -1,16 +1,14 @@
 # Guía de usuario
 
-**Oblik 0.10.3 · Versión estable**
+**Oblik 0.12.7 · Versión estable**
 
 🇺🇦 [Українська](../../GUIDE.md) · 🇬🇧 [English](../en/GUIDE.md) · 🇩🇪 [Deutsch](../de/GUIDE.md) · 🇪🇸 [Español](../es/GUIDE.md) · 🇫🇷 [Français](../fr/GUIDE.md) · 🇰🇷 [한국어](../ko/GUIDE.md) · 🇯🇵 [日本語](../ja/GUIDE.md) · 🇨🇳 [简体中文](../zh-CN/GUIDE.md)
 
 Si mueve el archivo, quite la entrada anterior de la lista. El archivo se conserva. Añada el archivo existente desde la nueva ruta. Puede registrar cada copia con un nombre distinto.
 
-**[Versión de prueba 0.12-r7](https://github.com/RomanZavadaM/oblik/releases/tag/v0.12-r7)** · Informes
-
 Informes → Liquidaciones → Conciliación según la contabilidad: elija contraparte y período para ver el saldo inicial, los documentos con debe y haber, los movimientos y el saldo final de las cuentas 36, 37, 63 y 68 (neto). Solo lectura; no es un acta firmada, revísela antes de enviarla. El botón «Excel (.xlsx)» guarda la misma conciliación en un libro.
 
-ESV → XML para M.E.Doc (borrador): rellene los datos de la empresa y del firmante (JSON), elija Crear XML y una carpeta: el programa escribe el formulario principal J0500111 y el anexo 1 J0510111 del mes elegido (julio de 2026 en adelante). Importe los archivos en M.E.Doc (Archivo → Importar → Importar informes); añada el anexo al paquete del formulario principal. Solo empleadores ordinarios: las bajas por enfermedad y las personas con discapacidad requieren el permiso verified_cases porque M.E.Doc aún no los ha confirmado. El IRPF (anexo 4DF) aún no se genera. Una persona debe revisar y firmar el informe antes de presentarlo. Con la casilla «Añadir IRPF (anexo 4DF)» el programa genera también el anexo 4DF J0510411 (devengado del registro del impuesto, pagado de las liquidaciones, contribución militar). El archivo aún no se ha comprobado en M.E.Doc; una persona debe revisarlo antes de presentarlo.
+ESV → XML para M.E.Doc (borrador): rellene los datos de la empresa y del firmante (JSON), elija Crear XML y una carpeta: el programa escribe el formulario principal J0500111 y el anexo 1 J0510111 del mes elegido (julio de 2026 en adelante). Importe los archivos en M.E.Doc (Archivo → Importar → Importar informes); añada el anexo al paquete del formulario principal. Solo empleadores ordinarios: las bajas por enfermedad y las personas con discapacidad requieren el permiso verified_cases porque M.E.Doc aún no los ha confirmado. Una persona debe revisar y firmar el informe antes de presentarlo. Con la casilla «Añadir IRPF (anexo 4DF)» el programa genera también el anexo 4DF J0510411 (devengado del registro del impuesto, pagado de las liquidaciones, contribución militar).
 
 Corrección: la verificación de ESV y el estado de ESV por persona ahora funcionan cuando el campo Importe del registro tiene seis decimales, como en las bases 1C reales. Antes mostraban un error de precisión. Los importes se suman con toda la precisión y se redondean a céntimos una vez por grupo.
 
@@ -48,7 +46,7 @@ Si la base cambió, deténgase. Conserve ambos archivos, importe una copia actua
 
 Tras una interrupción, no repita la operación de inmediato. Guarde el informe, ambos archivos y la copia `.before-oblik-…`. Verifique el resultado en otra copia. La recuperación automática y el ciclo completo entre 1C y Oblik siguen sin verificarse.
 
-[Resumen de cambios](../../releases/v0.10.3.md)
+[Resumen de cambios](../../releases/v0.12.7.md)
 
 ## Idioma
 Elija el idioma arriba a la derecha en la lista de bases. La elección se recuerda. Solo se traduce lo que muestra el programa: los nombres de cuentas, documentos y campos de la configuración 1C y los datos de catálogos quedan como en la base.
