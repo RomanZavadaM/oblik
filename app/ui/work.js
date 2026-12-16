@@ -1,7 +1,7 @@
 // Вікна відкритої бази. Лише показ: усі суми й відбори рахує ядро.
 // Усі значення вставляються тільки як текст: вони походять із завантаженого файлу.
 const PAGE = 200;
-const SECTIONS = ["builder", "archive-view", "reports", "closing", "esv", "cash", "balance", "journal", "card", "analytics", "document", "form", "data", "policy", "timesheet", "orders"];
+const SECTIONS = ["builder", "archive-view", "reports", "closing", "reconcile", "esv", "cash", "balance", "journal", "card", "analytics", "document", "form", "data", "policy", "timesheet", "orders"];
 const view = { base: null, session: 0 };
 
 function reset(name) {
@@ -44,7 +44,7 @@ function show(section) {
 function mark() {
   const first = view.history[0] ?? view.current;
   const root = typeof first === "object" ? "document" : first;
-  const key = root === "data" ? (view.menuKey === "registers" ? "reports" : view.menuKey) : ["reports", "balance", "journal", "policy", "timesheet", "orders", "cash", "esv", "closing"].includes(root) ? root : null;
+  const key = root === "data" ? (view.menuKey === "registers" ? "reports" : view.menuKey) : ["reports", "balance", "journal", "policy", "timesheet", "orders", "cash", "esv", "closing", "reconcile"].includes(root) ? root : null;
   for (const b of $("tabs").children) b.classList.toggle("active", b.dataset.key === key);
   renderFlow();
 }
@@ -156,11 +156,12 @@ function openReports(own) {
   const actions = new Map(Object.values(own).flat().map(item => [item.key, item]));
   actions.set("analysis", { title: T("Аналіз рахунку"), run: () => openBuilder(null, true) });
   actions.set("registers", { title: T("Регістри"), run: () => openRegisters() });
+  actions.set("reconcile", { title: T("Акт звірки за даними обліку"), run: openReconcile });
   actions.set("builder", { title: T("Звіт за рахунком"), run: () => openBuilder() });
   const groups = [
     [T("Стандартні бухгалтерські"), ["balance","analysis","journal","closing"]],
     [T("Банк і каса"), ["cash"]],
-    [T("Взаєморозрахунки"), []],
+    [T("Взаєморозрахунки"), ["reconcile"]],
     [T("Товари та матеріали"), []],
     [T("Основні засоби"), []],
     [T("Зарплата і кадри"), ["timesheet","esv"]],
@@ -340,7 +341,7 @@ async function openWork(name) {
   showLock();
   for (const id of ["time-saved", "esv-saved", "closing-saved"]) $(id).textContent = "";
   $("ledger-company").replaceChildren(new Option(T("Усі організації"), ""));
-  for (const id of ["closing-table", "order-result", "esv-table", "balance-table", "journal-table", "journal-pager", "journal-sum", "card-table", "analytics-table", "document-body", "rows-table", "tables", "rows-pager", "group", "tabs", "flow", "policy-sections", "policy-body", "time-body", "order-body"]) $(id).replaceChildren();
+  for (const id of ["closing-table", "order-result", "esv-table", "reconcile-table", "balance-table", "journal-table", "journal-pager", "journal-sum", "card-table", "analytics-table", "document-body", "rows-table", "tables", "rows-pager", "group", "tabs", "flow", "policy-sections", "policy-body", "time-body", "order-body"]) $(id).replaceChildren();
   Object.assign(timeView, { month: "", data: null, who: null, regimes: [], edit: null, leaves: [], leave: null });
   Object.assign(orderView, { year: "", data: null, edit: null, people: [], month: "" });
   Object.assign(policyView, { section: null, series: "", data: null, edit: null });
@@ -511,6 +512,38 @@ $("esv-xml-run").onclick = async () => {
   localStorage.setItem("esvxml:" + view.base, header);
   const saved = await load("esv_xml", { month, header, pit: $("esv-xml-pit").checked, title: T("Виберіть теку для файлів XML") });
   if (saved && saved.length) $("esv-saved").textContent = T("Збережено файлів: {}", saved.length);
+};
+
+// Акт звірки: лише читання проводок контрагента.
+async function openReconcile() {
+  enter("reconcile");
+  $("reconcile-table").replaceChildren();
+  $("reconcile-to").value = $("to").value || view.anchor || "";
+  $("reconcile-from").value = $("reconcile-to").value ? $("reconcile-to").value.slice(0, 4) + "-01-01" : "";
+  const parties = await load("reconcile_parties", {});
+  if (!parties || view.current !== "reconcile") return;
+  $("reconcile-party").replaceChildren(...parties.map(p => {
+    const option = el("option", p.title);
+    option.value = p.id;
+    return option;
+  }));
+  if (!parties.length) $("reconcile-table").append(el("p", T("У проводках немає контрагентів."), "hint"));
+}
+
+$("reconcile-form").onsubmit = async e => {
+  e.preventDefault();
+  const out = $("reconcile-table");
+  out.replaceChildren();
+  const found = await load("reconcile", { party: $("reconcile-party").value, from: $("reconcile-from").value, to: $("reconcile-to").value });
+  if (!found) return;
+  const head = [T("Дата"), T("Документ"), T("Рахунки"), T("Дебет"), T("Кредит")];
+  const total = (title, debit, credit) => ({ cells: ["", title, "", debit, credit] });
+  out.append(table(head, [
+    total(T("Сальдо на початок"), found.opening_debit, found.opening_credit),
+    ...found.rows.map(r => ({ cells: [r.date, r.document, r.accounts, r.debit, r.credit] })),
+    total(T("Обороти за період"), found.turnover_debit, found.turnover_credit),
+    total(T("Сальдо на кінець"), found.closing_debit, found.closing_credit),
+  ]], i => i >= 3));
 };
 
 function openEsv() {

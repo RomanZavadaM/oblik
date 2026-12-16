@@ -491,6 +491,25 @@ pub async fn esv_people(
 }
 
 #[tauri::command]
+pub async fn reconcile_parties(
+    s: State<'_, Bases>,
+    name: String,
+) -> R<Vec<oblik_core::ReconcileParty>> {
+    query(s, name, oblik_core::reconcile_parties).await
+}
+
+#[tauri::command]
+pub async fn reconcile(
+    s: State<'_, Bases>,
+    name: String,
+    party: String,
+    from: String,
+    to: String,
+) -> R<oblik_core::Reconciliation> {
+    query(s, name, move |c| oblik_core::reconcile(c, &party, &from, &to)).await
+}
+
+#[tauri::command]
 pub async fn pit_people(
     s: State<'_, Bases>,
     name: String,

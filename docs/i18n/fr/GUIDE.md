@@ -6,7 +6,9 @@
 
 Après un déplacement, retirez l’ancienne entrée de la liste. Le fichier reste intact. Ajoutez le fichier existant depuis son nouvel emplacement. Chaque copie peut avoir son propre nom.
 
-**[Version de test 0.11-r10](https://github.com/RomanZavadaM/oblik/releases/tag/v0.11-r10)** · Rapports
+**[Version de test 0.12-r3](https://github.com/RomanZavadaM/oblik/releases/tag/v0.12-r3)** · Rapports
+
+Rapports → Règlements → Rapprochement d’après la comptabilité : choisissez un tiers et une période pour voir le solde d’ouverture, les pièces au débit et au crédit, les mouvements et le solde de clôture des comptes 36, 37, 63 et 68 (compensé). Lecture seule ; ce n’est pas un document signé, vérifiez avant envoi.
 
 ESV → XML pour M.E.Doc (brouillon) : renseignez les coordonnées de l’entreprise et du signataire (JSON), choisissez Créer le XML et un dossier : le programme écrit le formulaire principal J0500111 et l’annexe 1 J0510111 du mois choisi (à partir de juillet 2026). Importez les fichiers dans M.E.Doc (Fichier → Importer → Importer des rapports) ; ajoutez l’annexe au paquet du formulaire principal. Employeurs ordinaires uniquement : les arrêts maladie et les personnes en situation de handicap exigent l’autorisation verified_cases, car M.E.Doc ne les a pas encore confirmés. L’impôt sur le revenu (annexe 4DF) n’est pas encore produit. Une personne doit vérifier et signer le rapport avant le dépôt. Avec la case « Ajouter l’impôt sur le revenu (annexe 4DF) », le programme produit aussi l’annexe 4DF J0510411 (calculé d’après le registre de l’impôt, payé d’après les règlements, prélèvement militaire). Le fichier n’est pas encore vérifié dans M.E.Doc ; une personne doit le contrôler avant le dépôt.
 

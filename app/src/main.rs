@@ -256,6 +256,8 @@ fn main() {
             data::export_workbook,
             data::esv_review,
             data::esv_people,
+            data::reconcile_parties,
+            data::reconcile,
             data::esv_xml,
             data::pit_people,
             data::closing_review,

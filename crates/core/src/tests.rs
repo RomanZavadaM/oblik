@@ -2825,3 +2825,39 @@ fn esv_xml_adds_pit_appendix_with_levy_and_settlements() {
     assert!(main.contains("<R064G3>1</R064G3>"));
     assert!(files[2].name.contains("J0510411"));
 }
+
+#[test]
+fn reconcile_collects_settlements_of_one_party() {
+    let (_dir, c) = base();
+    table(&c, 420, "Контрагенты", "Довідник", "ID Description:str");
+    c.execute_batch(
+        "INSERT INTO t420 VALUES (x'f1','Покупець'), (x'f2','Інший');
+         INSERT INTO ref VALUES (x'f2','Інший');
+         INSERT INTO account VALUES (x'36','361','Покупці',NULL,'361',0),
+             (x'63','631','Постачальники',NULL,'631',0);
+         INSERT INTO entry (period,doc,line,dt,ct,amount,active) VALUES
+             ('2025-12-20 10:00:00',x'a1',1,x'36',x'03',10000,1),
+             ('2026-01-10 10:00:00',x'a2',1,x'02',x'36',4000,1),
+             ('2026-01-20 10:00:00',x'a3',1,x'36',x'03',5000,1),
+             ('2026-01-25 10:00:00',x'a4',1,x'02',x'63',2000,1),
+             ('2026-01-26 10:00:00',x'a5',1,x'36',x'03',700,1),
+             ('2026-01-27 10:00:00',x'a6',1,x'36',x'03',900,0),
+             ('2026-02-05 10:00:00',x'a7',1,x'36',x'03',300,1);
+         INSERT INTO entry_dim VALUES
+             (x'a1',1,0,NULL,x'f1'), (x'a2',1,1,NULL,x'f1'), (x'a3',1,0,NULL,x'f1'),
+             (x'a4',1,1,NULL,x'f1'), (x'a5',1,0,NULL,x'f2'), (x'a6',1,0,NULL,x'f1'),
+             (x'a7',1,0,NULL,x'f1');",
+    )
+    .unwrap();
+    let parties = reconcile_parties(&c).unwrap();
+    assert_eq!(parties.len(), 2);
+    let act = reconcile(&c, "f1", "2026-01-01", "2026-01-31").unwrap();
+    assert_eq!(act.opening_debit, "100,00");
+    assert_eq!(act.rows.len(), 3);
+    assert_eq!(act.rows[0].accounts, "361");
+    assert_eq!(act.rows[0].credit, "40,00");
+    assert_eq!(act.turnover_debit, "50,00");
+    assert_eq!(act.turnover_credit, "60,00");
+    assert_eq!(act.closing_debit, "90,00");
+    assert_eq!(act.closing_credit, "");
+}

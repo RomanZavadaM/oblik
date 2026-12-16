@@ -1,5 +1,7 @@
 ## 🇺🇦 Українська
 
+- 0.12-r3 — Звіти → Взаєморозрахунки → «Акт звірки за даними обліку»: виберіть контрагента й період — сальдо на початок, документи з дебетом і кредитом, обороти й сальдо на кінець за рахунками 36, 37, 63 і 68 (згорнуто). Лише читання; це не підписаний акт, перевірте перед надсиланням.
+
 - 0.11-r10 — Тепер за прапорцем «Додати ПДФО (додаток 4ДФ)» програма складає й додаток 4ДФ J0510411 (нараховане з регістру ПДФО, виплачене з взаєморозрахунків, військовий збір). Файл ще не перевірено в M.E.Doc; перед поданням перевіряє людина.
 
 - 0.11-r9 — ЄСВ → «XML для M.E.Doc (чернетка)»: заповніть реквізити підприємства й підписанта (JSON), натисніть «Скласти XML» і виберіть теку: програма запише головну форму J0500111 і додаток 1 J0510111 за вибраний місяць (липень 2026 і пізніше). Файли імпортуються в M.E.Doc (Файл → Імпорт → Імпорт звітів); додаток додається в пачку з головною формою. Лише звичайний роботодавець: лікарняні й особи з інвалідністю потребують дозволу verified_cases, бо ще не підтверджені перевіркою M.E.Doc. ПДФО (додаток 4ДФ) програма поки не складає. Перед поданням звіт перевіряє й підписує людина.
@@ -79,6 +81,8 @@
 **Чому в списку два однакові номери?** Відкрийте «Банк і каса» → «Касова книга». Вкажіть початкову дату потрібного року й натисніть «Звірити номери». Навіть якщо вибрано лише березень, перевірка охопить увесь рік, окремо для кожного підприємства та виду ордера. Наприклад, серед номерів 001, 1 і 4 ви побачите два ордери з номером 1 і можливий пропуск 2–3. Натисніть номер або дату, щоб відкрити документ. Спочатку звірте його з паперовим примірником. Програма сама номерів не змінює.
 
 ## 🇬🇧 English
+
+- 0.12-r3 — Reports → Settlements → Reconciliation statement from the books: choose a counterparty and period to see the opening balance, documents with debit and credit, turnover and closing balance on accounts 36, 37, 63 and 68 (netted). Read-only; it is not a signed statement, check it before sending.
 
 - 0.11-r10 — With the “Add PIT (appendix 4DF)” checkbox the program now also writes appendix 4DF J0510411 (accrued from the PIT register, paid from settlements, military levy). The file has not yet been checked in M.E.Doc; a person must check it before filing.
 
@@ -160,6 +164,8 @@ Import creates a separate `.oblik` file. Changes there do not automatically upda
 
 ## 🇩🇪 Deutsch
 
+- 0.12-r3 — Berichte → Verrechnungen → Saldenabstimmung aus der Buchhaltung: Geschäftspartner und Zeitraum wählen, um Anfangssaldo, Belege mit Soll und Haben, Umsätze und Endsaldo der Konten 36, 37, 63 und 68 (verrechnet) zu sehen. Nur Lesen; keine unterzeichnete Abstimmung, vor dem Versand prüfen.
+
 - 0.11-r10 — Mit dem Kontrollkästchen „Einkommensteuer hinzufügen (Anlage 4DF)“ erstellt das Programm nun auch Anlage 4DF J0510411 (berechnet aus dem Steuerregister, gezahlt aus den Verrechnungen, Militärabgabe). Die Datei ist in M.E.Doc noch nicht geprüft; vor der Einreichung muss eine Person sie prüfen.
 
 - 0.11-r9 — ESV → XML für M.E.Doc (Entwurf): Unternehmens- und Unterzeichnerangaben (JSON) ausfüllen, XML erstellen wählen und einen Ordner angeben: Das Programm schreibt die Hauptform J0500111 und Anlage 1 J0510111 für den gewählten Monat (ab Juli 2026). Die Dateien in M.E.Doc importieren (Datei → Import → Berichte importieren); die Anlage zum Paket der Hauptform hinzufügen. Nur gewöhnliche Arbeitgeber: Krankengeld und Personen mit Behinderung benötigen die Freigabe verified_cases, weil M.E.Doc sie noch nicht bestätigt hat. Einkommensteuer (Anlage 4DF) erstellt das Programm noch nicht. Vor der Einreichung muss eine Person den Bericht prüfen und unterschreiben.
@@ -239,6 +245,8 @@ Der Import legt eine eigene Datei `.oblik` an. Änderungen darin aktualisieren `
 **Warum erscheint eine Nummer zweimal?** Unter Bank und Kasse das Kassenbuch öffnen, Startdatum wählen und Nummern prüfen. Auch bei einer Auswahl für März gilt das ganze Jahr je Unternehmen und Belegart. 001, 1 und 4 ergeben zweimal 1 und eine mögliche Lücke 2–3. Nummer oder Datum anklicken und mit dem Papierbeleg vergleichen. Die Nummern bleiben unverändert.
 
 ## 🇪🇸 Español
+
+- 0.12-r3 — Informes → Liquidaciones → Conciliación según la contabilidad: elija contraparte y período para ver el saldo inicial, los documentos con debe y haber, los movimientos y el saldo final de las cuentas 36, 37, 63 y 68 (neto). Solo lectura; no es un acta firmada, revísela antes de enviarla.
 
 - 0.11-r10 — Con la casilla «Añadir IRPF (anexo 4DF)» el programa genera también el anexo 4DF J0510411 (devengado del registro del impuesto, pagado de las liquidaciones, contribución militar). El archivo aún no se ha comprobado en M.E.Doc; una persona debe revisarlo antes de presentarlo.
 
@@ -320,6 +328,8 @@ La importación crea un archivo `.oblik` independiente. Los cambios no actualiza
 
 ## 🇫🇷 Français
 
+- 0.12-r3 — Rapports → Règlements → Rapprochement d’après la comptabilité : choisissez un tiers et une période pour voir le solde d’ouverture, les pièces au débit et au crédit, les mouvements et le solde de clôture des comptes 36, 37, 63 et 68 (compensé). Lecture seule ; ce n’est pas un document signé, vérifiez avant envoi.
+
 - 0.11-r10 — Avec la case « Ajouter l’impôt sur le revenu (annexe 4DF) », le programme produit aussi l’annexe 4DF J0510411 (calculé d’après le registre de l’impôt, payé d’après les règlements, prélèvement militaire). Le fichier n’est pas encore vérifié dans M.E.Doc ; une personne doit le contrôler avant le dépôt.
 
 - 0.11-r9 — ESV → XML pour M.E.Doc (brouillon) : renseignez les coordonnées de l’entreprise et du signataire (JSON), choisissez Créer le XML et un dossier : le programme écrit le formulaire principal J0500111 et l’annexe 1 J0510111 du mois choisi (à partir de juillet 2026). Importez les fichiers dans M.E.Doc (Fichier → Importer → Importer des rapports) ; ajoutez l’annexe au paquet du formulaire principal. Employeurs ordinaires uniquement : les arrêts maladie et les personnes en situation de handicap exigent l’autorisation verified_cases, car M.E.Doc ne les a pas encore confirmés. L’impôt sur le revenu (annexe 4DF) n’est pas encore produit. Une personne doit vérifier et signer le rapport avant le dépôt.
@@ -399,6 +409,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 **Pourquoi un numéro apparaît-il deux fois ?** Dans Banque et caisse, ouvrez le livre de caisse, choisissez une date de début et vérifiez les numéros. Même pour mars, le contrôle porte sur l’année entière par entreprise et type de pièce. Avec 001, 1 et 4, le 1 apparaît deux fois et 2–3 pourraient manquer. Cliquez sur le numéro ou la date et comparez avec le papier. Aucune renumérotation.
 
 ## 🇰🇷 한국어
+
+- 0.12-r3 — 보고서 → 정산 → 장부 기준 대사표: 거래처와 기간을 선택하면 계정 36, 37, 63, 68의 기초 잔액, 문서별 차변과 대변, 거래액, 기말 잔액(상계)을 봅니다. 읽기 전용이며 서명된 문서가 아니므로 보내기 전에 확인하세요.
 
 - 0.11-r10 — “소득세 추가(부록 4DF)” 체크박스를 선택하면 부록 4DF J0510411(소득세 등록부의 발생액, 정산의 지급액, 군사 부담금)도 만듭니다. 이 파일은 아직 M.E.Doc에서 검증되지 않았으므로 제출 전에 사람이 확인해야 합니다.
 
@@ -480,6 +492,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 
 ## 🇯🇵 日本語
 
+- 0.12-r3 — レポート → 債権債務 → 帳簿データによる残高確認表：取引先と期間を選ぶと、勘定36・37・63・68の期首残高、書類ごとの借方と貸方、取引高、期末残高（相殺表示）を確認できます。読み取り専用で署名済みの書類ではないため、送付前に確認してください。
+
 - 0.11-r10 — 「所得税を追加（付表4DF）」にチェックを入れると、付表4DF J0510411（所得税レジスターの計上額、精算からの支払額、軍事税）も作成します。このファイルはまだM.E.Docで確認されていないため、提出前に担当者が確認してください。
 
 - 0.11-r9 — ESV → M.E.Doc用XML（下書き）：会社と署名者の情報（JSON）を入力し、「XMLを作成」でフォルダーを選ぶと、選択した月（2026年7月以降）の主様式J0500111と付表1 J0510111を書き出します。M.E.Docでファイル → インポート → レポートのインポートでファイルを取り込み、付表は主様式と同じパッケージに追加します。通常の雇用主のみ対象です。傷病休暇と障害のある人はM.E.Docでまだ確認されていないためverified_casesの許可が必要です。所得税（付表4DF）はまだ作成しません。提出前に担当者が確認して署名してください。
@@ -559,6 +573,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 **同じ番号が二つあるのはなぜですか？** 銀行と現金から現金出納帳を開き、開始日を選んで番号を照合します。3月だけを選んでも会社・伝票種別ごとにその年全体を確認します。001、1、4なら1が二つ、2～3が欠番の候補です。番号か日付で開き原票と照合してください。番号は自動変更されません。
 
 ## 🇨🇳 简体中文
+
+- 0.12-r3 — 报表 → 往来结算 → 按账簿数据的对账单：选择往来单位和期间，查看账户 36、37、63、68 的期初余额、各单据借贷方、本期发生额和期末余额（抵销后）。只读；这不是签署文件，发送前请核对。
 
 - 0.11-r10 — 勾选“添加个税（附件 4DF）”后，程序还会生成附件 4DF J0510411（个税登记簿的应计额、结算中的已付额、军事税）。该文件尚未在 M.E.Doc 中验证，提交前须由人工检查。
 
