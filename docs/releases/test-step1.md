@@ -1,5 +1,7 @@
 ## 🇺🇦 Українська
 
+- 0.12-r6 — Виправлення: коментар та інші тексти без обмеження довжини документа, введеного в Oblik, тепер переносяться в копію 1С. Відмову «База змінилася» показано без зайвого тексту на початку.
+
 - 0.12-r4 — Кнопка «Excel (.xlsx)» зберігає той самий акт у книгу.
 
 - 0.12-r3 — Звіти → Взаєморозрахунки → «Акт звірки за даними обліку»: виберіть контрагента й період — сальдо на початок, документи з дебетом і кредитом, обороти й сальдо на кінець за рахунками 36, 37, 63 і 68 (згорнуто). Лише читання; це не підписаний акт, перевірте перед надсиланням.
@@ -83,6 +85,8 @@
 **Чому в списку два однакові номери?** Відкрийте «Банк і каса» → «Касова книга». Вкажіть початкову дату потрібного року й натисніть «Звірити номери». Навіть якщо вибрано лише березень, перевірка охопить увесь рік, окремо для кожного підприємства та виду ордера. Наприклад, серед номерів 001, 1 і 4 ви побачите два ордери з номером 1 і можливий пропуск 2–3. Натисніть номер або дату, щоб відкрити документ. Спочатку звірте його з паперовим примірником. Програма сама номерів не змінює.
 
 ## 🇬🇧 English
+
+- 0.12-r6 — Fix: the comment and other unlimited-length texts of a document entered in Oblik are now written into the 1C copy. The “base has changed” refusal no longer has a stray prefix.
 
 - 0.12-r4 — The “Excel (.xlsx)” button saves the same statement to a workbook.
 
@@ -168,6 +172,8 @@ Import creates a separate `.oblik` file. Changes there do not automatically upda
 
 ## 🇩🇪 Deutsch
 
+- 0.12-r6 — Korrektur: Kommentar und andere Texte unbegrenzter Länge eines in Oblik erfassten Belegs werden jetzt in die 1C-Kopie geschrieben. Die Ablehnung „Datenbank geändert“ hat keinen überflüssigen Vorspann mehr.
+
 - 0.12-r4 — Die Schaltfläche „Excel (.xlsx)“ speichert dieselbe Abstimmung als Arbeitsmappe.
 
 - 0.12-r3 — Berichte → Verrechnungen → Saldenabstimmung aus der Buchhaltung: Geschäftspartner und Zeitraum wählen, um Anfangssaldo, Belege mit Soll und Haben, Umsätze und Endsaldo der Konten 36, 37, 63 und 68 (verrechnet) zu sehen. Nur Lesen; keine unterzeichnete Abstimmung, vor dem Versand prüfen.
@@ -251,6 +257,8 @@ Der Import legt eine eigene Datei `.oblik` an. Änderungen darin aktualisieren `
 **Warum erscheint eine Nummer zweimal?** Unter Bank und Kasse das Kassenbuch öffnen, Startdatum wählen und Nummern prüfen. Auch bei einer Auswahl für März gilt das ganze Jahr je Unternehmen und Belegart. 001, 1 und 4 ergeben zweimal 1 und eine mögliche Lücke 2–3. Nummer oder Datum anklicken und mit dem Papierbeleg vergleichen. Die Nummern bleiben unverändert.
 
 ## 🇪🇸 Español
+
+- 0.12-r6 — Corrección: el comentario y otros textos sin límite de longitud de un documento introducido en Oblik ahora se escriben en la copia de 1C. El rechazo «la base ha cambiado» ya no lleva un prefijo sobrante.
 
 - 0.12-r4 — El botón «Excel (.xlsx)» guarda la misma conciliación en un libro.
 
@@ -336,6 +344,8 @@ La importación crea un archivo `.oblik` independiente. Los cambios no actualiza
 
 ## 🇫🇷 Français
 
+- 0.12-r6 — Correction : le commentaire et les autres textes sans limite de longueur d’une pièce saisie dans Oblik sont désormais écrits dans la copie 1C. Le refus « la base a changé » n’a plus de préfixe superflu.
+
 - 0.12-r4 — Le bouton « Excel (.xlsx) » enregistre le même rapprochement dans un classeur.
 
 - 0.12-r3 — Rapports → Règlements → Rapprochement d’après la comptabilité : choisissez un tiers et une période pour voir le solde d’ouverture, les pièces au débit et au crédit, les mouvements et le solde de clôture des comptes 36, 37, 63 et 68 (compensé). Lecture seule ; ce n’est pas un document signé, vérifiez avant envoi.
@@ -419,6 +429,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 **Pourquoi un numéro apparaît-il deux fois ?** Dans Banque et caisse, ouvrez le livre de caisse, choisissez une date de début et vérifiez les numéros. Même pour mars, le contrôle porte sur l’année entière par entreprise et type de pièce. Avec 001, 1 et 4, le 1 apparaît deux fois et 2–3 pourraient manquer. Cliquez sur le numéro ou la date et comparez avec le papier. Aucune renumérotation.
 
 ## 🇰🇷 한국어
+
+- 0.12-r6 — 수정: Oblik에서 입력한 문서의 설명 등 길이 제한 없는 텍스트가 이제 1C 복사본에 기록됩니다. ‘데이터베이스가 변경됨’ 거부 메시지의 불필요한 접두어를 없앴습니다.
 
 - 0.12-r4 — ‘Excel (.xlsx)’ 버튼은 같은 대사표를 통합 문서로 저장합니다.
 
@@ -504,6 +516,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 
 ## 🇯🇵 日本語
 
+- 0.12-r6 — 修正：Oblikで入力した書類のコメントなど長さ制限のないテキストが1Cのコピーに書き込まれるようになりました。「ベースが変更されました」の拒否表示から余分な前置きをなくしました。
+
 - 0.12-r4 — 「Excel (.xlsx)」ボタンで同じ確認表をブックに保存できます。
 
 - 0.12-r3 — レポート → 債権債務 → 帳簿データによる残高確認表：取引先と期間を選ぶと、勘定36・37・63・68の期首残高、書類ごとの借方と貸方、取引高、期末残高（相殺表示）を確認できます。読み取り専用で署名済みの書類ではないため、送付前に確認してください。
@@ -587,6 +601,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 **同じ番号が二つあるのはなぜですか？** 銀行と現金から現金出納帳を開き、開始日を選んで番号を照合します。3月だけを選んでも会社・伝票種別ごとにその年全体を確認します。001、1、4なら1が二つ、2～3が欠番の候補です。番号か日付で開き原票と照合してください。番号は自動変更されません。
 
 ## 🇨🇳 简体中文
+
+- 0.12-r6 — 修复：在 Oblik 中录入的单据的备注及其他不限长度的文本现在会写入 1C 副本。“数据库已更改”的拒绝提示不再带多余前缀。
 
 - 0.12-r4 — “Excel (.xlsx)”按钮将同一对账单保存为工作簿。
 

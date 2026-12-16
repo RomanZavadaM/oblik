@@ -171,10 +171,13 @@ impl Database {
 
     /// Окремий режим для копій. Без початкового відбитка запис заборонений.
     pub fn open_current(path: &Path, expected: Option<Revision>) -> io::Result<Self> {
-        let expected = expected.ok_or_else(|| broken("Немає відбитка джерела."))?;
+        let expected = expected.ok_or_else(|| {
+            io::Error::new(io::ErrorKind::InvalidData, "Немає відбитка джерела.")
+        })?;
         let mut db = Self::session(path, true)?;
         if db.revision()? != expected {
-            return Err(broken("База змінилася. Повторно відкрийте її."));
+            let message = "База змінилася. Повторно відкрийте її.";
+            return Err(io::Error::new(io::ErrorKind::InvalidData, message));
         }
         db.enable_write()
     }

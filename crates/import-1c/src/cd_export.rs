@@ -254,7 +254,7 @@ fn check_parts(base: &Connection, table: &Table, row: &Row) -> io::Result<()> {
                 | (FieldType::Fixed | FieldType::Varying, Value::Text(_)) => true,
                 (FieldType::Date, Value::Text(s)) => valid_date(s),
                 (FieldType::Binary, Value::Blob(id)) => id.len() == 16,
-                (FieldType::Text, Value::Text(s)) => s.is_empty(),
+                (FieldType::Text, Value::Text(_)) => true,
                 _ => false,
             };
             if !valid {
@@ -275,6 +275,27 @@ fn check_parts(base: &Connection, table: &Table, row: &Row) -> io::Result<()> {
         return Err(refuse("невідоме складене значення нового документа"));
     }
     Ok(())
+}
+
+/// Запис, що чекає вставки: таблиця, байти й тексти для сховища.
+type Pending<'a> = (&'a Table, Vec<u8>, Vec<(usize, String)>);
+
+/// Заповнені тексти без обмеження довжини (коментарі): номер поля й текст.
+/// У запис лягає лише посилання на сховище, тож пишуться вони окремо від решти значень.
+fn texts(table: &Table, row: &Row) -> Vec<(usize, String)> {
+    let mut found = Vec::new();
+    for (field, cell) in row.values() {
+        let name = format!("_{}", field.to_uppercase());
+        let Some(i) = table.field(&name) else {
+            continue;
+        };
+        if let (FieldType::Text, Value::Text(text)) = (table.fields[i].kind, cell) {
+            if !text.is_empty() {
+                found.push((i, text.clone()));
+            }
+        }
+    }
+    found
 }
 
 /// Пише одне значення Oblik у запис `.1CD`; чого не знає, те не чіпає.
@@ -657,7 +678,7 @@ impl Database {
         if taken {
             return Err(refuse("такий номер у копії 1С уже є"));
         }
-        let mut rows: Vec<(&Table, Vec<u8>)> = vec![(table, record)];
+        let mut rows: Vec<Pending> = vec![(table, record, texts(table, &row))];
 
         let owner = format!("{}_IDRREF", header.target);
         for part in sources(base, &format!("Document{kind}.*"))? {
@@ -694,7 +715,7 @@ impl Database {
                     &(i as u32 + 1).to_be_bytes(),
                 )?;
                 self.next_version(table, &mut record)?;
-                rows.push((table, record));
+                rows.push((table, record, texts(table, line)));
             }
         }
 
@@ -714,14 +735,24 @@ impl Database {
                 set(table, &mut record, "_POSTED", &[0])?;
                 set(table, &mut record, "_MARKED", &[0])?;
                 self.next_version(table, &mut record)?;
-                rows.push((table, record));
+                rows.push((table, record, texts(table, &values)));
             }
         }
         let count = rows.len();
-        for (table, row) in &rows {
+        for (table, row, _) in &rows {
             self.can_insert(table, row)?;
         }
-        for (table, row) in rows {
+        for (table, mut row, texts) in rows {
+            for (i, text) in texts {
+                let bytes: Vec<u8> = text.encode_utf16().flat_map(u16::to_le_bytes).collect();
+                let value = self.append_blob(table, &bytes)?;
+                let field = &table.fields[i];
+                let end = field.offset + field.size();
+                row[end - 8..end].copy_from_slice(&value);
+                if field.nullable {
+                    row[field.offset] = 1;
+                }
+            }
             self.insert_record(table, &row)?;
         }
         Ok(Some((number, count)))

@@ -6,7 +6,7 @@
 
 Entfernen Sie nach dem Verschieben den alten Listeneintrag. Die Datei bleibt erhalten. Fügen Sie die vorhandene Datei am neuen Pfad hinzu. Jede Kopie kann einen eigenen Namen erhalten.
 
-**[Testversion 0.12-r4](https://github.com/RomanZavadaM/oblik/releases/tag/v0.12-r4)** · Berichte
+**[Testversion 0.12-r6](https://github.com/RomanZavadaM/oblik/releases/tag/v0.12-r6)** · Berichte
 
 Berichte → Verrechnungen → Saldenabstimmung aus der Buchhaltung: Geschäftspartner und Zeitraum wählen, um Anfangssaldo, Belege mit Soll und Haben, Umsätze und Endsaldo der Konten 36, 37, 63 und 68 (verrechnet) zu sehen. Nur Lesen; keine unterzeichnete Abstimmung, vor dem Versand prüfen. Die Schaltfläche „Excel (.xlsx)“ speichert dieselbe Abstimmung als Arbeitsmappe.
 

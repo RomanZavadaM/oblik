@@ -6,7 +6,7 @@
 
 Si mueve el archivo, quite la entrada anterior de la lista. El archivo se conserva. Añada el archivo existente desde la nueva ruta. Puede registrar cada copia con un nombre distinto.
 
-**[Versión de prueba 0.12-r4](https://github.com/RomanZavadaM/oblik/releases/tag/v0.12-r4)** · Informes
+**[Versión de prueba 0.12-r6](https://github.com/RomanZavadaM/oblik/releases/tag/v0.12-r6)** · Informes
 
 Informes → Liquidaciones → Conciliación según la contabilidad: elija contraparte y período para ver el saldo inicial, los documentos con debe y haber, los movimientos y el saldo final de las cuentas 36, 37, 63 y 68 (neto). Solo lectura; no es un acta firmada, revísela antes de enviarla. El botón «Excel (.xlsx)» guarda la misma conciliación en un libro.
 

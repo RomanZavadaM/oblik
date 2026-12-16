@@ -293,6 +293,47 @@ impl Database {
         Ok(())
     }
 
+    /// Дописує значення в кінець сховища BLOB таблиці; повертає те, що лягає в поле:
+    /// номер першого блока й довжину в байтах. Вільні блоки повторно не використовуються.
+    pub(super) fn append_blob(&mut self, table: &Table, data: &[u8]) -> io::Result<[u8; 8]> {
+        const BLOCK: usize = 256;
+        const BODY: usize = BLOCK - 6;
+        let mut value = [0; 8];
+        if data.is_empty() {
+            return Ok(value);
+        }
+        if table.blob == 0 {
+            return Err(unsupported("у таблиці немає сховища текстів"));
+        }
+        let mut object = self.object(table.blob)?;
+        // нульовий блок зарезервований
+        let first = object.length.div_ceil(BLOCK as u64).max(1);
+        let count = data.len().div_ceil(BODY);
+        let start = u32::try_from(first).map_err(|_| unsupported("сховище текстів завелике"))?;
+        let mut out = Vec::with_capacity(count * BLOCK);
+        for (i, part) in data.chunks(BODY).enumerate() {
+            let next = if i + 1 < count {
+                start + i as u32 + 1
+            } else {
+                0
+            };
+            out.extend(next.to_le_bytes());
+            out.extend((part.len() as u16).to_le_bytes());
+            out.extend_from_slice(part);
+            out.resize((i + 1) * BLOCK, 0);
+        }
+        let at = first * BLOCK as u64;
+        let length = at + out.len() as u64;
+        let need = (length.div_ceil(PAGE as u64) as usize).saturating_sub(object.pages.len());
+        self.extend_object(table.blob, &mut object, need)?;
+        self.put_at(table.blob, 8, &offset(length)?.to_le_bytes())?;
+        object.length = length;
+        self.write(&object, at, &out)?;
+        value[..4].copy_from_slice(&start.to_le_bytes());
+        value[4..].copy_from_slice(&(data.len() as u32).to_le_bytes());
+        Ok(value)
+    }
+
     /// Нова порожня сторінка в кінці файла.
     fn append_page(&mut self) -> io::Result<u32> {
         let new = u32::try_from(self.pages).map_err(|_| unsupported("файл завеликий"))?;

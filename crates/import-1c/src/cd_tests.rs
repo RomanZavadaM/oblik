@@ -659,3 +659,39 @@ fn failed_revision_save_keeps_backup_and_blocks_retry() {
     let db = oblik_storage::open(&local).unwrap();
     assert_eq!(Revision::load(&db).unwrap(), initial);
 }
+
+#[test]
+fn appended_texts_are_read_back_and_old_ones_stay() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("copy.1CD");
+    std::fs::write(&path, accounting_sample()).unwrap();
+    let mut db = Database::open_rw(&path).unwrap();
+    let table = db
+        .tables()
+        .unwrap()
+        .into_iter()
+        .find(|t| t.name == "CONFIG")
+        .unwrap();
+    let before = db.object(table.blob).unwrap();
+    let mut old = vec![0; before.length as usize];
+    db.read(&before, 0, &mut old).unwrap();
+    // короткий текст, кілька блоків і більше за сторінку
+    let samples: Vec<Vec<u8>> = [14, 700, 3 * PAGE]
+        .iter()
+        .map(|n| (0..*n).map(|i| (i % 251) as u8).collect())
+        .collect();
+    let values: Vec<[u8; 8]> = samples
+        .iter()
+        .map(|data| db.append_blob(&table, data).unwrap())
+        .collect();
+    assert_eq!(db.append_blob(&table, &[]).unwrap(), [0; 8]);
+    drop(db);
+    let mut db = Database::open(&path).unwrap();
+    let blob = db.object(table.blob).unwrap();
+    for (value, data) in values.iter().zip(&samples) {
+        assert_eq!(&db.blob(&blob, value).unwrap(), data);
+    }
+    let mut kept = vec![0; old.len()];
+    db.read(&blob, 0, &mut kept).unwrap();
+    assert_eq!(kept, old);
+}
