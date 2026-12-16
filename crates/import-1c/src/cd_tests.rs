@@ -602,3 +602,60 @@ fn saved_revision_allows_next_session_only_on_updated_copy() {
     assert!(Database::open_current(&source, current).is_ok());
     assert!(Database::open_current(&source, initial).is_err());
 }
+
+/// Збій після запису в 1CD, до збереження відбитка: резерв лишається, повтор відхиляється,
+/// свіжий відбиток сам не приймається.
+#[test]
+fn failed_revision_save_keeps_backup_and_blocks_retry() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("copy.1CD");
+    let local = dir.path().join("test.oblik");
+    std::fs::write(&source, accounting_sample()).unwrap();
+    crate::import(&source, &local, &mut |_| {}).unwrap();
+    let original = std::fs::read(&source).unwrap();
+    let db = oblik_storage::open(&local).unwrap();
+    let initial = Revision::load(&db).unwrap();
+    db.execute_batch(
+        "INSERT INTO own_doc VALUES (randomblob(16), 'sample', '{}', '1');
+         CREATE TRIGGER fail_save BEFORE INSERT ON settings WHEN NEW.key = 'source.1cd.sha256'
+         BEGIN SELECT RAISE(ABORT, 'збій фіксації'); END;",
+    )
+    .unwrap();
+    drop(db);
+
+    let error = apply(&source, &local, false).unwrap_err().to_string();
+    assert!(error.contains("Запис перервано"), "{error}");
+    assert!(error.contains("збій фіксації"), "{error}");
+    let backups: Vec<_> = std::fs::read_dir(dir.path())
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| path.to_string_lossy().contains(".before-oblik-"))
+        .collect();
+    assert_eq!(backups.len(), 1);
+    assert!(error.contains(&backups[0].display().to_string()), "{error}");
+    assert_eq!(std::fs::read(&backups[0]).unwrap(), original);
+    let db = oblik_storage::open(&local).unwrap();
+    assert_eq!(Revision::load(&db).unwrap(), initial);
+
+    // Стан «у файл 1С записано, відбиток старий»: повтор не пише й не чіпає резерв.
+    db.execute_batch("DROP TRIGGER fail_save").unwrap();
+    drop(db);
+    let mut file = Database::open_current(&source, initial).unwrap();
+    let table = file
+        .tables()
+        .unwrap()
+        .into_iter()
+        .find(|t| t.name == "_ACC1")
+        .unwrap();
+    let key = id(1);
+    let field = ("_DESCRIPTION", "Зміна");
+    assert!(file.patch(&table, ("_IDRREF", &key), field).unwrap());
+    drop(file);
+    let written = std::fs::read(&source).unwrap();
+    let error = apply(&source, &local, false).unwrap_err();
+    assert!(error.to_string().contains("База змінилася"));
+    assert_eq!(std::fs::read(&source).unwrap(), written);
+    assert_eq!(std::fs::read(&backups[0]).unwrap(), original);
+    let db = oblik_storage::open(&local).unwrap();
+    assert_eq!(Revision::load(&db).unwrap(), initial);
+}
