@@ -258,6 +258,7 @@ fn main() {
             data::esv_people,
             data::reconcile_parties,
             data::reconcile,
+            data::reconcile_xlsx,
             data::esv_xml,
             data::pit_people,
             data::closing_review,

@@ -1,5 +1,5 @@
 //! Книги для аналізу. Текст з бази записується як inlineStr, формули не створюються.
-use crate::{esv_people, esv_review, pit_people, timesheet};
+use crate::{esv_people, esv_review, pit_people, reconcile, reconcile_parties, timesheet};
 use oblik_storage::rusqlite::Connection;
 use oblik_storage::{Error, Result};
 use std::fmt::Write;
@@ -445,6 +445,53 @@ pub fn esv_people_xlsx(c: &Connection, month: &str) -> Result<Vec<u8>> {
             3..11,
         );
     }
+    package(vec![sheet])
+}
+
+/// Акт звірки за даними обліку: ті самі рядки, що й на екрані.
+pub fn reconcile_xlsx(c: &Connection, party: &str, from: &str, to: &str) -> Result<Vec<u8>> {
+    let data = reconcile(c, party, from, to)?;
+    let name = reconcile_parties(c)?
+        .into_iter()
+        .find(|p| p.id == party)
+        .map(|p| p.title)
+        .unwrap_or_default();
+    let widths = [14, 60, 16, 18, 18];
+    let mut sheet = Sheet::new("Акт звірки", &widths);
+    let period = format!("{} - {}", crate::date_ua(from), crate::date_ua(to));
+    sheet.line(&["Акт звірки за даними обліку", &name, &period], 0..0);
+    sheet.line(&["Дата", "Документ", "Рахунки", "Дебет", "Кредит"], 0..0);
+    let total = |title, debit, credit| ["", title, "", debit, credit];
+    let opening = total(
+        "Сальдо на початок",
+        &data.opening_debit,
+        &data.opening_credit,
+    );
+    sheet.line(&opening, 3..5);
+    for row in &data.rows {
+        sheet.line(
+            &[
+                &row.date,
+                &row.document,
+                &row.accounts,
+                &row.debit,
+                &row.credit,
+            ],
+            3..5,
+        );
+    }
+    let turnover = total(
+        "Обороти за період",
+        &data.turnover_debit,
+        &data.turnover_credit,
+    );
+    sheet.line(&turnover, 3..5);
+    let closing = total(
+        "Сальдо на кінець",
+        &data.closing_debit,
+        &data.closing_credit,
+    );
+    sheet.line(&closing, 3..5);
     package(vec![sheet])
 }
 

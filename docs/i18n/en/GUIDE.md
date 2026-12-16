@@ -6,9 +6,9 @@
 
 After moving a file, remove the old entry from the list. This leaves the file intact. Choose Add existing and select the new path. You can register each copy under a separate name.
 
-**[Test release 0.12-r3](https://github.com/RomanZavadaM/oblik/releases/tag/v0.12-r3)** · Reports
+**[Test release 0.12-r4](https://github.com/RomanZavadaM/oblik/releases/tag/v0.12-r4)** · Reports
 
-Reports → Settlements → Reconciliation statement from the books: choose a counterparty and period to see the opening balance, documents with debit and credit, turnover and closing balance on accounts 36, 37, 63 and 68 (netted). Read-only; it is not a signed statement, check it before sending.
+Reports → Settlements → Reconciliation statement from the books: choose a counterparty and period to see the opening balance, documents with debit and credit, turnover and closing balance on accounts 36, 37, 63 and 68 (netted). Read-only; it is not a signed statement, check it before sending. The “Excel (.xlsx)” button saves the same statement to a workbook.
 
 ESV → XML for M.E.Doc (draft): fill in the company and signatory details (JSON), choose Create XML and pick a folder: the program writes the main form J0500111 and appendix 1 J0510111 for the selected month (July 2026 onward). Import the files in M.E.Doc (File → Import → Import reports); add the appendix to the package with the main form. Ordinary employers only: sick leave and persons with disability need the verified_cases permission because M.E.Doc checks have not confirmed them yet. PIT (appendix 4DF) is not produced yet. A person must check and sign the report before filing. With the “Add PIT (appendix 4DF)” checkbox the program now also writes appendix 4DF J0510411 (accrued from the PIT register, paid from settlements, military levy). The file has not yet been checked in M.E.Doc; a person must check it before filing.
 

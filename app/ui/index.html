@@ -115,6 +115,8 @@
       <label>З <input type="date" id="reconcile-from" required></label>
       <label>по <input type="date" id="reconcile-to" required></label>
       <button type="submit">Сформувати</button>
+      <button type="button" id="reconcile-xlsx">Excel (.xlsx)</button>
+      <span class="hint" role="status" id="reconcile-saved"></span>
     </form>
     <p class="hint">Дані обліку за рахунками 36, 37, 63 і 68; сальдо згорнуте. Це не підписаний акт: перед надсиланням перевірте.</p>
     <div class="scroll" id="reconcile-table" aria-live="polite"></div>

@@ -2860,4 +2860,7 @@ fn reconcile_collects_settlements_of_one_party() {
     assert_eq!(act.turnover_credit, "60,00");
     assert_eq!(act.closing_debit, "90,00");
     assert_eq!(act.closing_credit, "");
+    let book = reconcile_xlsx(&c, "f1", "2026-01-01", "2026-01-31").unwrap();
+    assert!(book.starts_with(b"PK\x03\x04"));
+    assert!(reconcile_xlsx(&c, "f1", "2026-13", "2026-01-31").is_err());
 }

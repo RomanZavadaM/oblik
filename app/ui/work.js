@@ -339,7 +339,7 @@ async function openWork(name) {
   $("title").textContent = name;
   $("lock").textContent = "";
   showLock();
-  for (const id of ["time-saved", "esv-saved", "closing-saved"]) $(id).textContent = "";
+  for (const id of ["time-saved", "esv-saved", "closing-saved", "reconcile-saved"]) $(id).textContent = "";
   $("ledger-company").replaceChildren(new Option(T("Усі організації"), ""));
   for (const id of ["closing-table", "order-result", "esv-table", "reconcile-table", "balance-table", "journal-table", "journal-pager", "journal-sum", "card-table", "analytics-table", "document-body", "rows-table", "tables", "rows-pager", "group", "tabs", "flow", "policy-sections", "policy-body", "time-body", "order-body"]) $(id).replaceChildren();
   Object.assign(timeView, { month: "", data: null, who: null, regimes: [], edit: null, leaves: [], leave: null });
@@ -544,6 +544,14 @@ $("reconcile-form").onsubmit = async e => {
     total(T("Обороти за період"), found.turnover_debit, found.turnover_credit),
     total(T("Сальдо на кінець"), found.closing_debit, found.closing_credit),
   ], i => i >= 3));
+};
+
+$("reconcile-xlsx").onclick = async () => {
+  const status = $("reconcile-saved");
+  status.textContent = "";
+  if (!$("reconcile-form").reportValidity()) return;
+  const done = await load("reconcile_xlsx", { party: $("reconcile-party").value, from: $("reconcile-from").value, to: $("reconcile-to").value, title: T("Зберегти книгу Excel") });
+  if (done) status.textContent = T("Збережено в таблицю.");
 };
 
 function openEsv() {

@@ -513,6 +513,43 @@ pub async fn reconcile(
 }
 
 #[tauri::command]
+pub async fn reconcile_xlsx(
+    app: AppHandle,
+    s: State<'_, Bases>,
+    name: String,
+    party: String,
+    from: String,
+    to: String,
+    title: String,
+) -> R<bool> {
+    let suggested = safe_file_name(&format!("Акт_звірки_{from}_{to}"));
+    let Some(target) = app
+        .dialog()
+        .file()
+        .set_title(title)
+        .set_file_name(format!("{suggested}.xlsx"))
+        .add_filter("Excel", &["xlsx"])
+        .blocking_save_file()
+    else {
+        return Ok(false);
+    };
+    let path = target.into_path().map_err(err)?;
+    if !path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("xlsx"))
+    {
+        return Err("Потрібне розширення .xlsx".into());
+    }
+    let bytes = query(s, name, move |c| {
+        oblik_core::reconcile_xlsx(c, &party, &from, &to)
+    })
+    .await?;
+    std::fs::write(path, bytes).map_err(err)?;
+    Ok(true)
+}
+
+#[tauri::command]
 pub async fn pit_people(
     s: State<'_, Bases>,
     name: String,

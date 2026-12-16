@@ -1,5 +1,7 @@
 ## 🇺🇦 Українська
 
+- 0.12-r4 — Кнопка «Excel (.xlsx)» зберігає той самий акт у книгу.
+
 - 0.12-r3 — Звіти → Взаєморозрахунки → «Акт звірки за даними обліку»: виберіть контрагента й період — сальдо на початок, документи з дебетом і кредитом, обороти й сальдо на кінець за рахунками 36, 37, 63 і 68 (згорнуто). Лише читання; це не підписаний акт, перевірте перед надсиланням.
 
 - 0.11-r10 — Тепер за прапорцем «Додати ПДФО (додаток 4ДФ)» програма складає й додаток 4ДФ J0510411 (нараховане з регістру ПДФО, виплачене з взаєморозрахунків, військовий збір). Файл ще не перевірено в M.E.Doc; перед поданням перевіряє людина.
@@ -81,6 +83,8 @@
 **Чому в списку два однакові номери?** Відкрийте «Банк і каса» → «Касова книга». Вкажіть початкову дату потрібного року й натисніть «Звірити номери». Навіть якщо вибрано лише березень, перевірка охопить увесь рік, окремо для кожного підприємства та виду ордера. Наприклад, серед номерів 001, 1 і 4 ви побачите два ордери з номером 1 і можливий пропуск 2–3. Натисніть номер або дату, щоб відкрити документ. Спочатку звірте його з паперовим примірником. Програма сама номерів не змінює.
 
 ## 🇬🇧 English
+
+- 0.12-r4 — The “Excel (.xlsx)” button saves the same statement to a workbook.
 
 - 0.12-r3 — Reports → Settlements → Reconciliation statement from the books: choose a counterparty and period to see the opening balance, documents with debit and credit, turnover and closing balance on accounts 36, 37, 63 and 68 (netted). Read-only; it is not a signed statement, check it before sending.
 
@@ -164,6 +168,8 @@ Import creates a separate `.oblik` file. Changes there do not automatically upda
 
 ## 🇩🇪 Deutsch
 
+- 0.12-r4 — Die Schaltfläche „Excel (.xlsx)“ speichert dieselbe Abstimmung als Arbeitsmappe.
+
 - 0.12-r3 — Berichte → Verrechnungen → Saldenabstimmung aus der Buchhaltung: Geschäftspartner und Zeitraum wählen, um Anfangssaldo, Belege mit Soll und Haben, Umsätze und Endsaldo der Konten 36, 37, 63 und 68 (verrechnet) zu sehen. Nur Lesen; keine unterzeichnete Abstimmung, vor dem Versand prüfen.
 
 - 0.11-r10 — Mit dem Kontrollkästchen „Einkommensteuer hinzufügen (Anlage 4DF)“ erstellt das Programm nun auch Anlage 4DF J0510411 (berechnet aus dem Steuerregister, gezahlt aus den Verrechnungen, Militärabgabe). Die Datei ist in M.E.Doc noch nicht geprüft; vor der Einreichung muss eine Person sie prüfen.
@@ -245,6 +251,8 @@ Der Import legt eine eigene Datei `.oblik` an. Änderungen darin aktualisieren `
 **Warum erscheint eine Nummer zweimal?** Unter Bank und Kasse das Kassenbuch öffnen, Startdatum wählen und Nummern prüfen. Auch bei einer Auswahl für März gilt das ganze Jahr je Unternehmen und Belegart. 001, 1 und 4 ergeben zweimal 1 und eine mögliche Lücke 2–3. Nummer oder Datum anklicken und mit dem Papierbeleg vergleichen. Die Nummern bleiben unverändert.
 
 ## 🇪🇸 Español
+
+- 0.12-r4 — El botón «Excel (.xlsx)» guarda la misma conciliación en un libro.
 
 - 0.12-r3 — Informes → Liquidaciones → Conciliación según la contabilidad: elija contraparte y período para ver el saldo inicial, los documentos con debe y haber, los movimientos y el saldo final de las cuentas 36, 37, 63 y 68 (neto). Solo lectura; no es un acta firmada, revísela antes de enviarla.
 
@@ -328,6 +336,8 @@ La importación crea un archivo `.oblik` independiente. Los cambios no actualiza
 
 ## 🇫🇷 Français
 
+- 0.12-r4 — Le bouton « Excel (.xlsx) » enregistre le même rapprochement dans un classeur.
+
 - 0.12-r3 — Rapports → Règlements → Rapprochement d’après la comptabilité : choisissez un tiers et une période pour voir le solde d’ouverture, les pièces au débit et au crédit, les mouvements et le solde de clôture des comptes 36, 37, 63 et 68 (compensé). Lecture seule ; ce n’est pas un document signé, vérifiez avant envoi.
 
 - 0.11-r10 — Avec la case « Ajouter l’impôt sur le revenu (annexe 4DF) », le programme produit aussi l’annexe 4DF J0510411 (calculé d’après le registre de l’impôt, payé d’après les règlements, prélèvement militaire). Le fichier n’est pas encore vérifié dans M.E.Doc ; une personne doit le contrôler avant le dépôt.
@@ -409,6 +419,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 **Pourquoi un numéro apparaît-il deux fois ?** Dans Banque et caisse, ouvrez le livre de caisse, choisissez une date de début et vérifiez les numéros. Même pour mars, le contrôle porte sur l’année entière par entreprise et type de pièce. Avec 001, 1 et 4, le 1 apparaît deux fois et 2–3 pourraient manquer. Cliquez sur le numéro ou la date et comparez avec le papier. Aucune renumérotation.
 
 ## 🇰🇷 한국어
+
+- 0.12-r4 — ‘Excel (.xlsx)’ 버튼은 같은 대사표를 통합 문서로 저장합니다.
 
 - 0.12-r3 — 보고서 → 정산 → 장부 기준 대사표: 거래처와 기간을 선택하면 계정 36, 37, 63, 68의 기초 잔액, 문서별 차변과 대변, 거래액, 기말 잔액(상계)을 봅니다. 읽기 전용이며 서명된 문서가 아니므로 보내기 전에 확인하세요.
 
@@ -492,6 +504,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 
 ## 🇯🇵 日本語
 
+- 0.12-r4 — 「Excel (.xlsx)」ボタンで同じ確認表をブックに保存できます。
+
 - 0.12-r3 — レポート → 債権債務 → 帳簿データによる残高確認表：取引先と期間を選ぶと、勘定36・37・63・68の期首残高、書類ごとの借方と貸方、取引高、期末残高（相殺表示）を確認できます。読み取り専用で署名済みの書類ではないため、送付前に確認してください。
 
 - 0.11-r10 — 「所得税を追加（付表4DF）」にチェックを入れると、付表4DF J0510411（所得税レジスターの計上額、精算からの支払額、軍事税）も作成します。このファイルはまだM.E.Docで確認されていないため、提出前に担当者が確認してください。
@@ -573,6 +587,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 **同じ番号が二つあるのはなぜですか？** 銀行と現金から現金出納帳を開き、開始日を選んで番号を照合します。3月だけを選んでも会社・伝票種別ごとにその年全体を確認します。001、1、4なら1が二つ、2～3が欠番の候補です。番号か日付で開き原票と照合してください。番号は自動変更されません。
 
 ## 🇨🇳 简体中文
+
+- 0.12-r4 — “Excel (.xlsx)”按钮将同一对账单保存为工作簿。
 
 - 0.12-r3 — 报表 → 往来结算 → 按账簿数据的对账单：选择往来单位和期间，查看账户 36、37、63、68 的期初余额、各单据借贷方、本期发生额和期末余额（抵销后）。只读；这不是签署文件，发送前请核对。
 

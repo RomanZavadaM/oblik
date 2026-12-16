@@ -93,8 +93,8 @@ pub use timesheet::{
 };
 pub use transfer::{transfer, Skipped, Transfer};
 pub use xlsx::{
-    closing_xlsx, esv_people_xlsx, esv_xlsx, pit_people_xlsx, register_xlsx, time_xlsx,
-    turnover_xlsx,
+    closing_xlsx, esv_people_xlsx, esv_xlsx, pit_people_xlsx, reconcile_xlsx, register_xlsx,
+    time_xlsx, turnover_xlsx,
 };
 
 use oblik_storage::rusqlite::{types::Value, types::ValueRef, Connection, OptionalExtension};
