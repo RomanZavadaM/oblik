@@ -6,7 +6,7 @@
 
 Après un déplacement, retirez l’ancienne entrée de la liste. Le fichier reste intact. Ajoutez le fichier existant depuis son nouvel emplacement. Chaque copie peut avoir son propre nom.
 
-**[Version de test 0.12-r6](https://github.com/RomanZavadaM/oblik/releases/tag/v0.12-r6)** · Rapports
+**[Version de test 0.12-r7](https://github.com/RomanZavadaM/oblik/releases/tag/v0.12-r7)** · Rapports
 
 Rapports → Règlements → Rapprochement d’après la comptabilité : choisissez un tiers et une période pour voir le solde d’ouverture, les pièces au débit et au crédit, les mouvements et le solde de clôture des comptes 36, 37, 63 et 68 (compensé). Lecture seule ; ce n’est pas un document signé, vérifiez avant envoi. Le bouton « Excel (.xlsx) » enregistre le même rapprochement dans un classeur.
 

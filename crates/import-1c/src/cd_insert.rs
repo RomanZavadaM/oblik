@@ -109,20 +109,23 @@ fn leaf_page(old: &[u8], entries: &[(Vec<u8>, u32)], length: usize) -> io::Resul
     }
     let mut table = Vec::new();
     let mut tail: Vec<&[u8]> = Vec::new();
-    let mut previous: Option<&[u8]> = None;
+    // попередній ключ і скільки його байтів записано: кінцеві нулі не записуються
+    let mut previous: Option<(&[u8], usize)> = None;
     for (key, record) in entries {
         let zeros = key.iter().rev().take_while(|b| **b == 0).count();
         let right = zeros.min(right_mask);
-        let left = previous.map_or(0, |p| {
+        // Спільний початок не заходить у незаписані нулі попереднього ключа: 1С так не робить,
+        // а chdbfl вважає інше кодування неузгодженістю даних та індексів.
+        let left = previous.map_or(0, |(p, stored)| {
             let same = key.iter().zip(p).take_while(|(a, b)| a == b).count();
-            same.min(length - right).min(left_mask)
+            same.min(length - right).min(stored).min(left_mask)
         });
         let entry = u64::from(*record)
             | (left as u64) << record_bits
             | (right as u64) << (record_bits + left_bits);
         table.extend_from_slice(&entry.to_le_bytes()[..size]);
         tail.push(&key[left..length - right]);
-        previous = Some(key);
+        previous = Some((key, length - right));
     }
     let keys: usize = tail.iter().map(|k| k.len()).sum();
     let spare = PAGE

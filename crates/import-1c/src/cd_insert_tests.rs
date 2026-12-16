@@ -487,3 +487,19 @@ fn detects_incomplete_index_and_free_list_cycle() {
     let err = db.verify_table(&t).unwrap_err();
     assert!(err.to_string().contains("цикл"));
 }
+
+/// Ліва частина ключа не бере з попереднього його кінцевих нулів: їх у сторінці немає.
+/// Саме так кодує 1С; інакше chdbfl бачить неузгодженість даних та індексів.
+#[test]
+fn shared_prefix_stops_before_trailing_zeros_of_previous_key() {
+    // Дата 2026-06-05 18:00:00 і та сама мить на секунду пізніше.
+    let first = vec![0x20, 0x26, 0x06, 0x05, 0x18, 0, 0];
+    let second = vec![0x20, 0x26, 0x06, 0x05, 0x18, 0, 1];
+    let entries = vec![(first.clone(), 1), (second.clone(), 2)];
+    let page = leaf_page(&empty_leaf(0xffff), &entries, 7).unwrap();
+    assert_eq!(leaf_entries(&page, 7).unwrap(), entries);
+    // елемент: номер (16 біт), скільки взято з попереднього (8), скільки нулів у кінці (8)
+    let at = LEAF_HEADER + 4;
+    let entry = u32::from_le_bytes([page[at], page[at + 1], page[at + 2], page[at + 3]]);
+    assert_eq!(((entry >> 16) & 0xff, entry >> 24), (5, 0));
+}
