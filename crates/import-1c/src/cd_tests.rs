@@ -695,3 +695,63 @@ fn appended_texts_are_read_back_and_old_ones_stay() {
     db.read(&blob, 0, &mut kept).unwrap();
     assert_eq!(kept, old);
 }
+
+/// Запис вибраних: у звіті лише вибраний документ із власною причиною відмови;
+/// порожній чи застарілий вибір відхиляється без резерву й без запису.
+#[test]
+fn selected_documents_report_only_the_choice_and_reject_stale_one() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("copy.1CD");
+    let local = dir.path().join("test.oblik");
+    std::fs::write(&source, accounting_sample()).unwrap();
+    crate::import(&source, &local, &mut |_| {}).unwrap();
+    let original = std::fs::read(&source).unwrap();
+    let db = oblik_storage::open(&local).unwrap();
+    oblik_storage::objects(&db).unwrap();
+    db.execute_batch(
+        "INSERT INTO src_table VALUES (9001,'Document9001','Проба','Проба','Документ',0);
+         INSERT INTO object VALUES (x'11111111111111111111111111111111', 9001),
+             (x'22222222222222222222222222222222', 9001);
+         INSERT INTO ref VALUES (x'11111111111111111111111111111111', 'Перший'),
+             (x'22222222222222222222222222222222', 'Другий');
+         INSERT INTO own_doc VALUES (x'11111111111111111111111111111111', 'Проба', '{}', '1'),
+             (x'22222222222222222222222222222222', 'Проба', '{}', '2');",
+    )
+    .unwrap();
+    drop(db);
+    let backups = || {
+        std::fs::read_dir(dir.path())
+            .unwrap()
+            .filter(|e| {
+                let name = e.as_ref().unwrap().file_name();
+                name.to_string_lossy().contains(".before-oblik-")
+            })
+            .count()
+    };
+    let choices = export_choices(&local).unwrap();
+    assert_eq!(choices.len(), 2);
+    let first = choices.iter().find(|c| c.1.starts_with("Перший")).unwrap();
+
+    let error = apply_selected(&source, &local, false, &[]).unwrap_err();
+    assert!(error.to_string().contains("Перевірте вибір"), "{error}");
+    assert_eq!(backups(), 0);
+
+    let db = oblik_storage::open(&local).unwrap();
+    db.execute_batch("UPDATE own_doc SET input = '{\"a\":1}' WHERE saved = '1'")
+        .unwrap();
+    drop(db);
+    let error = apply_selected(&source, &local, false, &[first.0.clone()]).unwrap_err();
+    assert!(error.to_string().contains("змінилися"), "{error}");
+    assert_eq!(backups(), 0);
+    assert_eq!(std::fs::read(&source).unwrap(), original);
+
+    let choices = export_choices(&local).unwrap();
+    let second = choices.iter().find(|c| c.1.starts_with("Другий")).unwrap();
+    let done = apply_selected(&source, &local, false, &[second.0.clone()]).unwrap();
+    assert_eq!(done.completed, 0);
+    assert_eq!(done.lines.len(), 1, "{:?}", done.lines);
+    assert_eq!(done.lines[0].0, "Другий");
+    assert!(done.lines[0].1.starts_with("не перенесено"), "{:?}", done.lines);
+    assert_eq!(backups(), 1);
+    assert_eq!(std::fs::read(&source).unwrap(), original);
+}
