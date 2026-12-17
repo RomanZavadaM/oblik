@@ -1,0 +1,13 @@
+<style>@page { size: A4 portrait; margin: 12mm; }</style>
+<h1>Акт звірки взаємних розрахунків<br><small>за період з {{from}} по {{to}}</small></h1>
+<p>{{#org}}<b>{{org}}</b> і {{/org}}<b>{{partner}}</b>. Стан взаємних розрахунків за даними обліку (рахунки 36, 37, 63 і 68, згорнуто):</p>
+<table class="grid">
+<thead><tr><th>Дата</th><th>Документ</th><th>Рахунки</th><th>Дебет</th><th>Кредит</th></tr></thead>
+<tr><td colspan="3"><b>Сальдо на початок</b></td><td class="num">{{opening_debit}}</td><td class="num">{{opening_credit}}</td></tr>
+{{#rows}}<tr><td>{{date}}</td><td>{{document}}</td><td>{{accounts}}</td><td class="num">{{debit}}</td><td class="num">{{credit}}</td></tr>{{/rows}}
+<tr><td colspan="3"><b>Обороти за період</b></td><td class="num">{{turnover_debit}}</td><td class="num">{{turnover_credit}}</td></tr>
+<tr><td colspan="3"><b>Сальдо на кінець</b></td><td class="num">{{closing_debit}}</td><td class="num">{{closing_credit}}</td></tr>
+</table>
+<p>{{#closing}}Станом на {{to}} сальдо: {{closing}}.{{/closing}}{{^closing}}Станом на {{to}} заборгованості немає.{{/closing}}</p>
+<div class="columns"><div><p><b>{{#org}}{{org}}{{/org}}</b></p><p class="sign"><span class="line"></span></p><p>М. П.</p></div>
+<div><p><b>{{partner}}</b></p><p class="sign"><span class="line"></span></p><p>М. П.</p></div></div>

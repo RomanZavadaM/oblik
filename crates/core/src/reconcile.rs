@@ -2,6 +2,7 @@
 //! Лише читання; сальдо згорнуте за всіма рахунками 36, 37, 63 і 68.
 use crate::{check_date, date_ua, hex, money, presentation, unhex};
 use oblik_storage::rusqlite::{Connection, OptionalExtension};
+use crate::print::template::{render, Data};
 use oblik_storage::Result;
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -128,4 +129,57 @@ pub fn reconcile(c: &Connection, party: &str, from: &str, to: &str) -> Result<Re
         closing_debit: money(closing.max(0)),
         closing_credit: money((-closing).max(0)),
     })
+}
+
+/// Назва підприємства бази: одна база — одне підприємство; якщо їх кілька, не вгадуємо.
+fn organization(c: &Connection) -> Result<String> {
+    let mut q = c.prepare(
+        "SELECT o.id FROM object o JOIN src_table t ON t.id = o.table_id
+         WHERE t.name = 'Организации' LIMIT 2",
+    )?;
+    let ids: Vec<Vec<u8>> = q
+        .query_map([], |r| r.get(0))?
+        .collect::<std::result::Result<_, _>>()?;
+    match ids.as_slice() {
+        [id] => presentation(c, id),
+        _ => Ok(String::new()),
+    }
+}
+
+/// Друкована форма акта: ті самі рядки, що й на екрані, і місця для підписів.
+pub fn reconcile_form(c: &Connection, party: &str, from: &str, to: &str) -> Result<String> {
+    let act = reconcile(c, party, from, to)?;
+    let partner = presentation(c, &unhex(party)?)?;
+    let rows = act
+        .rows
+        .iter()
+        .map(|r| {
+            let mut row = Data::default();
+            row.set("date", r.date.as_str())
+                .set("document", r.document.as_str())
+                .set("accounts", r.accounts.as_str())
+                .set("debit", r.debit.as_str())
+                .set("credit", r.credit.as_str());
+            row
+        })
+        .collect();
+    let closing = match (act.closing_debit.as_str(), act.closing_credit.as_str()) {
+        ("", "") => String::new(),
+        (debit, "") => format!("дебет {debit}"),
+        (_, credit) => format!("кредит {credit}"),
+    };
+    let mut data = Data::default();
+    data.list("rows", rows)
+        .set("from", date_ua(from))
+        .set("to", date_ua(to))
+        .set("org", organization(c)?)
+        .set("partner", partner)
+        .set("opening_debit", act.opening_debit)
+        .set("opening_credit", act.opening_credit)
+        .set("turnover_debit", act.turnover_debit)
+        .set("turnover_credit", act.turnover_credit)
+        .set("closing_debit", act.closing_debit)
+        .set("closing_credit", act.closing_credit)
+        .set("closing", closing);
+    render(include_str!("../forms/reconcile_report.html"), &data)
 }

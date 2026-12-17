@@ -513,6 +513,20 @@ pub async fn reconcile(
 }
 
 #[tauri::command]
+pub async fn reconcile_form(
+    s: State<'_, Bases>,
+    name: String,
+    party: String,
+    from: String,
+    to: String,
+) -> R<String> {
+    query(s, name, move |c| {
+        oblik_core::reconcile_form(c, &party, &from, &to)
+    })
+    .await
+}
+
+#[tauri::command]
 pub async fn reconcile_xlsx(
     app: AppHandle,
     s: State<'_, Bases>,

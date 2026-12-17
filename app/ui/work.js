@@ -546,6 +546,21 @@ $("reconcile-form").onsubmit = async e => {
   ], i => i >= 3));
 };
 
+// Друкована форма складається з проводок щоразу; правки її тут не зберігаються.
+$("reconcile-print").onclick = async () => {
+  if (!$("reconcile-form").reportValidity()) return;
+  const html = await load("reconcile_form", { party: $("reconcile-party").value, from: $("reconcile-from").value, to: $("reconcile-to").value });
+  if (!html) return;
+  Object.assign(sheet, { id: null, form: null, before: null, edited: false, changed: false });
+  $("paper").innerHTML = html;
+  $("print-own").hidden = true;
+  $("print-error").textContent = "";
+  printState();
+  $("print-edit").hidden = true;
+  $("print").hidden = false;
+  document.body.classList.add("printing");
+};
+
 $("reconcile-xlsx").onclick = async () => {
   const status = $("reconcile-saved");
   status.textContent = "";

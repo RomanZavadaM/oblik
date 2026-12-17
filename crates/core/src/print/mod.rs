@@ -3,7 +3,7 @@ mod data;
 mod generic;
 mod hours;
 mod record;
-mod template;
+pub(crate) mod template;
 mod words;
 
 use crate::{links, unhex};
