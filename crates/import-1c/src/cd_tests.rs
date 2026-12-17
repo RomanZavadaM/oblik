@@ -751,7 +751,11 @@ fn selected_documents_report_only_the_choice_and_reject_stale_one() {
     assert_eq!(done.completed, 0);
     assert_eq!(done.lines.len(), 1, "{:?}", done.lines);
     assert_eq!(done.lines[0].0, "Другий");
-    assert!(done.lines[0].1.starts_with("не перенесено"), "{:?}", done.lines);
+    assert!(
+        done.lines[0].1.starts_with("не перенесено"),
+        "{:?}",
+        done.lines
+    );
     assert_eq!(backups(), 1);
     assert_eq!(std::fs::read(&source).unwrap(), original);
 }
