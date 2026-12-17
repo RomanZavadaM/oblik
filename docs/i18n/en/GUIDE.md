@@ -6,6 +6,8 @@
 
 **[0.13](https://github.com/RomanZavadaM/oblik/releases)** — New: “Printable form” in the reconciliation statement (the same rows plus signature lines), and opening and closing balances of the selected accounts in the account report and account analysis.
 
+New: Reports → Goods and materials → “Stock balances and movements”: opening, incoming, outgoing and closing quantity and amount by item and warehouse (accounts 20, 22, 28), with Excel. Read-only; quantities of different items are not totalled.
+
 After moving a file, remove the old entry from the list. This leaves the file intact. Choose Add existing and select the new path. You can register each copy under a separate name.
 
 Reports → Settlements → Reconciliation statement from the books: choose a counterparty and period to see the opening balance, documents with debit and credit, turnover and closing balance on accounts 36, 37, 63 and 68 (netted). Read-only; it is not a signed statement, check it before sending. The “Excel (.xlsx)” button saves the same statement to a workbook.

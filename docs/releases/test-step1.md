@@ -1,5 +1,7 @@
 ## 🇺🇦 Українська
 
+- 0.13 — Нове: Звіти → Товари та матеріали → «Залишки й рух запасів»: кількість і сума на початок, прихід, витрата та на кінець за номенклатурою й складами (рахунки 20, 22, 28), з Excel. Лише читання; кількості різних запасів не підсумовуються.
+
 - 0.13 — Нове: «Друкована форма» в акті звірки (ті самі рядки та місця для підписів) і сальдо вибраних рахунків на початок та кінець періоду у звіті за рахунком і аналізі рахунку.
 
 - 0.12-r7 — Виправлення: під час запису в 1CD ключі індексів тепер стискаються так само, як це робить 1С. Раніше після запису перевірка chdbfl знаходила неузгодженість даних та індексів.
@@ -89,6 +91,8 @@
 **Чому в списку два однакові номери?** Відкрийте «Банк і каса» → «Касова книга». Вкажіть початкову дату потрібного року й натисніть «Звірити номери». Навіть якщо вибрано лише березень, перевірка охопить увесь рік, окремо для кожного підприємства та виду ордера. Наприклад, серед номерів 001, 1 і 4 ви побачите два ордери з номером 1 і можливий пропуск 2–3. Натисніть номер або дату, щоб відкрити документ. Спочатку звірте його з паперовим примірником. Програма сама номерів не змінює.
 
 ## 🇬🇧 English
+
+- 0.13 — New: Reports → Goods and materials → “Stock balances and movements”: opening, incoming, outgoing and closing quantity and amount by item and warehouse (accounts 20, 22, 28), with Excel. Read-only; quantities of different items are not totalled.
 
 - 0.13 — New: “Printable form” in the reconciliation statement (the same rows plus signature lines), and opening and closing balances of the selected accounts in the account report and account analysis.
 
@@ -180,6 +184,8 @@ Import creates a separate `.oblik` file. Changes there do not automatically upda
 
 ## 🇩🇪 Deutsch
 
+- 0.13 — Neu: Berichte → Waren und Materialien → „Bestände und Bewegungen“: Anfangs-, Zugangs-, Abgangs- und Endmenge und -wert je Artikel und Lager (Konten 20, 22, 28), mit Excel. Nur Lesen; Mengen verschiedener Artikel werden nicht summiert.
+
 - 0.13 — Neu: „Druckformular“ in der Saldenabstimmung (dieselben Zeilen mit Unterschriftsfeldern) sowie Anfangs- und Endsaldo der gewählten Konten im Kontobericht und in der Kontenanalyse.
 
 - 0.12-r7 — Korrektur: Beim Schreiben in 1CD werden Indexschlüssel jetzt so komprimiert wie von 1C. Zuvor meldete chdbfl nach dem Schreiben eine Inkonsistenz zwischen Daten und Indizes.
@@ -269,6 +275,8 @@ Der Import legt eine eigene Datei `.oblik` an. Änderungen darin aktualisieren `
 **Warum erscheint eine Nummer zweimal?** Unter Bank und Kasse das Kassenbuch öffnen, Startdatum wählen und Nummern prüfen. Auch bei einer Auswahl für März gilt das ganze Jahr je Unternehmen und Belegart. 001, 1 und 4 ergeben zweimal 1 und eine mögliche Lücke 2–3. Nummer oder Datum anklicken und mit dem Papierbeleg vergleichen. Die Nummern bleiben unverändert.
 
 ## 🇪🇸 Español
+
+- 0.13 — Nuevo: Informes → Mercancías y materiales → «Existencias y movimientos»: cantidad e importe inicial, entradas, salidas y final por artículo y almacén (cuentas 20, 22, 28), con Excel. Solo lectura; no se suman cantidades de artículos distintos.
 
 - 0.13 — Nuevo: «Formulario para imprimir» en la conciliación (las mismas líneas y espacios para firmas) y saldos inicial y final de las cuentas elegidas en el informe y el análisis de cuenta.
 
@@ -360,6 +368,8 @@ La importación crea un archivo `.oblik` independiente. Los cambios no actualiza
 
 ## 🇫🇷 Français
 
+- 0.13 — Nouveau : Rapports → Marchandises et matériaux → « Stocks et mouvements » : quantité et montant d’ouverture, entrées, sorties et clôture par article et entrepôt (comptes 20, 22, 28), avec Excel. Lecture seule ; les quantités d’articles différents ne sont pas additionnées.
+
 - 0.13 — Nouveau : « Formulaire imprimable » dans le rapprochement (mêmes lignes et zones de signature) et soldes d’ouverture et de clôture des comptes choisis dans le rapport et l’analyse de compte.
 
 - 0.12-r7 — Correction : lors de l’écriture dans 1CD, les clés d’index sont désormais compressées comme le fait 1C. Auparavant, chdbfl signalait une incohérence entre données et index après l’écriture.
@@ -449,6 +459,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 **Pourquoi un numéro apparaît-il deux fois ?** Dans Banque et caisse, ouvrez le livre de caisse, choisissez une date de début et vérifiez les numéros. Même pour mars, le contrôle porte sur l’année entière par entreprise et type de pièce. Avec 001, 1 et 4, le 1 apparaît deux fois et 2–3 pourraient manquer. Cliquez sur le numéro ou la date et comparez avec le papier. Aucune renumérotation.
 
 ## 🇰🇷 한국어
+
+- 0.13 — 새 기능: 보고서 → 상품 및 자재 → ‘재고 잔액 및 이동’: 품목·창고별 기초, 입고, 출고, 기말 수량과 금액(계정 20, 22, 28), Excel 저장. 읽기 전용이며 서로 다른 품목의 수량은 합산하지 않습니다.
 
 - 0.13 — 새 기능: 대사표의 ‘인쇄 양식’(같은 행과 서명란), 계정 보고서와 계정 분석에서 선택한 계정의 기초·기말 잔액.
 
@@ -540,6 +552,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 
 ## 🇯🇵 日本語
 
+- 0.13 — 新機能：レポート → 商品・材料 → 「在庫の残高と増減」：品目・倉庫ごとの期首・入庫・出庫・期末の数量と金額（勘定20・22・28）、Excel対応。読み取り専用で、異なる品目の数量は合計しません。
+
 - 0.13 — 新機能：残高確認表の「印刷用様式」（同じ行と署名欄）、勘定科目レポートと分析に選択した勘定の期首・期末残高を表示。
 
 - 0.12-r7 — 修正：1CDへの書き込み時にインデックスキーを1Cと同じ方式で圧縮するようになりました。以前は書き込み後にchdbflがデータとインデックスの不整合を報告していました。
@@ -629,6 +643,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 **同じ番号が二つあるのはなぜですか？** 銀行と現金から現金出納帳を開き、開始日を選んで番号を照合します。3月だけを選んでも会社・伝票種別ごとにその年全体を確認します。001、1、4なら1が二つ、2～3が欠番の候補です。番号か日付で開き原票と照合してください。番号は自動変更されません。
 
 ## 🇨🇳 简体中文
+
+- 0.13 — 新增：报表 → 商品与材料 → “存货余额与变动”：按物料和仓库显示期初、入库、出库、期末的数量和金额（账户 20、22、28），支持 Excel。只读；不同物料的数量不合计。
 
 - 0.13 — 新增：对账单的“打印表单”（相同行项目及签字栏）；科目报表和科目分析中显示所选账户的期初与期末余额。
 

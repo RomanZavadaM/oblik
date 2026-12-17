@@ -6,6 +6,8 @@
 
 **[0.13](https://github.com/RomanZavadaM/oblik/releases)** — Nuevo: «Formulario para imprimir» en la conciliación (las mismas líneas y espacios para firmas) y saldos inicial y final de las cuentas elegidas en el informe y el análisis de cuenta.
 
+Nuevo: Informes → Mercancías y materiales → «Existencias y movimientos»: cantidad e importe inicial, entradas, salidas y final por artículo y almacén (cuentas 20, 22, 28), con Excel. Solo lectura; no se suman cantidades de artículos distintos.
+
 Si mueve el archivo, quite la entrada anterior de la lista. El archivo se conserva. Añada el archivo existente desde la nueva ruta. Puede registrar cada copia con un nombre distinto.
 
 Informes → Liquidaciones → Conciliación según la contabilidad: elija contraparte y período para ver el saldo inicial, los documentos con debe y haber, los movimientos y el saldo final de las cuentas 36, 37, 63 y 68 (neto). Solo lectura; no es un acta firmada, revísela antes de enviarla. El botón «Excel (.xlsx)» guarda la misma conciliación en un libro.

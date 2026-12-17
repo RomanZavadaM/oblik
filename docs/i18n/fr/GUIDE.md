@@ -6,6 +6,8 @@
 
 **[0.13](https://github.com/RomanZavadaM/oblik/releases)** — Nouveau : « Formulaire imprimable » dans le rapprochement (mêmes lignes et zones de signature) et soldes d’ouverture et de clôture des comptes choisis dans le rapport et l’analyse de compte.
 
+Nouveau : Rapports → Marchandises et matériaux → « Stocks et mouvements » : quantité et montant d’ouverture, entrées, sorties et clôture par article et entrepôt (comptes 20, 22, 28), avec Excel. Lecture seule ; les quantités d’articles différents ne sont pas additionnées.
+
 Après un déplacement, retirez l’ancienne entrée de la liste. Le fichier reste intact. Ajoutez le fichier existant depuis son nouvel emplacement. Chaque copie peut avoir son propre nom.
 
 Rapports → Règlements → Rapprochement d’après la comptabilité : choisissez un tiers et une période pour voir le solde d’ouverture, les pièces au débit et au crédit, les mouvements et le solde de clôture des comptes 36, 37, 63 et 68 (compensé). Lecture seule ; ce n’est pas un document signé, vérifiez avant envoi. Le bouton « Excel (.xlsx) » enregistre le même rapprochement dans un classeur.

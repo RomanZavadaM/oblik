@@ -6,6 +6,8 @@
 
 **[0.13](https://github.com/RomanZavadaM/oblik/releases)** — Neu: „Druckformular“ in der Saldenabstimmung (dieselben Zeilen mit Unterschriftsfeldern) sowie Anfangs- und Endsaldo der gewählten Konten im Kontobericht und in der Kontenanalyse.
 
+Neu: Berichte → Waren und Materialien → „Bestände und Bewegungen“: Anfangs-, Zugangs-, Abgangs- und Endmenge und -wert je Artikel und Lager (Konten 20, 22, 28), mit Excel. Nur Lesen; Mengen verschiedener Artikel werden nicht summiert.
+
 Entfernen Sie nach dem Verschieben den alten Listeneintrag. Die Datei bleibt erhalten. Fügen Sie die vorhandene Datei am neuen Pfad hinzu. Jede Kopie kann einen eigenen Namen erhalten.
 
 Berichte → Verrechnungen → Saldenabstimmung aus der Buchhaltung: Geschäftspartner und Zeitraum wählen, um Anfangssaldo, Belege mit Soll und Haben, Umsätze und Endsaldo der Konten 36, 37, 63 und 68 (verrechnet) zu sehen. Nur Lesen; keine unterzeichnete Abstimmung, vor dem Versand prüfen. Die Schaltfläche „Excel (.xlsx)“ speichert dieselbe Abstimmung als Arbeitsmappe.
