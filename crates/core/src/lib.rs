@@ -49,12 +49,12 @@ pub use browse::{
     document_counts, register_slice, table_groups, table_rows, tables, Filter, Groups, Page, Slice,
     TableInfo,
 };
+pub use card::{account_balance, account_turnovers, AccountBalance, Turnover};
 pub use card::{
     account_card, account_card_for, journal, journal_correspondence, journal_csv, journal_groups,
     journal_problems, Card, CardRow, Correspondence, Journal, JournalFilter, JournalGroup, Link,
     Only,
 };
-pub use card::{account_balance, account_turnovers, AccountBalance, Turnover};
 pub use cash::{
     cash_currencies, cash_days, cash_forms, cash_organizations, cash_report, check_orders, CashDay,
     CashForms, CashLine, CashOptions, OrderCheck, OrderFinding,

@@ -1,8 +1,8 @@
 //! Акт звірки за даними обліку: рухи контрагента по рахунках розрахунків за період.
 //! Лише читання; сальдо згорнуте за всіма рахунками 36, 37, 63 і 68.
+use crate::print::template::{render, Data};
 use crate::{check_date, date_ua, hex, money, presentation, unhex};
 use oblik_storage::rusqlite::{Connection, OptionalExtension};
-use crate::print::template::{render, Data};
 use oblik_storage::Result;
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
