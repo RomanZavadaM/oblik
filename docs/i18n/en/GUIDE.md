@@ -4,6 +4,8 @@
 
 🇺🇦 [Українська](../../GUIDE.md) · 🇬🇧 [English](../en/GUIDE.md) · 🇩🇪 [Deutsch](../de/GUIDE.md) · 🇪🇸 [Español](../es/GUIDE.md) · 🇫🇷 [Français](../fr/GUIDE.md) · 🇰🇷 [한국어](../ko/GUIDE.md) · 🇯🇵 [日本語](../ja/GUIDE.md) · 🇨🇳 [简体中文](../zh-CN/GUIDE.md)
 
+**[0.13](https://github.com/RomanZavadaM/oblik/releases)** — New: “Printable form” in the reconciliation statement (the same rows plus signature lines), and opening and closing balances of the selected accounts in the account report and account analysis.
+
 After moving a file, remove the old entry from the list. This leaves the file intact. Choose Add existing and select the new path. You can register each copy under a separate name.
 
 Reports → Settlements → Reconciliation statement from the books: choose a counterparty and period to see the opening balance, documents with debit and credit, turnover and closing balance on accounts 36, 37, 63 and 68 (netted). Read-only; it is not a signed statement, check it before sending. The “Excel (.xlsx)” button saves the same statement to a workbook.

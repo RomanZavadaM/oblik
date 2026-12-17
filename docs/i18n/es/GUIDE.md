@@ -4,6 +4,8 @@
 
 🇺🇦 [Українська](../../GUIDE.md) · 🇬🇧 [English](../en/GUIDE.md) · 🇩🇪 [Deutsch](../de/GUIDE.md) · 🇪🇸 [Español](../es/GUIDE.md) · 🇫🇷 [Français](../fr/GUIDE.md) · 🇰🇷 [한국어](../ko/GUIDE.md) · 🇯🇵 [日本語](../ja/GUIDE.md) · 🇨🇳 [简体中文](../zh-CN/GUIDE.md)
 
+**[0.13](https://github.com/RomanZavadaM/oblik/releases)** — Nuevo: «Formulario para imprimir» en la conciliación (las mismas líneas y espacios para firmas) y saldos inicial y final de las cuentas elegidas en el informe y el análisis de cuenta.
+
 Si mueve el archivo, quite la entrada anterior de la lista. El archivo se conserva. Añada el archivo existente desde la nueva ruta. Puede registrar cada copia con un nombre distinto.
 
 Informes → Liquidaciones → Conciliación según la contabilidad: elija contraparte y período para ver el saldo inicial, los documentos con debe y haber, los movimientos y el saldo final de las cuentas 36, 37, 63 y 68 (neto). Solo lectura; no es un acta firmada, revísela antes de enviarla. El botón «Excel (.xlsx)» guarda la misma conciliación en un libro.

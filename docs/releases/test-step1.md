@@ -1,5 +1,7 @@
 ## 🇺🇦 Українська
 
+- 0.13 — Нове: «Друкована форма» в акті звірки (ті самі рядки та місця для підписів) і сальдо вибраних рахунків на початок та кінець періоду у звіті за рахунком і аналізі рахунку.
+
 - 0.12-r7 — Виправлення: під час запису в 1CD ключі індексів тепер стискаються так само, як це робить 1С. Раніше після запису перевірка chdbfl знаходила неузгодженість даних та індексів.
 
 - 0.12-r6 — Виправлення: коментар та інші тексти без обмеження довжини документа, введеного в Oblik, тепер переносяться в копію 1С. Відмову «База змінилася» показано без зайвого тексту на початку.
@@ -87,6 +89,8 @@
 **Чому в списку два однакові номери?** Відкрийте «Банк і каса» → «Касова книга». Вкажіть початкову дату потрібного року й натисніть «Звірити номери». Навіть якщо вибрано лише березень, перевірка охопить увесь рік, окремо для кожного підприємства та виду ордера. Наприклад, серед номерів 001, 1 і 4 ви побачите два ордери з номером 1 і можливий пропуск 2–3. Натисніть номер або дату, щоб відкрити документ. Спочатку звірте його з паперовим примірником. Програма сама номерів не змінює.
 
 ## 🇬🇧 English
+
+- 0.13 — New: “Printable form” in the reconciliation statement (the same rows plus signature lines), and opening and closing balances of the selected accounts in the account report and account analysis.
 
 - 0.12-r7 — Fix: when writing into 1CD, index keys are now compressed the way 1C does it. Previously chdbfl reported a data/index inconsistency after writing.
 
@@ -176,6 +180,8 @@ Import creates a separate `.oblik` file. Changes there do not automatically upda
 
 ## 🇩🇪 Deutsch
 
+- 0.13 — Neu: „Druckformular“ in der Saldenabstimmung (dieselben Zeilen mit Unterschriftsfeldern) sowie Anfangs- und Endsaldo der gewählten Konten im Kontobericht und in der Kontenanalyse.
+
 - 0.12-r7 — Korrektur: Beim Schreiben in 1CD werden Indexschlüssel jetzt so komprimiert wie von 1C. Zuvor meldete chdbfl nach dem Schreiben eine Inkonsistenz zwischen Daten und Indizes.
 
 - 0.12-r6 — Korrektur: Kommentar und andere Texte unbegrenzter Länge eines in Oblik erfassten Belegs werden jetzt in die 1C-Kopie geschrieben. Die Ablehnung „Datenbank geändert“ hat keinen überflüssigen Vorspann mehr.
@@ -263,6 +269,8 @@ Der Import legt eine eigene Datei `.oblik` an. Änderungen darin aktualisieren `
 **Warum erscheint eine Nummer zweimal?** Unter Bank und Kasse das Kassenbuch öffnen, Startdatum wählen und Nummern prüfen. Auch bei einer Auswahl für März gilt das ganze Jahr je Unternehmen und Belegart. 001, 1 und 4 ergeben zweimal 1 und eine mögliche Lücke 2–3. Nummer oder Datum anklicken und mit dem Papierbeleg vergleichen. Die Nummern bleiben unverändert.
 
 ## 🇪🇸 Español
+
+- 0.13 — Nuevo: «Formulario para imprimir» en la conciliación (las mismas líneas y espacios para firmas) y saldos inicial y final de las cuentas elegidas en el informe y el análisis de cuenta.
 
 - 0.12-r7 — Corrección: al escribir en 1CD, las claves de índice se comprimen ahora como lo hace 1C. Antes, chdbfl señalaba una incoherencia entre datos e índices tras la escritura.
 
@@ -352,6 +360,8 @@ La importación crea un archivo `.oblik` independiente. Los cambios no actualiza
 
 ## 🇫🇷 Français
 
+- 0.13 — Nouveau : « Formulaire imprimable » dans le rapprochement (mêmes lignes et zones de signature) et soldes d’ouverture et de clôture des comptes choisis dans le rapport et l’analyse de compte.
+
 - 0.12-r7 — Correction : lors de l’écriture dans 1CD, les clés d’index sont désormais compressées comme le fait 1C. Auparavant, chdbfl signalait une incohérence entre données et index après l’écriture.
 
 - 0.12-r6 — Correction : le commentaire et les autres textes sans limite de longueur d’une pièce saisie dans Oblik sont désormais écrits dans la copie 1C. Le refus « la base a changé » n’a plus de préfixe superflu.
@@ -439,6 +449,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 **Pourquoi un numéro apparaît-il deux fois ?** Dans Banque et caisse, ouvrez le livre de caisse, choisissez une date de début et vérifiez les numéros. Même pour mars, le contrôle porte sur l’année entière par entreprise et type de pièce. Avec 001, 1 et 4, le 1 apparaît deux fois et 2–3 pourraient manquer. Cliquez sur le numéro ou la date et comparez avec le papier. Aucune renumérotation.
 
 ## 🇰🇷 한국어
+
+- 0.13 — 새 기능: 대사표의 ‘인쇄 양식’(같은 행과 서명란), 계정 보고서와 계정 분석에서 선택한 계정의 기초·기말 잔액.
 
 - 0.12-r7 — 수정: 1CD에 기록할 때 인덱스 키를 이제 1C와 같은 방식으로 압축합니다. 이전에는 기록 후 chdbfl이 데이터와 인덱스의 불일치를 보고했습니다.
 
@@ -528,6 +540,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 
 ## 🇯🇵 日本語
 
+- 0.13 — 新機能：残高確認表の「印刷用様式」（同じ行と署名欄）、勘定科目レポートと分析に選択した勘定の期首・期末残高を表示。
+
 - 0.12-r7 — 修正：1CDへの書き込み時にインデックスキーを1Cと同じ方式で圧縮するようになりました。以前は書き込み後にchdbflがデータとインデックスの不整合を報告していました。
 
 - 0.12-r6 — 修正：Oblikで入力した書類のコメントなど長さ制限のないテキストが1Cのコピーに書き込まれるようになりました。「ベースが変更されました」の拒否表示から余分な前置きをなくしました。
@@ -615,6 +629,8 @@ L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas au
 **同じ番号が二つあるのはなぜですか？** 銀行と現金から現金出納帳を開き、開始日を選んで番号を照合します。3月だけを選んでも会社・伝票種別ごとにその年全体を確認します。001、1、4なら1が二つ、2～3が欠番の候補です。番号か日付で開き原票と照合してください。番号は自動変更されません。
 
 ## 🇨🇳 简体中文
+
+- 0.13 — 新增：对账单的“打印表单”（相同行项目及签字栏）；科目报表和科目分析中显示所选账户的期初与期末余额。
 
 - 0.12-r7 — 修复：写入 1CD 时，索引键现在按 1C 的方式压缩。此前写入后 chdbfl 会报告数据与索引不一致。
 
