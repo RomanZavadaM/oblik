@@ -616,6 +616,53 @@ pub struct Turnover {
     pub group_title: String,
 }
 
+/// Залишки вибраних рахунків (разом із субрахунками, кожен один раз) до і після періоду.
+#[derive(Debug, Serialize)]
+pub struct AccountBalance {
+    pub opening_debit: String,
+    pub opening_credit: String,
+    pub closing_debit: String,
+    pub closing_credit: String,
+}
+
+pub fn account_balance(
+    c: &Connection,
+    accounts: &[String],
+    from: &str,
+    to: &str,
+) -> Result<AccountBalance> {
+    check_date(from)?;
+    check_date(to)?;
+    let mut roots = Vec::new();
+    for account in accounts {
+        roots.push(hex(&unhex(account)?));
+    }
+    let ids = serde_json::to_string(&roots)?;
+    // Рух між вибраними субрахунками дає і плюс, і мінус, тож на залишок не впливає.
+    let (opening, turnover): (i64, i64) = c.query_row(
+        "WITH RECURSIVE sub(id) AS (
+           SELECT id FROM account WHERE lower(hex(id)) IN (SELECT value FROM json_each(?1))
+           UNION SELECT a.id FROM account a JOIN sub ON a.parent = sub.id
+         ), moves AS (
+           SELECT period, amount * ((dt IS NOT NULL AND dt IN (SELECT id FROM sub))
+                  - (ct IS NOT NULL AND ct IN (SELECT id FROM sub))) AS signed
+           FROM entry WHERE active = 1 AND period <= ?3
+         )
+         SELECT coalesce(sum(CASE WHEN period < ?2 THEN signed END), 0),
+                coalesce(sum(CASE WHEN period >= ?2 THEN signed END), 0)
+         FROM moves",
+        (ids, from, format!("{to} 23:59:59")),
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+    let closing = opening + turnover;
+    Ok(AccountBalance {
+        opening_debit: money(opening.max(0)),
+        opening_credit: money((-opening).max(0)),
+        closing_debit: money(closing.max(0)),
+        closing_credit: money((-closing).max(0)),
+    })
+}
+
 pub fn account_turnovers(
     c: &Connection,
     accounts: &[String],

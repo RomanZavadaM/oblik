@@ -41,6 +41,7 @@ const invoke = async (cmd, args) => {
   if (cmd === "archive_remove") { archive.splice(archive.findIndex(a => a.id === args.id), 1); return null; }
   if (cmd === "balance") return {rows:[{code:"30", id:"01", title:"Test"},{code:"70", id:"03", title:"Other"}]};
   if (cmd === "analytics_kinds") return [{id:"11", title:"Party"}];
+  if (cmd === "account_balance") return {opening_debit:"7,00", opening_credit:"", closing_debit:"", closing_credit:"3,00"};
   if (cmd === "account_turnovers") {
     if (args.kind !== "11" || args.accounts.join(",") !== "01,03") throw Error("selection");
     return Array.from({length:408}, (_,i) => ({
@@ -87,6 +88,8 @@ const invoke = async (cmd, args) => {
   $("br-kind").value="11"; $("br-month").checked=true;
   $("br-run").click(); await tick();
   check($("br-total").textContent.split("2,04").length===3,"totals");
+  await tick();
+  check($("br-balance").textContent.includes("7,00") && $("br-balance").textContent.includes("3,00"),"balances");
   $("br-pairs").click();
   check($("br-grid").querySelectorAll("tbody tr").length===2,"two opposite accounts");
   $("br-summary").click(); await tick();

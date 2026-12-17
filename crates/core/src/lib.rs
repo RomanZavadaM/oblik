@@ -54,7 +54,7 @@ pub use card::{
     journal_problems, Card, CardRow, Correspondence, Journal, JournalFilter, JournalGroup, Link,
     Only,
 };
-pub use card::{account_turnovers, Turnover};
+pub use card::{account_balance, account_turnovers, AccountBalance, Turnover};
 pub use cash::{
     cash_currencies, cash_days, cash_forms, cash_organizations, cash_report, check_orders, CashDay,
     CashForms, CashLine, CashOptions, OrderCheck, OrderFinding,

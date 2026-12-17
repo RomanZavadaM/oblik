@@ -1475,7 +1475,7 @@ let reportState;
 function clearTurnovers(keepMenu = false) {
   reportState = null;
   if (!keepMenu) $("report-groups").replaceChildren();
-  for (const id of ["br-extra", "br-account", "br-kind", "br-grid", "br-pages", "br-total", "br-status"]) $(id).replaceChildren();
+  for (const id of ["br-extra", "br-account", "br-kind", "br-grid", "br-pages", "br-total", "br-balance", "br-status"]) $(id).replaceChildren();
   $("br-export").disabled = true;
   $("br-export").onclick = null;
   $("br-archive").disabled = true;
@@ -1535,7 +1535,7 @@ function invalidateTurnovers() {
   $("br-archive").onclick = null;
   $("br-summary").hidden = true;
   $("br-summary").onclick = null;
-  for (const id of ["br-grid", "br-pages", "br-total", "br-status"]) $(id).replaceChildren();
+  for (const id of ["br-grid", "br-pages", "br-total", "br-balance", "br-status"]) $(id).replaceChildren();
 }
 
 async function reportAccounts() {
@@ -1612,6 +1612,11 @@ $("br-form").onsubmit = async event => {
   s.title = [view.base, [...selected.values()].join(", "), from, to, kind && $("br-kind").selectedOptions[0].text].filter(Boolean).join(" · ");
   s.rows = rows;
   renderTurnovers();
+  const balance = await load("account_balance", { accounts: [...selected.keys()], from, to });
+  if (!balance || reportState !== s || seq !== s.serial) return;
+  const side = (debit, credit) => credit ? T("Кт") + " " + credit : T("Дт") + " " + (debit || "0,00");
+  $("br-balance").textContent = T("Сальдо на початок") + " " + side(balance.opening_debit, balance.opening_credit) +
+    " · " + T("Сальдо на кінець") + " " + side(balance.closing_debit, balance.closing_credit);
 };
 
 function renderTurnovers(anchor) {

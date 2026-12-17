@@ -2870,3 +2870,19 @@ fn reconcile_collects_settlements_of_one_party() {
     assert!(form.contains("з 01.01.2026 по 31.01.2026"), "{form}");
     assert!(form.contains("сальдо: дебет 90,00"), "{form}");
 }
+
+#[test]
+fn account_balance_covers_subaccounts_once() {
+    let (_dir, c) = base();
+    let both = vec!["01".to_string(), "02".to_string()];
+    // до 2026-01-01: 100,00 на 301; за січень: +25,50 і -0,50
+    for accounts in [&both[..1], &both[..]] {
+        let b = account_balance(&c, accounts, "2026-01-01", "2026-01-31").unwrap();
+        assert_eq!(b.opening_debit, "100,00");
+        assert_eq!(b.closing_debit, "125,00");
+        assert_eq!(b.closing_credit, "");
+    }
+    let income = account_balance(&c, &["03".to_string()], "2026-01-01", "2026-01-31").unwrap();
+    assert_eq!(income.closing_credit, "125,00");
+    assert!(account_balance(&c, &both, "2026-13", "2026-01-31").is_err());
+}

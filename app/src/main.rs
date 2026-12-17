@@ -273,6 +273,7 @@ fn main() {
             data::ledger_companies,
             data::balance,
             data::card,
+            data::account_balance,
             data::account_turnovers,
             data::report_presets,
             data::report_archive,

@@ -386,6 +386,20 @@ pub async fn register_slice(
 }
 
 #[tauri::command]
+pub async fn account_balance(
+    s: State<'_, Bases>,
+    name: String,
+    accounts: Vec<String>,
+    from: String,
+    to: String,
+) -> R<oblik_core::AccountBalance> {
+    query(s, name, move |c| {
+        oblik_core::account_balance(c, &accounts, &from, &to)
+    })
+    .await
+}
+
+#[tauri::command]
 pub async fn account_turnovers(
     s: State<'_, Bases>,
     name: String,
