@@ -8,7 +8,7 @@ Comptabilité de bureau en Rust pour Windows et macOS. Chaque base est un fichie
 
 **[⬇ Télécharger](https://github.com/RomanZavadaM/oblik/releases/latest)** — Windows : `*_windows-x64-portable.zip`, décompressez et lancez `oblik.exe` (WebView2 requis). macOS (Apple Silicon) : `*_macos-arm64-portable.zip`. Non signé.
 
-## Version stable · 0.12.7
+## Version stable · 0.13.4
 
 **L’import crée un fichier `.oblik` distinct. Les changements ne mettent pas automatiquement à jour `1Cv8.1CD`. Fermez 1C et travaillez sur une copie séparée. N’ouvrez jamais la même base dans les deux applications à la fois.**
 
@@ -20,9 +20,9 @@ La feuille de temps signale les jours à vérifier. Exportez vers Excel les poin
 
 Créer une pièce vierge et partir d’une pièce existante sont deux actions distinctes. Les champs et la structure du fichier sont contrôlés avant export. La prise en charge des nouvelles pièces dans 1C reste à vérifier.
 
-[Résumé des changements](../releases/v0.12.7.md)
+[Résumé des changements](../releases/v0.13.4.md)
 
-## Fonctions · v0.12.7
+## Fonctions · v0.13.4
 - domaines comptables dans un panneau à gauche et l’aide « Ordre des opérations » montrant l’enchaînement des documents ;
 - import depuis 1C : export `.dt` ou fichier `1Cv8.1CD` (8.2.14) ;
 - balance, fiches de comptes et de documents, analytique, journaux, recherche ;
@@ -44,8 +44,9 @@ Créer une pièce vierge et partir d’une pièce existante sont deux actions di
 - XML pour M.E.Doc (brouillon) : formulaire principal, annexe 1 et annexe 4DF;
 - rapprochement avec un tiers d’après la comptabilité, avec Excel;
 - écriture dans 1C : compression des clés d’index corrigée (chdbfl ne signale plus d’incohérence), commentaires des pièces écrits, test d’une panne pendant l’écriture;
+- rapprochement imprimable, soldes initial et final dans le rapport de compte, stocks et mouvements avec Excel ;
 
-## Pas encore disponible · v0.12.7
+## Pas encore disponible · v0.13.4
 Certaines opérations sur les pièces sont disponibles dans une copie 1CD. L’export complet de la base reste indisponible. Contrôlez chaque résultat dans le rapport et dans 1C. La TVA, les congés payés, les indemnités maladie, les ventes de marchandises et les déclarations réglementaires restent incomplètes.
 
 📘 [Guide d’utilisation](fr/GUIDE.md)

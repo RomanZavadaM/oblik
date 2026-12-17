@@ -1,10 +1,10 @@
 # Benutzerhandbuch
 
-**Oblik 0.12.7 · Stabile Version**
+**Oblik 0.13.4 · Stabile Version**
 
 🇺🇦 [Українська](../../GUIDE.md) · 🇬🇧 [English](../en/GUIDE.md) · 🇩🇪 [Deutsch](../de/GUIDE.md) · 🇪🇸 [Español](../es/GUIDE.md) · 🇫🇷 [Français](../fr/GUIDE.md) · 🇰🇷 [한국어](../ko/GUIDE.md) · 🇯🇵 [日本語](../ja/GUIDE.md) · 🇨🇳 [简体中文](../zh-CN/GUIDE.md)
 
-**[0.13](https://github.com/RomanZavadaM/oblik/releases)** — Neu: „Druckformular“ in der Saldenabstimmung (dieselben Zeilen mit Unterschriftsfeldern) sowie Anfangs- und Endsaldo der gewählten Konten im Kontobericht und in der Kontenanalyse.
+**0.13** — Neu: „Druckformular“ in der Saldenabstimmung (dieselben Zeilen mit Unterschriftsfeldern) sowie Anfangs- und Endsaldo der gewählten Konten im Kontobericht und in der Kontenanalyse.
 
 Neu: Berichte → Waren und Materialien → „Bestände und Bewegungen“: Anfangs-, Zugangs-, Abgangs- und Endmenge und -wert je Artikel und Lager (Konten 20, 22, 28), mit Excel. Nur Lesen; Mengen verschiedener Artikel werden nicht summiert.
 
@@ -50,7 +50,7 @@ Bei geänderter Datenbank halten Sie an. Bewahren Sie beide Dateien auf, importi
 
 Nach einem Abbruch nicht sofort erneut schreiben. Bewahren Sie den Bericht, beide Dateien und die Sicherung `.before-oblik-…` auf. Prüfen Sie das Ergebnis an einer weiteren Kopie. Automatische Wiederherstellung und der vollständige Wechsel zwischen 1C und Oblik sind noch nicht bestätigt.
 
-[Änderungsübersicht](../../releases/v0.12.7.md)
+[Änderungsübersicht](../../releases/v0.13.4.md)
 
 ## Sprache
 Wählen Sie die Sprache oben rechts in der Datenbankliste. Die Wahl wird gespeichert. Übersetzt wird nur die Anzeige des Programms: Namen von Konten, Belegen und Feldern aus der 1C-Konfiguration sowie Stammdaten bleiben wie in der Datenbank.

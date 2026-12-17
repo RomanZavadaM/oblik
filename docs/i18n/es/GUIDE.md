@@ -1,10 +1,10 @@
 # Guía de usuario
 
-**Oblik 0.12.7 · Versión estable**
+**Oblik 0.13.4 · Versión estable**
 
 🇺🇦 [Українська](../../GUIDE.md) · 🇬🇧 [English](../en/GUIDE.md) · 🇩🇪 [Deutsch](../de/GUIDE.md) · 🇪🇸 [Español](../es/GUIDE.md) · 🇫🇷 [Français](../fr/GUIDE.md) · 🇰🇷 [한국어](../ko/GUIDE.md) · 🇯🇵 [日本語](../ja/GUIDE.md) · 🇨🇳 [简体中文](../zh-CN/GUIDE.md)
 
-**[0.13](https://github.com/RomanZavadaM/oblik/releases)** — Nuevo: «Formulario para imprimir» en la conciliación (las mismas líneas y espacios para firmas) y saldos inicial y final de las cuentas elegidas en el informe y el análisis de cuenta.
+**0.13** — Nuevo: «Formulario para imprimir» en la conciliación (las mismas líneas y espacios para firmas) y saldos inicial y final de las cuentas elegidas en el informe y el análisis de cuenta.
 
 Nuevo: Informes → Mercancías y materiales → «Existencias y movimientos»: cantidad e importe inicial, entradas, salidas y final por artículo y almacén (cuentas 20, 22, 28), con Excel. Solo lectura; no se suman cantidades de artículos distintos.
 
@@ -50,7 +50,7 @@ Si la base cambió, deténgase. Conserve ambos archivos, importe una copia actua
 
 Tras una interrupción, no repita la operación de inmediato. Guarde el informe, ambos archivos y la copia `.before-oblik-…`. Verifique el resultado en otra copia. La recuperación automática y el ciclo completo entre 1C y Oblik siguen sin verificarse.
 
-[Resumen de cambios](../../releases/v0.12.7.md)
+[Resumen de cambios](../../releases/v0.13.4.md)
 
 ## Idioma
 Elija el idioma arriba a la derecha en la lista de bases. La elección se recuerda. Solo se traduce lo que muestra el programa: los nombres de cuentas, documentos y campos de la configuración 1C y los datos de catálogos quedan como en la base.

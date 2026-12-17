@@ -1,10 +1,10 @@
 # Guide d’utilisation
 
-**Oblik 0.12.7 · Version stable**
+**Oblik 0.13.4 · Version stable**
 
 🇺🇦 [Українська](../../GUIDE.md) · 🇬🇧 [English](../en/GUIDE.md) · 🇩🇪 [Deutsch](../de/GUIDE.md) · 🇪🇸 [Español](../es/GUIDE.md) · 🇫🇷 [Français](../fr/GUIDE.md) · 🇰🇷 [한국어](../ko/GUIDE.md) · 🇯🇵 [日本語](../ja/GUIDE.md) · 🇨🇳 [简体中文](../zh-CN/GUIDE.md)
 
-**[0.13](https://github.com/RomanZavadaM/oblik/releases)** — Nouveau : « Formulaire imprimable » dans le rapprochement (mêmes lignes et zones de signature) et soldes d’ouverture et de clôture des comptes choisis dans le rapport et l’analyse de compte.
+**0.13** — Nouveau : « Formulaire imprimable » dans le rapprochement (mêmes lignes et zones de signature) et soldes d’ouverture et de clôture des comptes choisis dans le rapport et l’analyse de compte.
 
 Nouveau : Rapports → Marchandises et matériaux → « Stocks et mouvements » : quantité et montant d’ouverture, entrées, sorties et clôture par article et entrepôt (comptes 20, 22, 28), avec Excel. Lecture seule ; les quantités d’articles différents ne sont pas additionnées.
 
@@ -50,7 +50,7 @@ Si la base a changé, arrêtez-vous. Conservez les deux fichiers, importez une c
 
 Après une interruption, ne relancez pas immédiatement l’écriture. Gardez le rapport, les deux fichiers et la sauvegarde `.before-oblik-…`. Vérifiez le résultat sur une autre copie. La récupération automatique et le cycle complet entre 1C et Oblik restent à valider.
 
-[Résumé des changements](../../releases/v0.12.7.md)
+[Résumé des changements](../../releases/v0.13.4.md)
 
 ## Langue
 Choisissez la langue en haut à droite de la liste des bases. Le choix est mémorisé. Seul l’affichage du programme est traduit : les noms de comptes, documents et champs issus de la configuration 1C et les données des référentiels restent tels que dans la base.

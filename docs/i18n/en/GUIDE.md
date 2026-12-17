@@ -1,10 +1,10 @@
 # User guide
 
-**Oblik 0.12.7 · Stable release**
+**Oblik 0.13.4 · Stable release**
 
 🇺🇦 [Українська](../../GUIDE.md) · 🇬🇧 [English](../en/GUIDE.md) · 🇩🇪 [Deutsch](../de/GUIDE.md) · 🇪🇸 [Español](../es/GUIDE.md) · 🇫🇷 [Français](../fr/GUIDE.md) · 🇰🇷 [한국어](../ko/GUIDE.md) · 🇯🇵 [日本語](../ja/GUIDE.md) · 🇨🇳 [简体中文](../zh-CN/GUIDE.md)
 
-**[0.13](https://github.com/RomanZavadaM/oblik/releases)** — New: “Printable form” in the reconciliation statement (the same rows plus signature lines), and opening and closing balances of the selected accounts in the account report and account analysis.
+**0.13** — New: “Printable form” in the reconciliation statement (the same rows plus signature lines), and opening and closing balances of the selected accounts in the account report and account analysis.
 
 New: Reports → Goods and materials → “Stock balances and movements”: opening, incoming, outgoing and closing quantity and amount by item and warehouse (accounts 20, 22, 28), with Excel. Read-only; quantities of different items are not totalled.
 
@@ -50,7 +50,7 @@ If the database changed, stop. Keep both files, import a current copy of the 1CD
 
 After an interruption, do not retry immediately. Keep the report, both files and the `.before-oblik-…` backup. Check the result on another copy. Automatic crash recovery and a full round trip between 1C and Oblik have not been verified.
 
-[Change summary](../../releases/v0.12.7.md)
+[Change summary](../../releases/v0.13.4.md)
 
 ## Language
 Choose the language at the top right of the database list. The choice is remembered. Only what the program displays is translated: account, document and field names from the 1C configuration and catalog data stay as they are in the database.
