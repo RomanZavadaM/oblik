@@ -740,14 +740,14 @@ fn selected_documents_report_only_the_choice_and_reject_stale_one() {
     db.execute_batch("UPDATE own_doc SET input = '{\"a\":1}' WHERE saved = '1'")
         .unwrap();
     drop(db);
-    let error = apply_selected(&source, &local, false, &[first.0.clone()]).unwrap_err();
+    let error = apply_selected(&source, &local, false, std::slice::from_ref(&first.0)).unwrap_err();
     assert!(error.to_string().contains("змінилися"), "{error}");
     assert_eq!(backups(), 0);
     assert_eq!(std::fs::read(&source).unwrap(), original);
 
     let choices = export_choices(&local).unwrap();
     let second = choices.iter().find(|c| c.1.starts_with("Другий")).unwrap();
-    let done = apply_selected(&source, &local, false, &[second.0.clone()]).unwrap();
+    let done = apply_selected(&source, &local, false, std::slice::from_ref(&second.0)).unwrap();
     assert_eq!(done.completed, 0);
     assert_eq!(done.lines.len(), 1, "{:?}", done.lines);
     assert_eq!(done.lines[0].0, "Другий");
