@@ -1,7 +1,7 @@
 // Вікна відкритої бази. Лише показ: усі суми й відбори рахує ядро.
 // Усі значення вставляються тільки як текст: вони походять із завантаженого файлу.
 const PAGE = 200;
-const SECTIONS = ["builder", "archive-view", "reports", "closing", "reconcile", "esv", "cash", "balance", "journal", "card", "analytics", "document", "form", "data", "policy", "timesheet", "orders"];
+const SECTIONS = ["builder", "archive-view", "reports", "closing", "stock", "reconcile", "esv", "cash", "balance", "journal", "card", "analytics", "document", "form", "data", "policy", "timesheet", "orders"];
 const view = { base: null, session: 0 };
 
 function reset(name) {
@@ -44,7 +44,7 @@ function show(section) {
 function mark() {
   const first = view.history[0] ?? view.current;
   const root = typeof first === "object" ? "document" : first;
-  const key = root === "data" ? (view.menuKey === "registers" ? "reports" : view.menuKey) : ["reports", "balance", "journal", "policy", "timesheet", "orders", "cash", "esv", "closing", "reconcile"].includes(root) ? root : null;
+  const key = root === "data" ? (view.menuKey === "registers" ? "reports" : view.menuKey) : ["reports", "balance", "journal", "policy", "timesheet", "orders", "cash", "esv", "closing", "reconcile", "stock"].includes(root) ? root : null;
   for (const b of $("tabs").children) b.classList.toggle("active", b.dataset.key === key);
   renderFlow();
 }
@@ -156,13 +156,14 @@ function openReports(own) {
   const actions = new Map(Object.values(own).flat().map(item => [item.key, item]));
   actions.set("analysis", { title: T("Аналіз рахунку"), run: () => openBuilder(null, true) });
   actions.set("registers", { title: T("Регістри"), run: () => openRegisters() });
+  actions.set("stock", { title: T("Залишки й рух запасів"), run: openStock });
   actions.set("reconcile", { title: T("Акт звірки за даними обліку"), run: openReconcile });
   actions.set("builder", { title: T("Звіт за рахунком"), run: () => openBuilder() });
   const groups = [
     [T("Стандартні бухгалтерські"), ["balance","analysis","journal","closing"]],
     [T("Банк і каса"), ["cash"]],
     [T("Взаєморозрахунки"), ["reconcile"]],
-    [T("Товари та матеріали"), []],
+    [T("Товари та матеріали"), ["stock"]],
     [T("Основні засоби"), []],
     [T("Зарплата і кадри"), ["timesheet","esv"]],
     [T("Податкові"), ["esv"]],
@@ -339,9 +340,9 @@ async function openWork(name) {
   $("title").textContent = name;
   $("lock").textContent = "";
   showLock();
-  for (const id of ["time-saved", "esv-saved", "closing-saved", "reconcile-saved"]) $(id).textContent = "";
+  for (const id of ["time-saved", "esv-saved", "closing-saved", "reconcile-saved", "stock-saved"]) $(id).textContent = "";
   $("ledger-company").replaceChildren(new Option(T("Усі організації"), ""));
-  for (const id of ["closing-table", "order-result", "esv-table", "reconcile-table", "balance-table", "journal-table", "journal-pager", "journal-sum", "card-table", "analytics-table", "document-body", "rows-table", "tables", "rows-pager", "group", "tabs", "flow", "policy-sections", "policy-body", "time-body", "order-body"]) $(id).replaceChildren();
+  for (const id of ["closing-table", "order-result", "esv-table", "reconcile-table", "stock-table", "balance-table", "journal-table", "journal-pager", "journal-sum", "card-table", "analytics-table", "document-body", "rows-table", "tables", "rows-pager", "group", "tabs", "flow", "policy-sections", "policy-body", "time-body", "order-body"]) $(id).replaceChildren();
   Object.assign(timeView, { month: "", data: null, who: null, regimes: [], edit: null, leaves: [], leave: null });
   Object.assign(orderView, { year: "", data: null, edit: null, people: [], month: "" });
   Object.assign(policyView, { section: null, series: "", data: null, edit: null });
@@ -512,6 +513,37 @@ $("esv-xml-run").onclick = async () => {
   localStorage.setItem("esvxml:" + view.base, header);
   const saved = await load("esv_xml", { month, header, pit: $("esv-xml-pit").checked, title: T("Виберіть теку для файлів XML") });
   if (saved && saved.length) $("esv-saved").textContent = T("Збережено файлів: {}", saved.length);
+};
+
+// Залишки й рух запасів: лише читання проводок.
+function openStock() {
+  enter("stock");
+  $("stock-table").replaceChildren();
+  $("stock-to").value = $("to").value || view.anchor || "";
+  $("stock-from").value = $("stock-to").value ? $("stock-to").value.slice(0, 4) + "-01-01" : "";
+}
+
+$("stock-form").onsubmit = async e => {
+  e.preventDefault();
+  const out = $("stock-table");
+  out.replaceChildren();
+  const found = await load("stock", { from: $("stock-from").value, to: $("stock-to").value });
+  if (!found) return;
+  const head = [T("Рахунок"), T("Номенклатура"), T("Склад"), T("Кількість на початок"), T("Сума на початок"),
+    T("Кількість прихід"), T("Сума прихід"), T("Кількість витрата"), T("Сума витрата"), T("Кількість на кінець"), T("Сума на кінець")];
+  if (!found.rows.length) return out.append(el("p", T("немає рядків"), "hint"));
+  const rows = found.rows.map(r => ({ cells: [r.account, r.item || T("(порожньо)"), r.store, r.opening_quantity, r.opening,
+    r.in_quantity, r.incoming, r.out_quantity, r.outgoing, r.closing_quantity, r.closing] }));
+  rows.push({ cells: ["", T("Разом"), "", "", found.opening, "", found.incoming, "", found.outgoing, "", found.closing], className: "total" });
+  out.append(table(head, rows, i => i >= 3));
+};
+
+$("stock-xlsx").onclick = async () => {
+  const status = $("stock-saved");
+  status.textContent = "";
+  if (!$("stock-form").reportValidity()) return;
+  const done = await load("stock_xlsx", { from: $("stock-from").value, to: $("stock-to").value, title: T("Зберегти книгу Excel") });
+  if (done) status.textContent = T("Збережено в таблицю.");
 };
 
 // Акт звірки: лише читання проводок контрагента.

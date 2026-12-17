@@ -110,6 +110,17 @@
     <div class="scroll" id="closing-table" aria-live="polite"></div>
   </section>
 
+  <section id="stock" hidden>
+    <form class="bar" id="stock-form">
+      <label>З <input type="date" id="stock-from" required></label>
+      <label>по <input type="date" id="stock-to" required></label>
+      <button type="submit">Сформувати</button>
+      <button type="button" id="stock-xlsx">Excel (.xlsx)</button>
+      <span class="hint" role="status" id="stock-saved"></span>
+    </form>
+    <p class="hint">Дані проводок за рахунками 20, 22 і 28. Кількості різних запасів не підсумовуються.</p>
+    <div class="scroll" id="stock-table" aria-live="polite"></div>
+  </section>
   <section id="reconcile" hidden>
     <form class="bar" id="reconcile-form">
       <label>Контрагент <select id="reconcile-party" required></select></label>

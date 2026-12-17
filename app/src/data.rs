@@ -505,6 +505,49 @@ pub async fn esv_people(
 }
 
 #[tauri::command]
+pub async fn stock(
+    s: State<'_, Bases>,
+    name: String,
+    from: String,
+    to: String,
+) -> R<oblik_core::Stock> {
+    query(s, name, move |c| oblik_core::stock(c, &from, &to)).await
+}
+
+#[tauri::command]
+pub async fn stock_xlsx(
+    app: AppHandle,
+    s: State<'_, Bases>,
+    name: String,
+    from: String,
+    to: String,
+    title: String,
+) -> R<bool> {
+    let suggested = safe_file_name(&format!("Запаси_{from}_{to}"));
+    let Some(target) = app
+        .dialog()
+        .file()
+        .set_title(title)
+        .set_file_name(format!("{suggested}.xlsx"))
+        .add_filter("Excel", &["xlsx"])
+        .blocking_save_file()
+    else {
+        return Ok(false);
+    };
+    let path = target.into_path().map_err(err)?;
+    if !path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("xlsx"))
+    {
+        return Err("Потрібне розширення .xlsx".into());
+    }
+    let bytes = query(s, name, move |c| oblik_core::stock_xlsx(c, &from, &to)).await?;
+    std::fs::write(path, bytes).map_err(err)?;
+    Ok(true)
+}
+
+#[tauri::command]
 pub async fn reconcile_parties(
     s: State<'_, Bases>,
     name: String,

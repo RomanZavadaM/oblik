@@ -260,6 +260,8 @@ fn main() {
             data::reconcile,
             data::reconcile_xlsx,
             data::reconcile_form,
+            data::stock,
+            data::stock_xlsx,
             data::esv_xml,
             data::pit_people,
             data::closing_review,

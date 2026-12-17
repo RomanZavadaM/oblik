@@ -1,5 +1,5 @@
 //! Книги для аналізу. Текст з бази записується як inlineStr, формули не створюються.
-use crate::{esv_people, esv_review, pit_people, reconcile, reconcile_parties, timesheet};
+use crate::{esv_people, esv_review, pit_people, reconcile, reconcile_parties, stock, timesheet};
 use oblik_storage::rusqlite::Connection;
 use oblik_storage::{Error, Result};
 use std::fmt::Write;
@@ -492,6 +492,64 @@ pub fn reconcile_xlsx(c: &Connection, party: &str, from: &str, to: &str) -> Resu
         &data.closing_credit,
     );
     sheet.line(&closing, 3..5);
+    package(vec![sheet])
+}
+
+/// Залишки й рух запасів: ті самі рядки, що й на екрані.
+pub fn stock_xlsx(c: &Connection, from: &str, to: &str) -> Result<Vec<u8>> {
+    let data = stock(c, from, to)?;
+    let widths = [10, 44, 24, 14, 16, 14, 16, 14, 16, 14, 16];
+    let mut sheet = Sheet::new("Запаси", &widths);
+    let period = format!("{} - {}", crate::date_ua(from), crate::date_ua(to));
+    sheet.line(&["Залишки й рух запасів", &period], 0..0);
+    sheet.line(
+        &[
+            "Рахунок",
+            "Номенклатура",
+            "Склад",
+            "Кількість на початок",
+            "Сума на початок",
+            "Кількість прихід",
+            "Сума прихід",
+            "Кількість витрата",
+            "Сума витрата",
+            "Кількість на кінець",
+            "Сума на кінець",
+        ],
+        0..0,
+    );
+    for r in &data.rows {
+        sheet.line(
+            &[
+                &r.account,
+                &r.item,
+                &r.store,
+                &r.opening_quantity,
+                &r.opening,
+                &r.in_quantity,
+                &r.incoming,
+                &r.out_quantity,
+                &r.outgoing,
+                &r.closing_quantity,
+                &r.closing,
+            ],
+            3..11,
+        );
+    }
+    let total = [
+        "",
+        "Разом",
+        "",
+        "",
+        &data.opening,
+        "",
+        &data.incoming,
+        "",
+        &data.outgoing,
+        "",
+        &data.closing,
+    ];
+    sheet.line(&total, 3..11);
     package(vec![sheet])
 }
 

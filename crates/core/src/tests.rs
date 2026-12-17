@@ -2889,3 +2889,46 @@ fn account_balance_covers_subaccounts_once() {
     assert_eq!(income.closing_credit, "125,00");
     assert!(account_balance(&c, &both, "2026-13", "2026-01-31").is_err());
 }
+
+#[test]
+fn stock_shows_quantities_and_sums_by_item_and_store() {
+    let (_dir, c) = base();
+    table(&c, 430, "Номенклатура", "Довідник", "ID Description:str");
+    table(&c, 431, "Склады", "Довідник", "ID Description:str");
+    c.execute_batch(
+        "INSERT INTO t430 VALUES (x'e1','Пальне'), (x'e2','Мастило');
+         INSERT INTO t431 VALUES (x'c1','Основний');
+         INSERT INTO ref VALUES (x'e1','Пальне'), (x'e2','Мастило'), (x'c1','Основний');
+         INSERT INTO account VALUES (x'28','281','Товари',NULL,'281',0);
+         INSERT INTO entry (period,doc,line,dt,ct,amount,qty_dt,qty_ct,active) VALUES
+             ('2025-12-20 10:00:00',x'a1',1,x'28',x'03',10000,5000,NULL,1),
+             ('2026-01-10 10:00:00',x'a2',1,x'28',x'03',6000,2000,NULL,1),
+             ('2026-01-15 10:00:00',x'a3',1,x'03',x'28',4000,NULL,1500,1),
+             ('2026-01-16 10:00:00',x'a4',1,x'03',x'28',900,NULL,100,0),
+             ('2026-02-01 10:00:00',x'a5',1,x'28',x'03',700,1000,NULL,1);
+         INSERT INTO entry_dim VALUES
+             (x'a1',1,0,NULL,x'e1'), (x'a1',1,0,NULL,x'c1'),
+             (x'a2',1,0,NULL,x'e1'), (x'a2',1,0,NULL,x'c1'),
+             (x'a3',1,1,NULL,x'e1'), (x'a3',1,1,NULL,x'c1'),
+             (x'a5',1,0,NULL,x'e2');",
+    )
+    .unwrap();
+    let report = stock(&c, "2026-01-01", "2026-01-31").unwrap();
+    assert_eq!(report.rows.len(), 1, "{:?}", report.rows);
+    let row = &report.rows[0];
+    assert_eq!((row.item.as_str(), row.store.as_str()), ("Пальне", "Основний"));
+    assert_eq!(row.account, "281");
+    assert_eq!(row.opening_quantity, "5,000");
+    assert_eq!(row.in_quantity, "2,000");
+    assert_eq!(row.out_quantity, "1,500");
+    assert_eq!(row.closing_quantity, "5,500");
+    assert_eq!(row.closing, "120,00");
+    assert_eq!(report.incoming, "60,00");
+    assert_eq!(report.closing, "120,00");
+    let february = stock(&c, "2026-02-01", "2026-02-28").unwrap();
+    assert_eq!(february.rows.len(), 2);
+    assert_eq!(february.rows[0].item, "Мастило");
+    let book = stock_xlsx(&c, "2026-01-01", "2026-01-31").unwrap();
+    assert!(book.starts_with(b"PK\x03\x04"));
+    assert!(stock(&c, "2026-13", "2026-01-31").is_err());
+}

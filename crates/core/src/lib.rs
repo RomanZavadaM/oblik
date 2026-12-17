@@ -27,6 +27,7 @@ mod salary;
 mod salary_calc;
 mod sections;
 mod sheet;
+mod stock;
 pub(crate) mod surcharge;
 #[cfg(test)]
 mod tests;
@@ -88,6 +89,7 @@ pub use reconcile::{
 pub use salary::{Accrual, Deduction, EsvRow, Pit, Salary};
 pub use sections::{sections, AppSection, Group};
 pub use sheet::{PayFund, PayRow, PayTax, Payout, Sheet, Unpaid};
+pub use stock::{stock, Stock, StockRow};
 pub use timesheet::{
     leave_delete, leave_save, leaves, regime_delete, regime_save, regimes, timesheet,
     timesheet_fill, timesheet_mark, Absence, Leave, Mark, Regime, TimeCell, TimeCode, TimeRow,
@@ -96,7 +98,7 @@ pub use timesheet::{
 pub use transfer::{transfer, Skipped, Transfer};
 pub use xlsx::{
     closing_xlsx, esv_people_xlsx, esv_xlsx, pit_people_xlsx, reconcile_xlsx, register_xlsx,
-    time_xlsx, turnover_xlsx,
+    stock_xlsx, time_xlsx, turnover_xlsx,
 };
 
 use oblik_storage::rusqlite::{types::Value, types::ValueRef, Connection, OptionalExtension};
