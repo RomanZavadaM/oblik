@@ -2916,7 +2916,10 @@ fn stock_shows_quantities_and_sums_by_item_and_store() {
     let report = stock(&c, "2026-01-01", "2026-01-31").unwrap();
     assert_eq!(report.rows.len(), 1, "{:?}", report.rows);
     let row = &report.rows[0];
-    assert_eq!((row.item.as_str(), row.store.as_str()), ("Пальне", "Основний"));
+    assert_eq!(
+        (row.item.as_str(), row.store.as_str()),
+        ("Пальне", "Основний")
+    );
     assert_eq!(row.account, "281");
     assert_eq!(row.opening_quantity, "5,000");
     assert_eq!(row.in_quantity, "2,000");
