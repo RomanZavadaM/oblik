@@ -54,7 +54,9 @@ fn restore_from(target: &mut std::fs::File, backup: &Path) -> io::Result<()> {
     target.set_len(expected)?;
     target.sync_all()?;
     if target.metadata()?.len() != expected {
-        return Err(io::Error::other("Розмір файла після повернення не збігається."));
+        return Err(io::Error::other(
+            "Розмір файла після повернення не збігається.",
+        ));
     }
     target.rewind()
 }
