@@ -261,7 +261,7 @@ const DRAFTS: &str = "CREATE TABLE IF NOT EXISTS generic_doc (
 ) WITHOUT ROWID";
 
 /// Збережений запис.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Draft {
     pub id: String,
     pub kind: String,
