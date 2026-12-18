@@ -908,7 +908,7 @@ fn all_from(g: &Group, ch: &[Node], start: usize, far: &mut usize) -> BTreeSet<u
         let allowed = g.items.iter().any(|it| match it {
             Item::El(p) => {
                 let used = counts.get(name).copied().unwrap_or(0);
-                p.name == name && p.max.map_or(true, |m| used < m)
+                p.name == name && p.max.is_none_or(|m| used < m)
             }
             Item::Grp(_) => false,
         });
