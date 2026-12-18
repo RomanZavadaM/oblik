@@ -1,6 +1,8 @@
 //! Універсальна форма введення: будь-який вид документа описується даними (поля шапки й
 //! табличні частини з типами), а порожній запис і перевірка значень будуються з опису.
 //! Опис береться з конфігурації бази; тут лише логіка, без доступу до бази.
+use oblik_storage::rusqlite::{Connection, OptionalExtension};
+use oblik_storage::{Error, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
@@ -250,6 +252,120 @@ fn is_id(text: &str) -> bool {
     !text.is_empty() && text.len().is_multiple_of(2) && text.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
+// ---------- чернетки ----------
+
+/// Введені документи зберігаються окремо від проведеного обліку: у таблиці чернеток.
+/// Вони не потрапляють у звіти й у файл 1С, доки не з'являться правила проведення виду.
+const DRAFTS: &str = "CREATE TABLE IF NOT EXISTS generic_doc (
+    id TEXT PRIMARY KEY, kind TEXT NOT NULL, entry TEXT NOT NULL, saved TEXT NOT NULL
+) WITHOUT ROWID";
+
+/// Збережений запис.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Draft {
+    pub id: String,
+    pub kind: String,
+    pub entry: Entry,
+    pub saved: String,
+}
+
+/// Рядок переліку чернеток.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct DraftInfo {
+    pub id: String,
+    pub kind: String,
+    pub saved: String,
+}
+
+fn json_error(e: serde_json::Error) -> Error {
+    Error(e.to_string())
+}
+
+/// Зберігає запис. Порожній `id` створює нову чернетку й повертає її ідентифікатор; непорожній
+/// переписує наявну того самого виду. Запис із зауваженнями не зберігається.
+pub fn save_draft(c: &Connection, spec: &DocSpec, entry: &Entry, id: &str) -> Result<String> {
+    let problems = check(spec, entry);
+    if let Some(first) = problems.first() {
+        return Err(Error(format!(
+            "{}: {} (усього зауважень: {})",
+            first.path,
+            first.message,
+            problems.len()
+        )));
+    }
+    c.execute_batch(DRAFTS)?;
+    let json = serde_json::to_string(entry).map_err(json_error)?;
+    if id.is_empty() {
+        let new: String = c.query_row("SELECT lower(hex(randomblob(16)))", [], |r| r.get(0))?;
+        c.execute(
+            "INSERT INTO generic_doc (id, kind, entry, saved) VALUES (?1, ?2, ?3, datetime('now'))",
+            (&new, &spec.name, &json),
+        )?;
+        return Ok(new);
+    }
+    let changed = c.execute(
+        "UPDATE generic_doc SET entry = ?1, saved = datetime('now') WHERE id = ?2 AND kind = ?3",
+        (&json, id, &spec.name),
+    )?;
+    if changed == 0 {
+        return Err(Error("Такої чернетки цього виду немає.".into()));
+    }
+    Ok(id.to_string())
+}
+
+/// Читає збережений запис.
+pub fn load_draft(c: &Connection, id: &str) -> Result<Option<Draft>> {
+    c.execute_batch(DRAFTS)?;
+    let row = c
+        .query_row(
+            "SELECT kind, entry, saved FROM generic_doc WHERE id = ?1",
+            [id],
+            |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, String>(2)?,
+                ))
+            },
+        )
+        .optional()?;
+    row.map(|(kind, entry, saved)| -> Result<Draft> {
+        Ok(Draft {
+            id: id.to_string(),
+            kind,
+            entry: serde_json::from_str(&entry).map_err(json_error)?,
+            saved,
+        })
+    })
+    .transpose()
+}
+
+/// Перелік чернеток; порожній `kind` — усіх видів. Найновіші першими.
+pub fn list_drafts(c: &Connection, kind: &str) -> Result<Vec<DraftInfo>> {
+    c.execute_batch(DRAFTS)?;
+    let mut q = c.prepare(
+        "SELECT id, kind, saved FROM generic_doc WHERE (?1 = '' OR kind = ?1)
+         ORDER BY saved DESC, id",
+    )?;
+    let rows = q
+        .query_map([kind], |r| {
+            Ok(DraftInfo {
+                id: r.get(0)?,
+                kind: r.get(1)?,
+                saved: r.get(2)?,
+            })
+        })?
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    Ok(rows)
+}
+
+/// Вилучає чернетку; `true`, якщо вона була.
+pub fn delete_draft(c: &Connection, id: &str) -> Result<bool> {
+    c.execute_batch(DRAFTS)?;
+    Ok(c.execute("DELETE FROM generic_doc WHERE id = ?1", [id])? > 0)
+}
+
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -401,5 +517,47 @@ mod tests {
         let text = serde_json::to_string(&s).unwrap();
         let back: DocSpec = serde_json::from_str(&text).unwrap();
         assert_eq!(back, s);
+    }
+
+    fn memory() -> Connection {
+        Connection::open_in_memory().unwrap()
+    }
+
+    #[test]
+    fn drafts_are_saved_loaded_updated_and_deleted() {
+        let c = memory();
+        let s = spec();
+        let mut e = entry(json!({"Сума": "10.5", "Дата": "2026-12-18"}));
+        let row = json!({"Сума": 7}).as_object().cloned().unwrap_or_default();
+        e.parts.insert("Рядки".into(), vec![row]);
+        let id = save_draft(&c, &s, &e, "").unwrap();
+        assert_eq!(id.len(), 32);
+        let got = load_draft(&c, &id).unwrap().unwrap();
+        assert_eq!((got.kind.as_str(), &got.entry), ("Тест", &e));
+        let mut e2 = e.clone();
+        e2.fields.insert("Сума".into(), json!("11"));
+        assert_eq!(save_draft(&c, &s, &e2, &id).unwrap(), id);
+        assert_eq!(load_draft(&c, &id).unwrap().unwrap().entry, e2);
+        assert_eq!(list_drafts(&c, "").unwrap().len(), 1);
+        assert_eq!(list_drafts(&c, "Інший").unwrap().len(), 0);
+        assert!(delete_draft(&c, &id).unwrap());
+        assert!(!delete_draft(&c, &id).unwrap());
+        assert!(load_draft(&c, &id).unwrap().is_none());
+    }
+
+    #[test]
+    fn invalid_or_foreign_drafts_are_refused() {
+        let c = memory();
+        let s = spec();
+        let bad = entry(json!({"Дата": "2026-13-01"}));
+        let err = save_draft(&c, &s, &bad, "").unwrap_err();
+        assert!(err.0.contains("Дата"));
+        assert!(list_drafts(&c, "").unwrap().is_empty());
+        let ok = entry(json!({"Сума": 1}));
+        assert!(save_draft(&c, &s, &ok, "00ff").is_err());
+        let id = save_draft(&c, &s, &ok, "").unwrap();
+        let mut other = s.clone();
+        other.name = "Інший".into();
+        assert!(save_draft(&c, &other, &ok, &id).is_err());
     }
 }
