@@ -23,6 +23,7 @@ mod policy;
 mod presets;
 mod print;
 mod reconcile;
+mod report_schema;
 mod salary;
 mod salary_calc;
 mod sections;
@@ -34,6 +35,7 @@ mod tests;
 mod timesheet;
 mod transfer;
 mod xlsx;
+mod xsd_regex;
 
 pub use analytics::{
     analytics, analytics_for, analytics_kinds, analytics_kinds_for, Analytics, Kind,
@@ -63,6 +65,7 @@ pub use cash::{
 pub use document::{document, Document, Section};
 pub use esv_review::{esv_people, esv_review, EsvPeople, EsvPerson, EsvReview};
 pub use esv_xml::{esv_xml, XmlFile};
+pub use report_schema::{decode_cp1251, parse_schema, parse_xml, Node, Schema};
 pub use goods::{Goods, Row};
 pub use input::{
     blank, delete, draft, form_data, forms, lock, own, preview, salary_count, save, save_checked,
