@@ -22,7 +22,7 @@ async function openGeneric() {
     return;
   }
   const keep = generic.spec && specs.some(s => s.name === generic.spec.name);
-  await pickGenericKind(keep ? generic.spec.name : specs[0].name);
+  await pickGenericKind(keep ? generic.spec.name : generic.specs[0].name);
 }
 
 async function pickGenericKind(name) {
