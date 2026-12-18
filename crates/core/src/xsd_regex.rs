@@ -161,8 +161,8 @@ impl Parser {
             } else {
                 c
             };
-            let is_range = self.peek() == Some('-')
-                && self.c.get(self.i + 1).is_some_and(|n| *n != ']');
+            let is_range =
+                self.peek() == Some('-') && self.c.get(self.i + 1).is_some_and(|n| *n != ']');
             if is_range {
                 self.i += 1;
                 let hc = self.c[self.i];

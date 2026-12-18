@@ -65,7 +65,6 @@ pub use cash::{
 pub use document::{document, Document, Section};
 pub use esv_review::{esv_people, esv_review, EsvPeople, EsvPerson, EsvReview};
 pub use esv_xml::{esv_xml, XmlFile};
-pub use report_schema::{decode_cp1251, parse_schema, parse_xml, Node, Schema};
 pub use goods::{Goods, Row};
 pub use input::{
     blank, delete, draft, form_data, forms, lock, own, preview, salary_count, save, save_checked,
@@ -89,6 +88,7 @@ pub use print::{print, print_forms, reset_print, save_print, PrintForm, Printed}
 pub use reconcile::{
     reconcile, reconcile_form, reconcile_parties, ReconcileParty, ReconcileRow, Reconciliation,
 };
+pub use report_schema::{decode_cp1251, parse_schema, parse_xml, Node, Schema};
 pub use salary::{Accrual, Deduction, EsvRow, Pit, Salary};
 pub use sections::{sections, AppSection, Group};
 pub use sheet::{PayFund, PayRow, PayTax, Payout, Sheet, Unpaid};

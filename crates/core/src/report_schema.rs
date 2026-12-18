@@ -430,10 +430,9 @@ fn build_facets(restriction: &Node) -> Result<Facets, String> {
 fn build_simple(n: &Node) -> Result<SimpleDef, String> {
     match n.children.iter().find(|c| c.name == "restriction") {
         Some(r) => Ok(SimpleDef {
-            base_name: r.attr("base").map_or_else(
-                || "xs:anySimpleType".to_string(),
-                type_name,
-            ),
+            base_name: r
+                .attr("base")
+                .map_or_else(|| "xs:anySimpleType".to_string(), type_name),
             facets: build_facets(r)?,
         }),
         None => Ok(SimpleDef {
@@ -450,7 +449,9 @@ fn build_type_ref(n: &Node) -> Result<TypeRef, String> {
     for c in &n.children {
         match c.name.as_str() {
             "complexType" => {
-                return Ok(TypeRef::Inline(Box::new(TypeDef::Complex(build_complex(c)?))));
+                return Ok(TypeRef::Inline(Box::new(TypeDef::Complex(build_complex(
+                    c,
+                )?))));
             }
             "simpleType" => {
                 return Ok(TypeRef::Inline(Box::new(TypeDef::Simple(Box::new(
@@ -557,7 +558,10 @@ enum Resolved<'a> {
 }
 
 /// Розбирає схему; `include` розкриваються через `resolver` (ім'я файла → вміст).
-pub fn parse_schema(src: &str, resolver: &dyn Fn(&str) -> Option<String>) -> Result<Schema, String> {
+pub fn parse_schema(
+    src: &str,
+    resolver: &dyn Fn(&str) -> Option<String>,
+) -> Result<Schema, String> {
     let mut schema = Schema::default();
     schema.load(src, resolver, 0)?;
     Ok(schema)
@@ -698,7 +702,11 @@ impl Schema {
         if g.min == 0 {
             return Ok(());
         }
-        let take = if g.kind == Kind::Choice { 1 } else { g.items.len() };
+        let take = if g.kind == Kind::Choice {
+            1
+        } else {
+            g.items.len()
+        };
         for item in g.items.iter().take(take) {
             match item {
                 Item::El(p) if p.min >= 1 => self.emit(p, depth, out)?,
@@ -1101,7 +1109,10 @@ fn check_text(
     }
     let len = v.chars().count();
     if f.length.is_some_and(|l| len != l) {
-        out.push(format!("{path}: довжина значення має бути рівно {}", f.length.unwrap_or(0)));
+        out.push(format!(
+            "{path}: довжина значення має бути рівно {}",
+            f.length.unwrap_or(0)
+        ));
     }
     if f.min_length.is_some_and(|l| len < l) {
         out.push(format!("{path}: значення закоротке"));
@@ -1282,7 +1293,10 @@ mod tests {
         let long_fraction = GOOD.replace("<SUM>10.50", "<SUM>1.234");
         assert!(has(&s.validate("DOC", &long_fraction), "після коми"));
         let no_number = GOOD.replace(" ROWNUM=\"2\"", "");
-        assert!(has(&s.validate("DOC", &no_number), "ROW[2]: немає обов'язкового атрибута"));
+        assert!(has(
+            &s.validate("DOC", &no_number),
+            "ROW[2]: немає обов'язкового атрибута"
+        ));
         let zero_row = GOOD.replace("ROWNUM=\"1\"", "ROWNUM=\"0\"");
         assert!(has(&s.validate("DOC", &zero_row), "ROWNUM"));
     }
