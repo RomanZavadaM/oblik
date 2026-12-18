@@ -84,6 +84,9 @@ Vérifiez la devise et les totaux par compte. Traitez les alertes avant émissio
 ## Saisir des documents
 Dans un journal, appuyez sur « + Nouveau ». « Afficher les écritures » n’enregistre rien ; « Enregistrer et comptabiliser » enregistre. Seuls les documents saisis dans ce programme sont modifiables ou supprimables ; tout document de ces types peut être copié.
 
+## Tous les documents (brouillons)
+La section « Tous les documents » permet de saisir un document de n'importe quel type de la configuration 1C : l'en-tête et les parties tabulaires suivent les types de champs, et les références se choisissent dans les listes des catalogues. Ce sont des brouillons : ils sont enregistrés dans la base, mais n'entrent ni dans la comptabilité ni dans le fichier 1C tant qu'il n'existe pas de règles de comptabilisation pour le type. La liste des types est enregistrée lors du « Chargement depuis 1C » ; les bases chargées auparavant doivent donc être rechargées.
+
 ## Journal des écritures
 Toutes les écritures de la période par date. Filtrez par compte débit et crédit (code, sous-comptes inclus), par texte du libellé, du document ou de l’analytique, ou par montant exact. Une ligne ouvre le document.
 

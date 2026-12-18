@@ -84,6 +84,9 @@ Revise la moneda y los totales por cuenta. Resuelva los avisos antes de emitir e
 ## Introducir documentos
 En un diario pulse «+ Nuevo». «Mostrar asientos» no guarda nada; «Guardar y contabilizar» guarda. Solo se editan o eliminan los documentos introducidos en este programa; cualquier documento de esos tipos se puede copiar.
 
+## Todos los documentos (borradores)
+La sección «Todos los documentos» permite introducir un documento de cualquier tipo de la configuración de 1C: la cabecera y las partes tabulares siguen los tipos de campo, y las referencias se eligen en las listas de los catálogos. Son borradores: se guardan en la base, pero no pasan a la contabilidad ni al archivo de 1C mientras no existan reglas de contabilización para el tipo. La lista de tipos se guarda en «Cargar desde 1C», así que las bases cargadas antes deben cargarse de nuevo.
+
 ## Diario de asientos
 Todos los asientos del periodo por fecha. Filtre por cuenta del debe y del haber (código, con subcuentas) y por texto del concepto, documento o analítica, o por importe exacto. La fila abre el documento.
 
