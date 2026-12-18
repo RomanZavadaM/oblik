@@ -7,8 +7,9 @@ async function openGeneric() {
   if (!specs) return;
   tab("generic");
   mark();
-  generic.specs = specs;
-  $("generic-kinds").replaceChildren(...specs.map(s => {
+  // невикористовувані види — в кінці списку
+  generic.specs = [...specs.filter(s => !s.title.startsWith("(")), ...specs.filter(s => s.title.startsWith("("))];
+  $("generic-kinds").replaceChildren(...generic.specs.map(s => {
     const li = el("li", s.title);
     li.dataset.key = s.name;
     li.setAttribute("role", "option");
@@ -79,7 +80,8 @@ function genericControl(f, record) {
     case "ref":
       return genericRef(f.title, [f.target], record, f.name, false);
     case "composite": {
-      const targets = f.options.filter(o => o.type === "ref").map(o => o.target);
+      // посилання, чий об'єкт не вдалося назвати, вводяться текстом
+      const targets = f.options.filter(o => o.type === "ref" && !/^[0-9a-f]{8}-/.test(o.target)).map(o => o.target);
       if (targets.length) return genericRef(f.title, targets, record, f.name, true);
       return input(get() ?? "", set);
     }

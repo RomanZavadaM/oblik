@@ -169,6 +169,8 @@ pub struct Metadata {
     roles: HashMap<String, &'static str>,
     /// uuid переліку → значення в порядку конфігурації
     children: HashMap<String, Vec<Name>>,
+    /// ідентифікатор типу, яким у полях позначено посилання на об'єкт → сам об'єкт
+    type_ids: HashMap<String, Name>,
 }
 
 impl Metadata {
@@ -187,6 +189,18 @@ impl Metadata {
             roles(&tree, &mut kinds);
             for (uuid, role) in kinds {
                 m.roles.insert(uuid.to_string(), role);
+            }
+            let object = found
+                .iter()
+                .find(|(u, _)| *u == key.as_str())
+                .map(|(_, n)| n.clone());
+            if let Some(object) = object {
+                let ids = tree.list().get(1).map(Tree::list).unwrap_or_default();
+                for id in ids.iter().skip(1).filter_map(Tree::atom) {
+                    m.type_ids
+                        .entry(id.to_string())
+                        .or_insert_with(|| object.clone());
+                }
             }
             let mut own = Vec::new();
             for (uuid, name) in found {
@@ -228,7 +242,7 @@ impl Metadata {
 
     /// Назва об'єкта конфігурації за його uuid.
     pub(crate) fn object_name(&self, uuid: &str) -> Option<&Name> {
-        self.names.get(uuid)
+        self.names.get(uuid).or_else(|| self.type_ids.get(uuid))
     }
 
     /// Назва за ім'ям таблиці чи поля в базі, наприклад `Document12` або `Fld34`.
@@ -267,6 +281,16 @@ mod tests {
         assert_eq!(m.name("Enum7").unwrap().title, "Вид операції");
         assert_eq!(m.enum_values("Enum7")[0].title, "Перше значення");
         assert!(m.name("Enum8").is_none());
+    }
+
+    #[test]
+    fn type_ids_of_references_lead_to_the_object() {
+        let object = r#"{1,{3,t1,t2},{0,{1,{1,0,aaaa},"Довідник",{1,"uk","Контрагенти"},"",0,0}}}"#;
+        let files = HashMap::from([("aaaa".to_string(), object.as_bytes().to_vec())]);
+        let m = Metadata::new(&files, b"{x,{0}}");
+        assert_eq!(m.object_name("t2").unwrap().name, "Довідник");
+        assert_eq!(m.object_name("aaaa").unwrap().title, "Контрагенти");
+        assert!(m.object_name("zz").is_none());
     }
 
     #[test]
