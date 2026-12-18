@@ -67,7 +67,7 @@ pub use document::{document, Document, Section};
 pub use esv_review::{esv_people, esv_review, EsvPeople, EsvPerson, EsvReview};
 pub use esv_xml::{esv_xml, XmlFile};
 pub use generic_form::{
-    blank as blank_entry, blank_row, check as check_entry, delete_draft, list_drafts, load_draft,
+    blank as blank_entry, blank_row, check as check_entry, delete_draft, doc_spec, doc_specs, list_drafts, load_draft,
     save_draft, DocSpec, Draft, DraftInfo, Entry, FieldSpec, FieldType, PartSpec, Problem,
 };
 pub use goods::{Goods, Row};

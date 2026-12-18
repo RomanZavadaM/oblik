@@ -226,6 +226,11 @@ impl Metadata {
             .or_else(|| self.any_number.get(&number))
     }
 
+    /// Назва об'єкта конфігурації за його uuid.
+    pub(crate) fn object_name(&self, uuid: &str) -> Option<&Name> {
+        self.names.get(uuid)
+    }
+
     /// Назва за ім'ям таблиці чи поля в базі, наприклад `Document12` або `Fld34`.
     pub fn name(&self, sql_name: &str) -> Option<&Name> {
         self.names.get(self.uuid(sql_name)?)

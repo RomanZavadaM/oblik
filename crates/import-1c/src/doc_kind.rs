@@ -1,6 +1,9 @@
 //! Опис видів документів з конфігурації: реквізити шапки, табличні частини й типи полів.
 //! Читається те, що лежить у самій базі, тому форма введення будується з опису, а не з коду.
-use crate::config::{header, parse, Tree};
+use crate::config::{header, parse, Metadata, Tree};
+use oblik_storage::rusqlite::Connection;
+use oblik_storage::Result;
+use serde_json::{json, Value};
 use std::collections::HashMap;
 
 /// Клас списку реквізитів документа.
@@ -190,6 +193,69 @@ pub fn doc_kinds(files: &HashMap<String, Vec<u8>>, db_names: &[u8]) -> Vec<DocKi
     out
 }
 
+fn kind_json(kind: &DocFieldKind, meta: &Metadata) -> Value {
+    match kind {
+        DocFieldKind::Number {
+            len,
+            prec,
+            non_negative,
+        } => json!({"type": "number", "len": len, "prec": prec, "non_negative": non_negative}),
+        DocFieldKind::Text { len } => json!({"type": "text", "len": len}),
+        DocFieldKind::Bool => json!({"type": "bool"}),
+        DocFieldKind::Date => json!({"type": "date"}),
+        DocFieldKind::Ref(uuid) => {
+            let target = meta
+                .object_name(uuid)
+                .map_or_else(|| uuid.clone(), |n| n.name.clone());
+            json!({"type": "ref", "target": target})
+        }
+        DocFieldKind::Composite(options) => {
+            let list: Vec<Value> = options.iter().map(|k| kind_json(k, meta)).collect();
+            json!({"type": "composite", "options": list})
+        }
+        DocFieldKind::Unknown => json!({"type": "unknown"}),
+    }
+}
+
+fn field_json(f: &DocField, meta: &Metadata) -> Value {
+    let mut v = kind_json(&f.kind, meta);
+    v["name"] = json!(f.name);
+    v["title"] = json!(f.title);
+    v
+}
+
+/// Опис виду в тому вигляді, який читає форма введення ядра.
+fn spec_json(kind: &DocKind, meta: &Metadata) -> Value {
+    let fields: Vec<Value> = kind.fields.iter().map(|f| field_json(f, meta)).collect();
+    let parts: Vec<Value> = kind
+        .parts
+        .iter()
+        .map(|p| {
+            let fields: Vec<Value> = p.fields.iter().map(|f| field_json(f, meta)).collect();
+            json!({"name": p.name, "title": p.title, "fields": fields})
+        })
+        .collect();
+    json!({"name": kind.name, "title": kind.title, "fields": fields, "parts": parts})
+}
+
+/// Записує описи всіх видів документів у базу, щоб форма введення працювала без конфігурації.
+pub(crate) fn store_specs(
+    c: &Connection,
+    files: &HashMap<String, Vec<u8>>,
+    db_names: &[u8],
+    meta: &Metadata,
+) -> Result<()> {
+    let tx = c.unchecked_transaction()?;
+    for kind in doc_kinds(files, db_names) {
+        tx.execute(
+            "INSERT OR REPLACE INTO doc_spec (name, title, spec) VALUES (?1, ?2, ?3)",
+            (&kind.name, &kind.title, spec_json(&kind, meta).to_string()),
+        )?;
+    }
+    tx.commit()?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -256,5 +322,27 @@ mod tests {
         let files = HashMap::from([("doc1".to_string(), b"not a config".to_vec())]);
         assert!(doc_kinds(&files, NAMES.as_bytes()).is_empty());
         assert!(doc_kinds(&files, b"broken").is_empty());
+    }
+
+    #[test]
+    fn specs_are_stored_in_the_shape_the_form_reads() {
+        let files = HashMap::from([("doc1".to_string(), DOC.as_bytes().to_vec())]);
+        let meta = Metadata::new(&files, NAMES.as_bytes());
+        let c = Connection::open_in_memory().unwrap();
+        c.execute_batch("CREATE TABLE doc_spec (name TEXT PRIMARY KEY, title TEXT, spec TEXT)")
+            .unwrap();
+        store_specs(&c, &files, NAMES.as_bytes(), &meta).unwrap();
+        let text: String = c
+            .query_row("SELECT spec FROM doc_spec WHERE name = 'Взаємозалік'", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        let v: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(v["fields"][0]["type"], "number");
+        assert_eq!(v["fields"][0]["prec"], 2);
+        assert_eq!(v["fields"][4]["type"], "composite");
+        assert_eq!(v["fields"][4]["options"][0]["target"], "cafe");
+        assert_eq!(v["parts"][0]["name"], "Рядки");
+        assert_eq!(v["parts"][0]["fields"][0]["type"], "ref");
     }
 }

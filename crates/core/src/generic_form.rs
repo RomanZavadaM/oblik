@@ -365,6 +365,30 @@ pub fn delete_draft(c: &Connection, id: &str) -> Result<bool> {
     Ok(c.execute("DELETE FROM generic_doc WHERE id = ?1", [id])? > 0)
 }
 
+/// Описи всіх видів документів, збережені під час імпорту; за назвою.
+pub fn doc_specs(c: &Connection) -> Result<Vec<DocSpec>> {
+    let mut q = c.prepare("SELECT spec FROM doc_spec ORDER BY title, name")?;
+    let texts = q
+        .query_map([], |r| r.get::<_, String>(0))?
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    texts
+        .iter()
+        .map(|t| serde_json::from_str(t).map_err(json_error))
+        .collect()
+}
+
+/// Опис одного виду.
+pub fn doc_spec(c: &Connection, name: &str) -> Result<Option<DocSpec>> {
+    let text: Option<String> = c
+        .query_row("SELECT spec FROM doc_spec WHERE name = ?1", [name], |r| {
+            r.get(0)
+        })
+        .optional()?;
+    text.map(|t| serde_json::from_str(&t).map_err(json_error))
+        .transpose()
+}
+
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -558,5 +582,28 @@ mod tests {
         let mut other = s.clone();
         other.name = "Інший".into();
         assert!(save_draft(&c, &other, &ok, &id).is_err());
+    }
+
+    #[test]
+    fn specs_stored_by_the_import_are_read_back() {
+        let c = memory();
+        c.execute_batch("CREATE TABLE doc_spec (name TEXT PRIMARY KEY, title TEXT, spec TEXT)")
+            .unwrap();
+        let text = r#"{"name":"Вид","title":"Назва","fields":[
+            {"name":"Сума","title":"Сума","type":"number","len":15,"prec":2,"non_negative":false},
+            {"name":"Тип","title":"Тип","type":"composite","options":[
+                {"type":"ref","target":"Контрагенты"},{"type":"bool"}]},
+            {"name":"Х","title":"Х","type":"unknown"}],
+            "parts":[{"name":"Рядки","title":"Рядки","fields":[
+                {"name":"Дата","title":"Дата","type":"date"},
+                {"name":"Рядок","title":"Рядок","type":"text","len":null}]}]}"#;
+        c.execute("INSERT INTO doc_spec VALUES ('Вид', 'Назва', ?1)", [text])
+            .unwrap();
+        let all = doc_specs(&c).unwrap();
+        assert_eq!(all.len(), 1);
+        assert_eq!(all[0].fields.len(), 3);
+        assert_eq!(all[0].parts[0].fields[1].ty, FieldType::Text { len: None });
+        assert_eq!(doc_spec(&c, "Вид").unwrap().unwrap(), all[0]);
+        assert!(doc_spec(&c, "Немає").unwrap().is_none());
     }
 }
