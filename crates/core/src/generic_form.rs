@@ -365,7 +365,6 @@ pub fn delete_draft(c: &Connection, id: &str) -> Result<bool> {
     Ok(c.execute("DELETE FROM generic_doc WHERE id = ?1", [id])? > 0)
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
