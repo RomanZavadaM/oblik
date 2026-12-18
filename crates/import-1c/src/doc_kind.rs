@@ -220,7 +220,10 @@ mod tests {
         let kinds = doc_kinds(&files, NAMES.as_bytes());
         assert_eq!(kinds.len(), 1);
         let k = &kinds[0];
-        assert_eq!((k.name.as_str(), k.title.as_str()), ("Взаємозалік", "Взаємозалік"));
+        assert_eq!(
+            (k.name.as_str(), k.title.as_str()),
+            ("Взаємозалік", "Взаємозалік")
+        );
         let names: Vec<&str> = k.fields.iter().map(|f| f.name.as_str()).collect();
         assert_eq!(names, ["Сума", "Коментар", "Проведено", "Дата", "Сторона"]);
         assert_eq!(
