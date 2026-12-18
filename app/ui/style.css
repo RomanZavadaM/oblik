@@ -56,7 +56,7 @@ button.tab.active { font-weight: 600; color: var(--blue-dark); background: var(-
 .hint { color: var(--muted); font-size: .85rem; }
 section { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
 section[hidden] { display: none; }
-#data, #policy { flex-direction: row; }
+#data, #policy, #generic { flex-direction: row; }
 .row-actions { display: inline-flex; gap: 4px; white-space: nowrap; }
 aside { width: 280px; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
 aside ul { flex: 1; }
@@ -212,3 +212,12 @@ th.sorted { text-decoration: underline; }
 .archive-item { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 4px; margin-bottom: 6px; }
 #esv-xml-header { width: 100%; font-family: monospace; }
 .preset-item button[aria-pressed="true"] { background: var(--gold-soft); }
+
+/* «Усі документи»: форма за описом із конфігурації */
+.generic-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px 12px; padding: 8px; }
+.generic-part { padding: 8px; }
+.generic-scroll { overflow-x: auto; margin: 4px 0; }
+.generic-ref { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.generic-ref input.small-id { width: 11em; font-size: .75rem; }
+#generic .hint { margin: 4px 8px; color: var(--muted); font-size: .8rem; }
+#generic .saved { color: var(--muted); margin-right: 8px; }

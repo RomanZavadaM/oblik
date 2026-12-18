@@ -123,6 +123,7 @@ fn fill<R: BufRead>(
         }
     };
     let meta = Metadata::new(&files, &db_names);
+    crate::doc_kind::store_specs(&c, &files, &db_names, &meta)?;
     drop(files);
 
     let mut summary = Summary::default();
@@ -287,7 +288,9 @@ fn fill_file(
     };
     let files = stored_files(&mut db, find("CONFIG")?, &object_file)?;
     let params = stored_files(&mut db, find("PARAMS")?, &|n| n == "DBNames")?;
-    let meta = Metadata::new(&files, params.get("DBNames").map_or(&[], Vec::as_slice));
+    let names = params.get("DBNames").map_or(&[][..], Vec::as_slice);
+    let meta = Metadata::new(&files, names);
+    crate::doc_kind::store_specs(&c, &files, names, &meta)?;
     drop(files);
 
     // переліки й довідники — першими, щоб назви були вже під час перенесення

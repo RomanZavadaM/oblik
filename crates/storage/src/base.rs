@@ -84,6 +84,9 @@ const MIGRATIONS: &[&str] = &[
     // роль колонок регістрів у конфігурації: dimension, resource, attribute
     "CREATE TABLE src_role (table_id INTEGER NOT NULL, pos INTEGER NOT NULL, role TEXT NOT NULL,
      PRIMARY KEY (table_id, pos));",
+    // описи видів документів з конфігурації: за ними будується форма введення будь-якого виду
+    "CREATE TABLE doc_spec (name TEXT PRIMARY KEY, title TEXT NOT NULL, spec TEXT NOT NULL)
+     WITHOUT ROWID;",
 ];
 
 fn pragma(c: &Connection, name: &str) -> Result<i64> {

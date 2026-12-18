@@ -9,6 +9,7 @@ mod cash;
 mod document;
 mod esv_review;
 mod esv_xml;
+mod generic_form;
 mod goods;
 mod hire;
 mod input;
@@ -23,6 +24,7 @@ mod policy;
 mod presets;
 mod print;
 mod reconcile;
+mod report_schema;
 mod salary;
 mod salary_calc;
 mod sections;
@@ -34,6 +36,7 @@ mod tests;
 mod timesheet;
 mod transfer;
 mod xlsx;
+mod xsd_regex;
 
 pub use analytics::{
     analytics, analytics_for, analytics_kinds, analytics_kinds_for, Analytics, Kind,
@@ -63,6 +66,11 @@ pub use cash::{
 pub use document::{document, Document, Section};
 pub use esv_review::{esv_people, esv_review, EsvPeople, EsvPerson, EsvReview};
 pub use esv_xml::{esv_xml, XmlFile};
+pub use generic_form::{
+    blank as blank_entry, blank_row, check as check_entry, delete_draft, doc_spec, doc_specs,
+    list_drafts, load_draft, save_draft, DocSpec, Draft, DraftInfo, Entry, FieldSpec, FieldType,
+    PartSpec, Problem,
+};
 pub use goods::{Goods, Row};
 pub use input::{
     blank, delete, draft, form_data, forms, lock, own, preview, salary_count, save, save_checked,
@@ -86,6 +94,7 @@ pub use print::{print, print_forms, reset_print, save_print, PrintForm, Printed}
 pub use reconcile::{
     reconcile, reconcile_form, reconcile_parties, ReconcileParty, ReconcileRow, Reconciliation,
 };
+pub use report_schema::{decode_cp1251, parse_schema, parse_xml, Node, Schema};
 pub use salary::{Accrual, Deduction, EsvRow, Pit, Salary};
 pub use sections::{sections, AppSection, Group};
 pub use sheet::{PayFund, PayRow, PayTax, Payout, Sheet, Unpaid};

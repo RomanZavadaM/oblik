@@ -879,6 +879,50 @@ pub async fn save_document(
 }
 
 #[tauri::command]
+pub async fn generic_specs(s: State<'_, Bases>, name: String) -> R<Vec<oblik_core::DocSpec>> {
+    query(s, name, oblik_core::doc_specs).await
+}
+
+#[tauri::command]
+pub async fn generic_list(
+    s: State<'_, Bases>,
+    name: String,
+    kind: String,
+) -> R<Vec<oblik_core::DraftInfo>> {
+    query(s, name, move |c| oblik_core::list_drafts(c, &kind)).await
+}
+
+#[tauri::command]
+pub async fn generic_load(
+    s: State<'_, Bases>,
+    name: String,
+    id: String,
+) -> R<Option<oblik_core::Draft>> {
+    query(s, name, move |c| oblik_core::load_draft(c, &id)).await
+}
+
+#[tauri::command]
+pub async fn generic_save(
+    s: State<'_, Bases>,
+    name: String,
+    kind: String,
+    entry: oblik_core::Entry,
+    id: String,
+) -> R<String> {
+    query(s, name, move |c| {
+        let spec = oblik_core::doc_spec(c, &kind)?
+            .ok_or_else(|| oblik_storage::Error("Невідомий вид документа.".into()))?;
+        oblik_core::save_draft(c, &spec, &entry, &id)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn generic_delete(s: State<'_, Bases>, name: String, id: String) -> R<bool> {
+    query(s, name, move |c| oblik_core::delete_draft(c, &id)).await
+}
+
+#[tauri::command]
 pub async fn lock(s: State<'_, Bases>, name: String) -> R<String> {
     query(s, name, oblik_core::lock).await
 }

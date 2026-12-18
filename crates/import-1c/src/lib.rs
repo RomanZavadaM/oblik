@@ -1,12 +1,14 @@
 //! Імпорт з 1С: вивантаження `.dt` або файлова база `.1CD`. Тільки читає, джерело не змінює.
 pub mod cd;
 mod config;
+mod doc_kind;
 mod events;
 mod import;
 mod rows;
 mod schema;
 pub mod tokens;
 
+pub use doc_kind::{doc_kinds, DocField, DocFieldKind, DocKind, DocPart};
 pub use import::{import, Progress, Summary};
 
 use flate2::bufread::DeflateDecoder;

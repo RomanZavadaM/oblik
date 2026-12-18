@@ -1,7 +1,7 @@
 // Вікна відкритої бази. Лише показ: усі суми й відбори рахує ядро.
 // Усі значення вставляються тільки як текст: вони походять із завантаженого файлу.
 const PAGE = 200;
-const SECTIONS = ["builder", "archive-view", "reports", "closing", "stock", "reconcile", "esv", "cash", "balance", "journal", "card", "analytics", "document", "form", "data", "policy", "timesheet", "orders"];
+const SECTIONS = ["builder", "archive-view", "reports", "closing", "stock", "reconcile", "esv", "cash", "balance", "journal", "card", "analytics", "document", "form", "data", "policy", "generic", "timesheet", "orders"];
 const view = { base: null, session: 0 };
 
 function reset(name) {
@@ -44,7 +44,7 @@ function show(section) {
 function mark() {
   const first = view.history[0] ?? view.current;
   const root = typeof first === "object" ? "document" : first;
-  const key = root === "data" ? (view.menuKey === "registers" ? "reports" : view.menuKey) : ["reports", "balance", "journal", "policy", "timesheet", "orders", "cash", "esv", "closing", "reconcile", "stock"].includes(root) ? root : null;
+  const key = root === "data" ? (view.menuKey === "registers" ? "reports" : view.menuKey) : ["reports", "balance", "journal", "policy", "generic", "timesheet", "orders", "cash", "esv", "closing", "reconcile", "stock"].includes(root) ? root : null;
   for (const b of $("tabs").children) b.classList.toggle("active", b.dataset.key === key);
   renderFlow();
 }
@@ -147,6 +147,7 @@ function tabList() {
   // вікна доступні й тоді, коли в базі немає їхньої ділянки
   const missing = Object.values(own).flat().filter(item => !list.some(t => t.key === item.key));
   list.push(...missing, ...tail,
+    { key: "generic", title: T("Усі документи"), run: openGeneric },
     { key: "policy", title: T("Облікова політика"), run: openPolicy },
     { key: "all", title: T("Усі дані"), run: openAll });
   return list;
@@ -346,6 +347,7 @@ async function openWork(name) {
   Object.assign(timeView, { month: "", data: null, who: null, regimes: [], edit: null, leaves: [], leave: null });
   Object.assign(orderView, { year: "", data: null, edit: null, people: [], month: "" });
   Object.assign(policyView, { section: null, series: "", data: null, edit: null });
+  Object.assign(generic, { specs: [], spec: null, entry: null, id: "", drafts: [], titles: {} });
   $("table-title").textContent = T("Виберіть зліва");
   $("search").value = $("table-filter").value = $("data-from").value = $("data-to").value = "";
   $("dates").hidden = $("group-off").hidden = $("all-fields-label").hidden = $("new-doc").hidden = true;
