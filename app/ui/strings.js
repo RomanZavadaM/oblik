@@ -330,6 +330,8 @@ const STRINGS = [
   ["На рахунку немає обліку партій.", "The account does not track batches.", "Das Konto führt keine Chargen.", "La cuenta no lleva lotes.", "Le compte ne suit pas les lots.", "이 계정은 로트를 관리하지 않습니다.", "この勘定はロット管理をしていません。", "该科目不按批次核算。"],
   ["Заповніть документ.", "Fill in the document.", "Füllen Sie den Beleg aus.", "Rellene el documento.", "Remplissez le document.", "문서를 입력하세요.", "伝票を入力してください。", "请填写单据。"],
   ["Додайте хоча б один рядок.", "Add at least one line.", "Fügen Sie mindestens eine Zeile hinzu.", "Añada al menos una línea.", "Ajoutez au moins une ligne.", "행을 하나 이상 추가하세요.", "明細を1行以上追加してください。", "请至少添加一行。"],
+  ["{}: {} (усього зауважень: {})", "{}: {} (total remarks: {})", "{}: {} (Hinweise insgesamt: {})", "{}: {} (observaciones en total: {})", "{} : {} (remarques au total : {})", "{}: {} (총 지적 {}건)", "{}：{}（指摘は合計 {} 件）", "{}：{}（共 {} 条提示）"],
+  ["Такої чернетки цього виду немає.", "There is no such draft of this type.", "Einen solchen Entwurf dieser Art gibt es nicht.", "No existe un borrador de este tipo.", "Ce brouillon de ce type n'existe pas.", "이 유형의 해당 초안이 없습니다.", "この種類の該当する下書きはありません。", "没有此类型的该草稿。"],
   ["Рядок {}: {}", "Line {}: {}", "Zeile {}: {}", "Línea {}: {}", "Ligne {} : {}", "{}번 행: {}", "明細 {}：{}", "第 {} 行：{}"],
   ["вкажіть кількість.", "specify the quantity.", "Menge angeben.", "indique la cantidad.", "indiquez la quantité.", "수량을 입력하세요.", "数量を指定してください。", "请填写数量。"],
   ["немає залишків.", "no stock.", "kein Bestand.", "no hay existencias.", "aucun stock.", "재고가 없습니다.", "在庫がありません。", "没有库存。"],
