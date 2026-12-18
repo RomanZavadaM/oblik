@@ -40,6 +40,27 @@ fn copy_once(source: &mut std::fs::File, target: &Path) -> io::Result<()> {
     result
 }
 
+/// Повертає вміст файла 1С до стану резервної копії. Викликається, коли запис обірвався:
+/// відбиток у базі Oblik тоді не оновлено, тож без повернення файл лишився б
+/// напівзаписаним, а наступна дія відхилилась би як «База змінилася».
+fn restore_from(target: &mut std::fs::File, backup: &Path) -> io::Result<()> {
+    let mut source = std::fs::File::open(backup)?;
+    let expected = source.metadata()?.len();
+    target.rewind()?;
+    let written = io::copy(&mut source, target)?;
+    if written != expected {
+        return Err(io::Error::other("Резервну копію прочитано не повністю."));
+    }
+    target.set_len(expected)?;
+    target.sync_all()?;
+    if target.metadata()?.len() != expected {
+        return Err(io::Error::other(
+            "Розмір файла після повернення не збігається.",
+        ));
+    }
+    target.rewind()
+}
+
 fn backup_of(file: &Path, db: &mut Database) -> io::Result<PathBuf> {
     let seconds = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -278,7 +299,8 @@ fn apply_open(file: &Path, base: &Connection, undo: bool) -> io::Result<Applied>
     let mut db = Database::open_current(file, expected)?;
     check_target(&mut db, base)?;
     // На Windows утримуємо заборону стороннього запису також під час копіювання.
-    let backup = backup_of(file, &mut db)?.display().to_string();
+    let backup_path = backup_of(file, &mut db)?;
+    let backup = backup_path.display().to_string();
     let mut completed = 0;
     let batch = run_batch(&mut db, base, undo, &mut completed);
     let lines = batch.and_then(|lines| {
@@ -286,9 +308,16 @@ fn apply_open(file: &Path, base: &Connection, undo: bool) -> io::Result<Applied>
         Ok(lines)
     });
     let lines = lines.map_err(|error| {
+        // Усе або нічого: файл повертаємо до стану перед записом.
+        let outcome = match restore_from(&mut db.file, &backup_path) {
+            Ok(()) => "Файл 1С повернуто до стану до запису.".to_string(),
+            Err(why) => format!(
+                "Файл 1С повернути НЕ вдалося ({why}); відновіть його з резервної копії вручну."
+            ),
+        };
         io::Error::new(
             error.kind(),
-            format!("Запис перервано. Резервна копія: {backup}. Причина: {error}"),
+            format!("Запис перервано. {outcome} Резервна копія: {backup}. Причина: {error}"),
         )
     })?;
     Ok(Applied {
@@ -484,6 +513,35 @@ mod tests {
         let err = copy_once(&mut source, &backup).unwrap_err();
         assert_eq!(err.kind(), io::ErrorKind::AlreadyExists);
         assert_eq!(std::fs::read(&backup).unwrap(), b"keep");
+    }
+
+    #[test]
+    fn failed_write_restores_the_file_from_backup() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("1Cv8.1CD");
+        let backup = dir.path().join("copy");
+        std::fs::write(&backup, b"original").unwrap();
+        let open = || {
+            std::fs::OpenOptions::new()
+                .read(true)
+                .write(true)
+                .open(&path)
+                .unwrap()
+        };
+        // Файл після обірваного запису: довший і коротший за оригінал.
+        for broken in [&b"half-written-and-longer"[..], b"abc"] {
+            std::fs::write(&path, broken).unwrap();
+            let mut file = open();
+            restore_from(&mut file, &backup).unwrap();
+            drop(file);
+            assert_eq!(std::fs::read(&path).unwrap(), b"original");
+        }
+        // Без резервної копії файл не чіпаємо.
+        std::fs::write(&path, b"keep").unwrap();
+        let mut file = open();
+        assert!(restore_from(&mut file, &dir.path().join("none")).is_err());
+        drop(file);
+        assert_eq!(std::fs::read(&path).unwrap(), b"keep");
     }
 
     #[test]
