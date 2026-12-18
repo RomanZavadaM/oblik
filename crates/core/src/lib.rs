@@ -9,6 +9,7 @@ mod cash;
 mod document;
 mod esv_review;
 mod esv_xml;
+mod generic_form;
 mod goods;
 mod hire;
 mod input;
@@ -65,6 +66,10 @@ pub use cash::{
 pub use document::{document, Document, Section};
 pub use esv_review::{esv_people, esv_review, EsvPeople, EsvPerson, EsvReview};
 pub use esv_xml::{esv_xml, XmlFile};
+pub use generic_form::{
+    blank as blank_entry, blank_row, check as check_entry, DocSpec, Entry, FieldSpec, FieldType,
+    PartSpec, Problem,
+};
 pub use goods::{Goods, Row};
 pub use input::{
     blank, delete, draft, form_data, forms, lock, own, preview, salary_count, save, save_checked,
