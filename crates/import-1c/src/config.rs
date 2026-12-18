@@ -15,13 +15,13 @@ impl Tree {
             _ => &[],
         }
     }
-    fn atom(&self) -> Option<&str> {
+    pub(crate) fn atom(&self) -> Option<&str> {
         match self {
             Tree::Atom(a) => Some(a),
             _ => None,
         }
     }
-    fn quoted(&self) -> Option<&str> {
+    pub(crate) fn quoted(&self) -> Option<&str> {
         match self {
             Tree::Quoted(a) => Some(a),
             _ => None,
@@ -86,7 +86,7 @@ pub struct Name {
 }
 
 /// Заголовок об'єкта: `{_,{_,_,uuid},"Ім'я",{n,"ru",..,"uk",..},..}`.
-fn header(n: &Tree) -> Option<(&str, Name)> {
+pub(crate) fn header(n: &Tree) -> Option<(&str, Name)> {
     let l = n.list();
     if l.len() <= 3 || l[1].list().len() != 3 {
         return None;
