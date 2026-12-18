@@ -84,6 +84,9 @@ Prüfen Sie Währung und Kontensummen. Klären Sie Warnungen vor der Ausgabe. Er
 ## Belege erfassen
 Im Journal „+ Neu“ drücken. „Buchungen anzeigen“ speichert nichts; „Speichern und buchen“ speichert. Ändern und löschen lassen sich nur in diesem Programm erfasste Belege; kopieren kann man auch importierte Belege dieser Arten.
 
+## Alle Belege (Entwürfe)
+Im Bereich „Alle Belege“ können Sie einen Beleg jeder Art aus der 1C-Konfiguration erfassen: Kopf und Tabellenteile richten sich nach den Feldtypen, Verweise werden aus den Listen der Verzeichnisse gewählt. Das sind Entwürfe: Sie werden in der Datenbank gespeichert, gelangen aber weder in die Buchhaltung noch in die 1C-Datei, solange es für die Art keine Buchungsregeln gibt. Die Liste der Arten wird beim „Laden aus 1C“ gespeichert; früher geladene Datenbanken müssen daher erneut geladen werden.
+
 ## Buchungsjournal
 Alle Buchungen eines Zeitraums nach Datum. Filter nach Soll- und Habenkonto (Nummer, Unterkonten inklusive), nach Text in Buchungstext, Beleg oder Analytik oder nach genauem Betrag. Eine Zeile öffnet den Beleg.
 

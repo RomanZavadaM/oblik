@@ -84,6 +84,9 @@ Check the currency and account totals. Resolve warnings on standard forms before
 ## Entering documents
 In a journal press “+ New”. “Show entries” saves nothing; “Save and post” saves. Only documents entered in this program can be edited or deleted; imported documents of the supported types can be copied too.
 
+## All documents (drafts)
+The “All documents” section lets you enter a document of any type from the 1C configuration: the header and table parts follow the field types, and references are picked from the catalogue lists. These are drafts: they are stored in the database but do not enter the accounts or the 1C file until posting rules exist for the type. The list of types is saved during “Load from 1C”, so databases loaded earlier need to be loaded again.
+
 ## Entry journal
 All entries of a period in date order. Filter by debit and credit account (code, sub-accounts included) and by text in the note, document or analytics, or by an exact amount. A row opens the document.
 
