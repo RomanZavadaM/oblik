@@ -333,9 +333,11 @@ mod tests {
             .unwrap();
         store_specs(&c, &files, NAMES.as_bytes(), &meta).unwrap();
         let text: String = c
-            .query_row("SELECT spec FROM doc_spec WHERE name = 'Взаємозалік'", [], |r| {
-                r.get(0)
-            })
+            .query_row(
+                "SELECT spec FROM doc_spec WHERE name = 'Взаємозалік'",
+                [],
+                |r| r.get(0),
+            )
             .unwrap();
         let v: Value = serde_json::from_str(&text).unwrap();
         assert_eq!(v["fields"][0]["type"], "number");

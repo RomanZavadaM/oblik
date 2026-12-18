@@ -388,7 +388,6 @@ pub fn doc_spec(c: &Connection, name: &str) -> Result<Option<DocSpec>> {
         .transpose()
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
