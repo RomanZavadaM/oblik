@@ -59,7 +59,7 @@ const K: [u32; 64] = [
 ];
 
 /// SHA-256 у шістнадцятковому записі.
-#[allow(clippy::needless_range_loop)]
+#[allow(clippy::needless_range_loop, clippy::chunks_exact_to_as_chunks)]
 pub(crate) fn sha256(data: &[u8]) -> String {
     let mut h: [u32; 8] = [
         0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
@@ -445,15 +445,25 @@ pub(crate) fn iso_date(text: &str) -> String {
     let digits = |s: &str| s.bytes().all(|b| b.is_ascii_digit());
     let parts: Vec<&str> = t.get(..10).unwrap_or("").split(['.', '-']).collect();
     match parts[..] {
-        [d, m, y] if t.len() >= 10 && d.len() == 2 && m.len() == 2 && y.len() == 4 => {
-            if digits(d) && digits(m) && digits(y) && t.as_bytes()[2] == b'.' {
-                return format!("{y}-{m}-{d}");
-            }
+        [d, m, y]
+            if t.len() >= 10
+                && [d.len(), m.len(), y.len()] == [2, 2, 4]
+                && digits(d)
+                && digits(m)
+                && digits(y)
+                && t.as_bytes()[2] == b'.' =>
+        {
+            return format!("{y}-{m}-{d}");
         }
-        [y, m, d] if t.len() >= 10 && d.len() == 2 && m.len() == 2 && y.len() == 4 => {
-            if digits(d) && digits(m) && digits(y) && t.as_bytes()[4] == b'-' {
-                return format!("{y}-{m}-{d}");
-            }
+        [y, m, d]
+            if t.len() >= 10
+                && [d.len(), m.len(), y.len()] == [2, 2, 4]
+                && digits(d)
+                && digits(m)
+                && digits(y)
+                && t.as_bytes()[4] == b'-' =>
+        {
+            return format!("{y}-{m}-{d}");
         }
         _ => {}
     }
