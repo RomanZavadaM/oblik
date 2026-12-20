@@ -3035,7 +3035,12 @@ const DETAILED_HEAD: [&str; 19] = [
 ];
 
 /// Рядок детальної форми: ім’я, код, дата, звання, статус бронювання; решта порожня.
-fn detailed(name: &'static str, code: &'static str, birth: &'static str, rank: &'static str) -> Vec<&'static str> {
+fn detailed(
+    name: &'static str,
+    code: &'static str,
+    birth: &'static str,
+    rank: &'static str,
+) -> Vec<&'static str> {
     let mut row = vec![""; 19];
     row[0] = name;
     row[1] = code;
@@ -3090,9 +3095,13 @@ fn xlsx_reader_handles_stored_deflated_shared_strings_and_numbers() {
     let plain = read_xlsx(&sheet_book(&rows, false)).unwrap();
     let packed = read_xlsx(&sheet_book(&rows, true)).unwrap();
     assert_eq!(plain, packed);
-    assert_eq!(plain[0], vec!["Рядок & <один>".to_string(), "2".to_string()]);
+    assert_eq!(
+        plain[0],
+        vec!["Рядок & <один>".to_string(), "2".to_string()]
+    );
     assert_eq!(plain[1], vec![String::new(), "три".to_string()]);
-    let shared = "<sst><si><t>Спільний</t></si><si><r><t>Скл</t></r><r><t>адений</t></r></si></sst>";
+    let shared =
+        "<sst><si><t>Спільний</t></si><si><r><t>Скл</t></r><r><t>адений</t></r></si></sst>";
     let sheet = "<worksheet><sheetData><row r=\"1\"><c r=\"A1\" t=\"s\"><v>0</v></c><c r=\"C1\" t=\"s\"><v>1</v></c><c r=\"D1\"><v>45292</v></c></row></sheetData></worksheet>";
     let book = crc_zip(
         &[
@@ -3113,15 +3122,33 @@ fn military_import_previews_without_writing_and_applies_once() {
     let head: Vec<&str> = DETAILED_HEAD.to_vec();
     let rows = vec![
         head.clone(),
-        detailed("Особа Перша Тестівна", "1000000001", "17.05.1990", "Лейтенант"),
-        detailed("Невідома Особа Тестівна", "1000000099", "01.01.1980", "Майор"),
-        detailed("Особа Друга Тестівна", "1000000002", "03.03.1999", "Капітан"),
+        detailed(
+            "Особа Перша Тестівна",
+            "1000000001",
+            "17.05.1990",
+            "Лейтенант",
+        ),
+        detailed(
+            "Невідома Особа Тестівна",
+            "1000000099",
+            "01.01.1980",
+            "Майор",
+        ),
+        detailed(
+            "Особа Друга Тестівна",
+            "1000000002",
+            "03.03.1999",
+            "Капітан",
+        ),
     ];
     let book = sheet_book(&rows, true);
 
     let preview = military_preview(&c, &book).unwrap();
     assert_eq!(preview.form, "detailed");
-    assert_eq!((preview.rows.len(), preview.matched, preview.skipped), (3, 1, 2));
+    assert_eq!(
+        (preview.rows.len(), preview.matched, preview.skipped),
+        (3, 1, 2)
+    );
     assert_eq!(preview.rows[0].state, "match");
     assert_eq!(preview.rows[1].state, "nobody");
     assert_eq!(preview.rows[2].state, "conflict");
@@ -3162,7 +3189,12 @@ fn military_import_previews_without_writing_and_applies_once() {
     let newer = sheet_book(
         &[
             head.clone(),
-            detailed("Особа Перша Тестівна", "1000000001", "17.05.1990", "Старший лейтенант"),
+            detailed(
+                "Особа Перша Тестівна",
+                "1000000001",
+                "17.05.1990",
+                "Старший лейтенант",
+            ),
         ],
         false,
     );

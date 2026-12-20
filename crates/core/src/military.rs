@@ -457,7 +457,10 @@ pub(crate) fn iso_date(text: &str) -> String {
         }
         _ => {}
     }
-    let serial = t.parse::<f64>().ok().filter(|n| (1.0..100_000.0).contains(n));
+    let serial = t
+        .parse::<f64>()
+        .ok()
+        .filter(|n| (1.0..100_000.0).contains(n));
     match serial {
         Some(n) => {
             let (y, m, d) = civil(n.floor() as i64 - 25_569);
@@ -663,7 +666,8 @@ fn find_person<'a>(people: &'a [Person], item: &Extract) -> Found<'a> {
         let by_code: Vec<&Person> = people.iter().filter(|p| p.rnokpp == item.rnokpp).collect();
         match by_code[..] {
             [one] => {
-                let clash = !item.birth.is_empty() && !one.birth.is_empty() && item.birth != one.birth;
+                let clash =
+                    !item.birth.is_empty() && !one.birth.is_empty() && item.birth != one.birth;
                 return if clash {
                     Found::Conflict
                 } else {
@@ -687,7 +691,8 @@ fn find_person<'a>(people: &'a [Person], item: &Extract) -> Found<'a> {
         .collect();
     match by_name[..] {
         [one] => {
-            let clash = !item.rnokpp.is_empty() && !one.rnokpp.is_empty() && one.rnokpp != item.rnokpp;
+            let clash =
+                !item.rnokpp.is_empty() && !one.rnokpp.is_empty() && one.rnokpp != item.rnokpp;
             if clash {
                 Found::Conflict
             } else {
@@ -946,8 +951,7 @@ pub fn military_import(
             .iter()
             .map(|(key, text)| (*key, text.as_str()))
             .collect();
-        let snapshot =
-            serde_json::to_string(&snapshot).map_err(|_| Error(NO_SNAPSHOT.into()))?;
+        let snapshot = serde_json::to_string(&snapshot).map_err(|_| Error(NO_SNAPSHOT.into()))?;
         tx.execute(
             "INSERT OR IGNORE INTO military_history (person, import_id, row_no, fingerprint, snapshot, imported)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
