@@ -805,6 +805,72 @@ pub async fn orders_load(
         .map(Some)
 }
 
+/// Вибір файла витягу з Реєстру військовозобов’язаних; `None` — вибір скасовано.
+#[tauri::command]
+pub async fn military_pick(app: AppHandle, title: String, filter: String) -> R<Option<String>> {
+    let Some(file) = app
+        .dialog()
+        .file()
+        .set_title(title)
+        .add_filter(filter, &["xlsx"])
+        .blocking_pick_file()
+    else {
+        return Ok(None);
+    };
+    let path: PathBuf = file.into_path().map_err(|e| e.to_string())?;
+    Ok(Some(path.to_string_lossy().into_owned()))
+}
+
+fn military_file(path: &str) -> R<(String, Vec<u8>)> {
+    let path = PathBuf::from(path);
+    let bytes = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    Ok((name, bytes))
+}
+
+#[tauri::command]
+pub async fn military_preview(
+    s: State<'_, Bases>,
+    name: String,
+    path: String,
+) -> R<oblik_core::MilitaryPreview> {
+    let (_, bytes) = military_file(&path)?;
+    query(s, name, move |c| oblik_core::military_preview(c, &bytes)).await
+}
+
+#[tauri::command]
+pub async fn military_import(
+    s: State<'_, Bases>,
+    name: String,
+    path: String,
+    mode: String,
+) -> R<oblik_core::MilitaryApplied> {
+    let (file, bytes) = military_file(&path)?;
+    query(s, name, move |c| {
+        oblik_core::military_import(c, &file, &bytes, &mode)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn military_imports(
+    s: State<'_, Bases>,
+    name: String,
+) -> R<Vec<oblik_core::MilitaryImport>> {
+    query(s, name, oblik_core::military_imports).await
+}
+
+#[tauri::command]
+pub async fn military_profiles(
+    s: State<'_, Bases>,
+    name: String,
+) -> R<Vec<oblik_core::MilitaryProfile>> {
+    query(s, name, oblik_core::military_profiles).await
+}
+
 #[tauri::command]
 pub async fn values(
     s: State<'_, Bases>,

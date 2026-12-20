@@ -16,6 +16,7 @@ mod input;
 mod links;
 mod logo;
 mod meta;
+mod military;
 mod moves;
 mod orders;
 mod orders_load;
@@ -79,6 +80,10 @@ pub use input::{
 };
 pub use links::{usage_entries, usage_rows, usages, Usage, Usages};
 pub use logo::{logo, logo_set};
+pub use military::{
+    military_import, military_imports, military_preview, military_profiles, MilitaryApplied,
+    MilitaryChange, MilitaryImport, MilitaryPreview, MilitaryProfile, MilitaryRow,
+};
 pub use orders::{
     order, order_choices, order_delete, order_number, order_people, order_renew, order_save,
     orders, Order, OrderChoices, OrderItem, OrderList, OrderRow, Person,
