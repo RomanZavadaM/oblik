@@ -474,14 +474,14 @@ fn payment_closes_oldest_debts_and_can_be_edited_and_deleted() {
     assert_eq!(amounts, ["10,00", "5,00", "2,00"]);
     assert!(rows[0].credit_analytics.ends_with("Продаж 1"));
     assert!(rows[2].credit_analytics.contains("Касовий ордер №КО-010"));
-    assert_eq!(rows_in(&c, "SELECT count(*) FROM entry"), 2);
+    assert_eq!(count(&c, "SELECT count(*) FROM entry"), 2);
 
     let id = save(&c, &receipt("12")).unwrap();
     let doc = document(&c, &id).unwrap();
     assert_eq!(doc.title, "Касовий ордер №КО-010 від 01.02.2025");
     assert_eq!(doc.entries.len(), 2);
     assert_eq!(doc.movements[0].title, "Книга доходів");
-    assert_eq!(rows_in(&c, "SELECT sum(c6) FROM t4"), 1200);
+    assert_eq!(count(&c, "SELECT sum(c6) FROM t4"), 1200);
 
     // друк: вбудований бланк і бланк користувача, чинний з дати
     assert_eq!(doc.prints[0].id, "ko1");
@@ -546,8 +546,8 @@ fn payment_closes_oldest_debts_and_can_be_edited_and_deleted() {
     let fixed = print(&c, &id, "ko1", None).unwrap();
     assert!(fixed.edited && fixed.changed && fixed.html == "виправлено");
     assert_eq!(document(&c, &id).unwrap().entries.len(), 1);
-    assert_eq!(rows_in(&c, "SELECT count(*) FROM t1"), 3);
-    assert_eq!(rows_in(&c, "SELECT rows FROM src_table WHERE id = 1"), 3);
+    assert_eq!(count(&c, "SELECT count(*) FROM t1"), 3);
+    assert_eq!(count(&c, "SELECT rows FROM src_table WHERE id = 1"), 3);
 
     // Порожній документ не успадковує рахунків чи статті доходу.
     save(&c, &receipt("4")).unwrap();
@@ -578,10 +578,10 @@ fn payment_closes_oldest_debts_and_can_be_edited_and_deleted() {
     assert!(save(&c, &receipt("0")).is_err());
 
     delete(&c, &id).unwrap();
-    assert_eq!(rows_in(&c, "SELECT count(*) FROM print_edit"), 0);
-    assert_eq!(rows_in(&c, "SELECT count(*) FROM entry"), 2);
-    assert_eq!(rows_in(&c, "SELECT count(*) FROM t4"), 0);
-    assert_eq!(rows_in(&c, "SELECT count(*) FROM t1"), 2);
+    assert_eq!(count(&c, "SELECT count(*) FROM print_edit"), 0);
+    assert_eq!(count(&c, "SELECT count(*) FROM entry"), 2);
+    assert_eq!(count(&c, "SELECT count(*) FROM t4"), 0);
+    assert_eq!(count(&c, "SELECT count(*) FROM t1"), 2);
     assert!(own(&c, &id).unwrap().is_none());
 }
 
@@ -677,11 +677,11 @@ fn goods_leave_by_fifo_and_the_closed_period_stays_closed() {
         .unwrap_err()
         .to_string();
     assert!(short.contains("лише 20,000"), "{short}");
-    assert_eq!(rows_in(&c, "SELECT count(*) FROM entry"), 2);
+    assert_eq!(count(&c, "SELECT count(*) FROM entry"), 2);
 
     let id = save(&c, &write_off(&["15"])).unwrap();
     assert_eq!(
-        rows_in(&c, "SELECT sum(amount) FROM entry WHERE ct = x'20'"),
+        count(&c, "SELECT sum(amount) FROM entry WHERE ct = x'20'"),
         20000
     );
     let copy = draft(&c, &id).unwrap();
@@ -690,7 +690,7 @@ fn goods_leave_by_fifo_and_the_closed_period_stays_closed() {
     let mut edit = own(&c, &id).unwrap().unwrap();
     edit.goods.as_mut().unwrap().rows[0].quantity = "20".into();
     save(&c, &edit).unwrap();
-    assert_eq!(rows_in(&c, "SELECT count(*) FROM t3"), 1);
+    assert_eq!(count(&c, "SELECT count(*) FROM t3"), 1);
 
     set_lock(&c, "2025-03-31").unwrap();
     assert_eq!(lock(&c).unwrap(), "2025-03-31");
@@ -698,8 +698,8 @@ fn goods_leave_by_fifo_and_the_closed_period_stays_closed() {
     assert!(save(&c, &edit).is_err());
     set_lock(&c, "").unwrap();
     delete(&c, &id).unwrap();
-    assert_eq!(rows_in(&c, "SELECT count(*) FROM entry"), 2);
-    assert_eq!(rows_in(&c, "SELECT count(*) FROM t3"), 0);
+    assert_eq!(count(&c, "SELECT count(*) FROM entry"), 2);
+    assert_eq!(count(&c, "SELECT count(*) FROM t3"), 0);
 }
 
 /// Таблиця перенесеної бази: колонки — `назва:вид:знаків`.
@@ -839,11 +839,11 @@ fn salary_is_filled_recalculated_posted_and_removed() {
     let id = save(&c, &input).unwrap();
     assert_eq!(count(&c, own_entries), 4);
     assert_eq!(
-        rows_in(&c, "SELECT sum(amount) FROM entry WHERE dt = x'92'"),
+        count(&c, "SELECT sum(amount) FROM entry WHERE dt = x'92'"),
         1_100_000 + 242_000
     );
-    assert_eq!(rows_in(&c, "SELECT count(*) FROM t101"), 2);
-    assert_eq!(rows_in(&c, "SELECT count(*) FROM t203"), 2);
+    assert_eq!(count(&c, "SELECT count(*) FROM t101"), 2);
+    assert_eq!(count(&c, "SELECT count(*) FROM t203"), 2);
 
     // зміна записаного документа не враховує його власні рухи двічі
     let mut stored = own(&c, &id).unwrap().unwrap();
@@ -853,9 +853,9 @@ fn salary_is_filled_recalculated_posted_and_removed() {
 
     delete(&c, &id).unwrap();
     assert_eq!(count(&c, own_entries), 0);
-    assert_eq!(rows_in(&c, "SELECT count(*) FROM t101"), 1);
-    assert_eq!(rows_in(&c, "SELECT count(*) FROM t200"), 1);
-    assert_eq!(rows_in(&c, "SELECT count(*) FROM t203"), 0);
+    assert_eq!(count(&c, "SELECT count(*) FROM t101"), 1);
+    assert_eq!(count(&c, "SELECT count(*) FROM t200"), 1);
+    assert_eq!(count(&c, "SELECT count(*) FROM t203"), 0);
 }
 
 #[test]
@@ -1011,7 +1011,7 @@ fn sheet_takes_the_debt_and_the_cash_order_pays_it() {
     order.payout = Some(payout);
     let paid = save(&c, &order).unwrap();
     assert_eq!(
-        rows_in(&c, "SELECT sum(amount) FROM entry WHERE note = 'Виплата зарплати' AND dt = x'66' AND ct = x'02'"),
+        count(&c, "SELECT sum(amount) FROM entry WHERE note = 'Виплата зарплати' AND dt = x'66' AND ct = x'02'"),
         770_040
     );
     assert!(unpaid_sheets(&c, &order_without_id(&order))
@@ -1022,10 +1022,10 @@ fn sheet_takes_the_debt_and_the_cash_order_pays_it() {
     assert!(draft(&c, &paid).is_err());
 
     delete(&c, &paid).unwrap();
-    assert_eq!(rows_in(&c, "SELECT count(*) FROM t413"), 0);
+    assert_eq!(count(&c, "SELECT count(*) FROM t413"), 0);
     delete(&c, &id).unwrap();
     assert_eq!(left("2026-03-01"), 770_042);
-    assert_eq!(rows_in(&c, "SELECT count(*) FROM t402"), 0);
+    assert_eq!(count(&c, "SELECT count(*) FROM t402"), 0);
 }
 
 fn order_without_id(input: &Input) -> Input {
@@ -2081,15 +2081,15 @@ fn negative_cash_requires_confirmation_and_rolls_back_before_retry() {
     order.lines[0].amount = "3".into();
     let (id, first) = save_checked(&c, &order, "").unwrap();
     assert!(id.is_empty() && !first.is_empty());
-    assert_eq!(rows_in(&c, "SELECT count(*) FROM own_doc"), 0);
-    assert_eq!(rows_in(&c, "SELECT count(*) FROM entry WHERE ct=x'30'"), 0);
+    assert_eq!(count(&c, "SELECT count(*) FROM own_doc"), 0);
+    assert_eq!(count(&c, "SELECT count(*) FROM entry WHERE ct=x'30'"), 0);
     order.lines[0].amount = "4".into();
     let (id, second) = save_checked(&c, &order, &first).unwrap();
     assert!(id.is_empty() && second != first);
     let (id, message) = save_checked(&c, &order, &second).unwrap();
     assert!(!id.is_empty() && message.is_empty());
-    assert_eq!(rows_in(&c, "SELECT count(*) FROM own_doc"), 1);
-    assert_eq!(rows_in(&c, "SELECT count(*) FROM entry WHERE ct=x'30'"), 1);
+    assert_eq!(count(&c, "SELECT count(*) FROM own_doc"), 1);
+    assert_eq!(count(&c, "SELECT count(*) FROM entry WHERE ct=x'30'"), 1);
 }
 
 #[test]
