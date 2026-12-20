@@ -3103,7 +3103,7 @@ fn xlsx_reader_handles_stored_deflated_shared_strings_and_numbers() {
     );
     let read = read_xlsx(&book).unwrap();
     assert_eq!(read[0], vec!["Спільний", "", "Складений", "45292"]);
-    assert!(read_xlsx(b"це не архів").is_err());
+    assert!(read_xlsx("це не архів".as_bytes()).is_err());
     assert!(read_xlsx(&[]).is_err());
 }
 
