@@ -1,7 +1,7 @@
 // Вікна відкритої бази. Лише показ: усі суми й відбори рахує ядро.
 // Усі значення вставляються тільки як текст: вони походять із завантаженого файлу.
 const PAGE = 200;
-const SECTIONS = ["builder", "archive-view", "reports", "closing", "stock", "reconcile", "esv", "cash", "balance", "journal", "card", "analytics", "document", "form", "data", "policy", "generic", "timesheet", "orders"];
+const SECTIONS = ["builder", "archive-view", "reports", "closing", "stock", "reconcile", "esv", "cash", "balance", "journal", "card", "analytics", "document", "form", "data", "policy", "generic", "timesheet", "orders", "military"];
 const view = { base: null, session: 0 };
 
 function reset(name) {
@@ -44,7 +44,7 @@ function show(section) {
 function mark() {
   const first = view.history[0] ?? view.current;
   const root = typeof first === "object" ? "document" : first;
-  const key = root === "data" ? (view.menuKey === "registers" ? "reports" : view.menuKey) : ["reports", "balance", "journal", "policy", "generic", "timesheet", "orders", "cash", "esv", "closing", "reconcile", "stock"].includes(root) ? root : null;
+  const key = root === "data" ? (view.menuKey === "registers" ? "reports" : view.menuKey) : ["reports", "balance", "journal", "policy", "generic", "timesheet", "orders", "military", "cash", "esv", "closing", "reconcile", "stock"].includes(root) ? root : null;
   for (const b of $("tabs").children) b.classList.toggle("active", b.dataset.key === key);
   renderFlow();
 }
@@ -131,7 +131,8 @@ function renderFlow() {
 function tabList() {
   const own = {
     "Зарплата і кадри": [{ key: "orders", title: T("Накази"), run: openOrders }, { key: "timesheet", title: T("Табель"), run: openTimesheet },
-      { key: "esv", title: T("Звірка ЄСВ"), run: openEsv }],
+      { key: "esv", title: T("Звірка ЄСВ"), run: openEsv },
+      { key: "military", title: T("Військовий облік"), run: openMilitary }],
     "Банк і каса": [{ key: "cash", title: T("Касова книга"), run: openCash }],
     "Операції": [{ key: "journal", title: T("Журнал проводок"), run: openJournal },
       { key: "closing", title: T("Перед закриттям місяця"), run: openClosing }],
