@@ -1,8 +1,10 @@
 # Guide d’utilisation
 
-**Oblik 0.14.8 · Version stable**
+**Oblik 0.15.2 · Version stable**
 
 🇺🇦 [Українська](../../GUIDE.md) · 🇬🇧 [English](../en/GUIDE.md) · 🇩🇪 [Deutsch](../de/GUIDE.md) · 🇪🇸 [Español](../es/GUIDE.md) · 🇫🇷 [Français](../fr/GUIDE.md) · 🇰🇷 [한국어](../ko/GUIDE.md) · 🇯🇵 [日本語](../ja/GUIDE.md) · 🇨🇳 [简体中文](../zh-CN/GUIDE.md)
+
+**0.15** — Nouveau : « Enregistrement militaire » dans le personnel : chargement d’extraits du Registre des assujettis au service militaire (XLSX) avec aperçu avant application, profils des personnes et journal des importations ; report dans une base fraîchement chargée.
 
 **0.14** — Nouveau : section « Tous les documents » : brouillon d’un document de n’importe quel type de la configuration 1C, avec des champs typés et des références choisies dans les catalogues ; les brouillons n’entrent ni dans la comptabilité ni dans le fichier 1C; écriture dans 1C : si l’écriture échoue, `1Cv8.1CD` est restauré depuis la sauvegarde à son état antérieur.
 
@@ -52,7 +54,7 @@ Si la base a changé, arrêtez-vous. Conservez les deux fichiers, importez une c
 
 Après une interruption, ne relancez pas immédiatement l’écriture. Gardez le rapport, les deux fichiers et la sauvegarde `.before-oblik-…`. Vérifiez le résultat sur une autre copie. La récupération automatique et le cycle complet entre 1C et Oblik restent à valider.
 
-[Résumé des changements](../../releases/v0.14.8.md)
+[Résumé des changements](../../releases/v0.15.2.md)
 
 ## Langue
 Choisissez la langue en haut à droite de la liste des bases. Le choix est mémorisé. Seul l’affichage du programme est traduit : les noms de comptes, documents et champs issus de la configuration 1C et les données des référentiels restent tels que dans la base.
