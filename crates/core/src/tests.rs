@@ -3242,3 +3242,36 @@ fn military_dates_come_from_text_and_excel_serials() {
     assert_eq!(iso_date(""), "");
     assert_eq!(iso_date("не дата"), "");
 }
+
+#[test]
+fn military_data_moves_into_a_freshly_loaded_base() {
+    let (old_dir, old) = people_base();
+    let book = sheet_book(
+        &[
+            DETAILED_HEAD.to_vec(),
+            detailed(
+                "Особа Перша Тестівна",
+                "1000000001",
+                "17.05.1990",
+                "солдат",
+            ),
+        ],
+        false,
+    );
+    military_import(&old, "витяг.xlsx", &book, "fill").unwrap();
+    drop(old);
+    let (new_dir, new) = people_base();
+    drop(new);
+    let old_path = old_dir.path().join("a.oblik");
+    let new_path = new_dir.path().join("a.oblik");
+    let report = transfer(&old_path, &new_path).unwrap();
+    assert!(report.skipped.is_empty(), "{:?}", report.skipped);
+    let new = oblik_storage::open(&new_path).unwrap();
+    assert_eq!(military_profiles(&new).unwrap().len(), 1);
+    assert_eq!(military_imports(&new).unwrap().len(), 1);
+    assert_eq!(rows_in(&new, "military_history"), 1);
+    drop(new);
+    // у базу з уже перенесеним вдруге не пишеться
+    std::fs::remove_file(&report.backup).unwrap();
+    assert!(transfer(&old_path, &new_path).is_err());
+}

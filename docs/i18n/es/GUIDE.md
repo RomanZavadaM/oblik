@@ -116,6 +116,18 @@ Cuando todos los días laborables están marcados, la nómina toma del control h
 ## Pago de salarios
 En la lista de pago (caja o banco) elija el mes y el tipo (pago ordinario, anticipo, transferencia de cotizaciones) y pulse «Rellenar». El programa toma las deudas a la fecha de la lista, redondea, pasa los céntimos restantes al mes siguiente y muestra los impuestos. Quite las líneas sobrantes, pulse «Recalcular» y guarde. La lista no genera asientos. Para pagar, cree una orden de pago de caja (lista de caja) o un cargo bancario (lista de banco) con la operación de pago de salarios y añada la lista: de ella salen los asientos. Revise las cotizaciones antes de transferirlas; se pueden modificar.
 
+## Registro militar
+La pestaña «Registro militar» (sección «Nómina y personal») incorpora a la base los datos de un extracto del Registro de obligados al servicio militar, obtenido en la aplicación Diia como archivo XLSX. Se leen dos formularios: «Відомості персонального обліку» e «Інформація про працівників». Cualquier otro archivo se rechaza con una explicación.
+
+1. Pulse «Elegir archivo del extracto…». Aparece una vista previa; todavía no se escribe nada en la base.
+2. Revise la columna «Estado». La persona se busca por el número fiscal (RNOKPP) y, si no aparece así, por nombre completo y fecha de nacimiento. Estados posibles: «Encontrado», «No está en la base», «Varias coincidencias», «Contradicción», «Sin datos para asociar». Solo se aplican las filas «Encontrado»; las demás se omiten con su motivo, revíselas a mano.
+3. Elija el modo. «Completar campos vacíos» escribe solo lo que el perfil aún no tiene. «Actualizar desde el registro y completar» además sustituye los valores distintos.
+4. Pulse «Aplicar».
+
+Más abajo están «Perfiles» y «Registro de importaciones»: fecha, archivo, modo, número de filas y el comienzo de la suma de control del archivo. El programa no crea personas nuevas, un valor vacío del extracto no borra nada, y no se guardan los datos del pasaporte, las direcciones ni el propio archivo. «Pasar mis datos…» traslada los perfiles y el registro a una base recién cargada.
+
+Todavía no hay asociación manual, edición de perfiles, registro de actuaciones con plazos ni relación para la oficina de reclutamiento. El extracto y la base contienen datos personales: guárdelos fuera del alcance de terceros.
+
 ## Política contable
 La pestaña «Política contable» reúne todo lo que cambia con el tiempo: datos de la empresa, códigos registrales, responsables, régimen fiscal e IVA, valoración de existencias, tipos, límites de cotización, salario mínimo, mínimo de subsistencia, ley marcial.
 

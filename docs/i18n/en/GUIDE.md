@@ -116,6 +116,18 @@ When every scheduled working day is marked, payroll accrual takes worked days an
 ## Salary payment
 In a payment sheet (cash or bank) choose the month and type (regular payment, advance, contribution transfer) and press “Fill”. The program takes the debts as of the sheet date, rounds the amounts, carries the remaining kopecks to the next month and shows the taxes. Remove extra lines, press “Recalculate” and save. The sheet itself makes no entries. To pay, create a cash payment order (cash sheet) or a bank debit (bank sheet) with the salary payment operation and add the sheet: entries are made from it. Check contribution amounts before transferring; they can be edited.
 
+## Military registration
+The “Military registration” tab (section “Payroll and HR”) brings into the database the data from an extract of the Register of Persons Liable for Military Service, received in the Diia app as an XLSX file. Two forms are read: «Відомості персонального обліку» and «Інформація про працівників». Any other file is rejected with an explanation.
+
+1. Click “Choose extract file…”. A preview appears; nothing is written to the database yet.
+2. Check the “Status” column. A person is looked up by tax number (RNOKPP) and, failing that, by full name and date of birth. Possible states: “Found”, “Not in the database”, “Several matches”, “Conflict”, “No data to match”. Only “Found” rows are applied; the others are skipped with a reason, so check them by hand.
+3. Choose a mode. “Fill empty fields” writes only what the profile does not have yet. “Update from the register and fill” also replaces differing values.
+4. Click “Apply”.
+
+Further down are “Profiles” and “Import log”: date, file, mode, row counts and the beginning of the file checksum. The program creates no new people, an empty value in the extract erases nothing, and passport data, addresses and the file itself are not stored. “Move my data…” carries profiles and the log into a freshly loaded database.
+
+Manual matching, profile editing, the action log with deadlines and the statement for the enlistment office are not available yet. The extract and the database contain personal data: keep them where outsiders cannot see them.
+
 ## Accounting policy
 The “Accounting policy” tab holds everything that changes over time: company details, registration codes, responsible persons, taxation system and VAT, inventory valuation, rates, social contribution limits, minimum wage, subsistence minimum, martial law.
 
