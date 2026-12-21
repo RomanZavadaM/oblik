@@ -951,10 +951,15 @@ pub fn military_import(
         if written {
             updated += 1;
         }
-        tx.execute(
-            "UPDATE military_profile SET source = ?1, checked = ?2 WHERE person = ?3",
-            (&source, &stamp, person),
-        )?;
+        // «Джерело» й «Перевірено» переходять на цей витяг лише тоді, коли профіль із ним
+        // не розходиться: інакше стара дата чи звання виглядали б узятими з нового файла.
+        let kept_old = mode == "fill" && item.changes.iter().any(|ch| ch.state == "differs");
+        if !kept_old {
+            tx.execute(
+                "UPDATE military_profile SET source = ?1, checked = ?2 WHERE person = ?3",
+                (&source, &stamp, person),
+            )?;
+        }
         let snapshot: BTreeMap<&str, &str> = item
             .extract
             .fields
