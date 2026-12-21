@@ -3249,12 +3249,7 @@ fn military_data_moves_into_a_freshly_loaded_base() {
     let book = sheet_book(
         &[
             DETAILED_HEAD.to_vec(),
-            detailed(
-                "Особа Перша Тестівна",
-                "1000000001",
-                "17.05.1990",
-                "солдат",
-            ),
+            detailed("Особа Перша Тестівна", "1000000001", "17.05.1990", "солдат"),
         ],
         false,
     );
