@@ -116,6 +116,18 @@ Quand tous les jours prévus sont renseignés, la paie reprend les jours et heur
 ## Versement des salaires
 Dans le bordereau de paiement (caisse ou banque), choisissez le mois et le type (paiement régulier, acompte, virement des cotisations) puis « Remplir ». Le programme reprend les dettes à la date du bordereau, arrondit, reporte les kopecks restants au mois suivant et affiche les impôts. Retirez les lignes en trop, cliquez sur « Recalculer » et enregistrez. Le bordereau ne génère pas d’écritures. Pour payer, créez un ordre de décaissement (bordereau de caisse) ou un débit bancaire (bordereau bancaire) avec l’opération de paiement des salaires et ajoutez le bordereau : les écritures en découlent. Vérifiez les cotisations avant le virement ; elles sont modifiables.
 
+## Enregistrement militaire
+L’onglet « Enregistrement militaire » (section « Paie et personnel ») reprend dans la base les données d’un extrait du Registre des assujettis au service militaire, obtenu dans l’application Diia sous forme de fichier XLSX. Deux formulaires sont lus : «Відомості персонального обліку» et «Інформація про працівників». Tout autre fichier est refusé avec une explication.
+
+1. Cliquez sur « Choisir le fichier d’extrait… ». Un aperçu s’affiche ; rien n’est encore écrit dans la base.
+2. Vérifiez la colonne « Statut ». La personne est recherchée par son numéro fiscal (RNOKPP), sinon par son nom complet et sa date de naissance. États possibles : « Trouvé », « Absent de la base », « Plusieurs correspondances », « Contradiction », « Aucune donnée pour le rapprochement ». Seules les lignes « Trouvé » sont appliquées ; les autres sont ignorées avec le motif, à vérifier à la main.
+3. Choisissez le mode. « Compléter les champs vides » n’écrit que ce qui manque au profil. « Mettre à jour depuis le registre et compléter » remplace en outre les valeurs différentes.
+4. Cliquez sur « Appliquer ».
+
+Plus bas figurent « Profils » et « Journal des importations » : date, fichier, mode, nombres de lignes et début de la somme de contrôle du fichier. Le programme ne crée pas de nouvelles personnes, une valeur vide de l’extrait n’efface rien, et ni les données de passeport, ni les adresses, ni le fichier lui-même ne sont conservés. « Transférer mes données… » reporte les profils et le journal dans une base fraîchement chargée.
+
+Le rapprochement manuel, la modification des profils, le journal des démarches avec échéances et l’état destiné au centre de recrutement ne sont pas encore disponibles. L’extrait et la base contiennent des données personnelles : gardez-les hors de portée des tiers.
+
 ## Politique comptable
 L’onglet « Politique comptable » regroupe tout ce qui change avec le temps : données de l’entreprise, codes d’immatriculation, responsables, fiscalité et TVA, évaluation des stocks, taux, plafonds de cotisation, salaire minimum, minimum vital, loi martiale.
 

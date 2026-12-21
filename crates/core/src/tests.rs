@@ -2935,3 +2935,338 @@ fn stock_shows_quantities_and_sums_by_item_and_store() {
     assert!(book.starts_with(b"PK\x03\x04"));
     assert!(stock(&c, "2026-13", "2026-01-31").is_err());
 }
+
+// ---- військовий облік: витяги з Реєстру (усі дані вигадані)
+
+fn crc_zip(files: &[(&str, Vec<u8>)], deflate: bool) -> Vec<u8> {
+    use std::io::Write;
+    let mut out: Vec<u8> = Vec::new();
+    let mut directory: Vec<u8> = Vec::new();
+    for (name, body) in files {
+        let offset = out.len() as u32;
+        let packed = if deflate {
+            let mut encoder =
+                flate2::write::DeflateEncoder::new(Vec::new(), flate2::Compression::default());
+            encoder.write_all(body).unwrap();
+            encoder.finish().unwrap()
+        } else {
+            body.clone()
+        };
+        let method: u16 = if deflate { 8 } else { 0 };
+        let mut common: Vec<u8> = Vec::new();
+        for word in [20u16, 0, method, 0, 33] {
+            common.extend(word.to_le_bytes());
+        }
+        common.extend(crc32fast::hash(body).to_le_bytes());
+        common.extend((packed.len() as u32).to_le_bytes());
+        common.extend((body.len() as u32).to_le_bytes());
+        common.extend((name.len() as u16).to_le_bytes());
+        common.extend([0; 2]);
+        out.extend(b"PK\x03\x04");
+        out.extend(&common);
+        out.extend(name.as_bytes());
+        out.extend(&packed);
+        directory.extend(b"PK\x01\x02");
+        directory.extend(20u16.to_le_bytes());
+        directory.extend(common);
+        directory.extend([0; 10]);
+        directory.extend(offset.to_le_bytes());
+        directory.extend(name.as_bytes());
+    }
+    let start = out.len() as u32;
+    let length = directory.len() as u32;
+    let count = files.len() as u16;
+    out.extend(directory);
+    out.extend(b"PK\x05\x06");
+    out.extend([0; 4]);
+    out.extend(count.to_le_bytes());
+    out.extend(count.to_le_bytes());
+    out.extend(length.to_le_bytes());
+    out.extend(start.to_le_bytes());
+    out.extend([0; 2]);
+    out
+}
+
+fn escaped(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+}
+
+/// Книга з одним аркушем; клітинки — вбудований текст.
+fn sheet_book(rows: &[Vec<&str>], deflate: bool) -> Vec<u8> {
+    let mut xml = String::from("<worksheet><sheetData>");
+    for (r, row) in rows.iter().enumerate() {
+        xml.push_str(&format!("<row r=\"{}\">", r + 1));
+        for (i, text) in row.iter().enumerate() {
+            let letter = (b'A' + i as u8) as char;
+            xml.push_str(&format!(
+                "<c r=\"{letter}{}\" t=\"inlineStr\"><is><t>{}</t></is></c>",
+                r + 1,
+                escaped(text)
+            ));
+        }
+        xml.push_str("</row>");
+    }
+    xml.push_str("</sheetData></worksheet>");
+    crc_zip(&[("xl/worksheets/sheet1.xml", xml.into_bytes())], deflate)
+}
+
+const DETAILED_HEAD: [&str; 19] = [
+    "Прізвище, ім’я, по батькові",
+    "РНОКПП",
+    "Дата народження",
+    "Серія та номер паспорту",
+    "Номер ID картки",
+    "Адреса зареєстрованого місця проживання",
+    "Адреса фактичного місця проживання",
+    "Ідентифікатор військовозобов'язаного",
+    "Вид обліку особи",
+    "Статус обліку особи",
+    "Належність до резервістів",
+    "Бронювання",
+    "Дата кінця бронювання",
+    "Причина відстрочки",
+    "Дата закінчення відстрочки",
+    "Військове звання",
+    "Військово-облікова спеціальність",
+    "Найменування ТЦК, органу СБУ, відповідного підрозділу розвідки",
+    "Військова служба",
+];
+
+/// Рядок детальної форми: ім’я, код, дата, звання, статус бронювання; решта порожня.
+fn detailed(
+    name: &'static str,
+    code: &'static str,
+    birth: &'static str,
+    rank: &'static str,
+) -> Vec<&'static str> {
+    let mut row = vec![""; 19];
+    row[0] = name;
+    row[1] = code;
+    row[2] = birth;
+    row[7] = "РЕЄСТР-1";
+    row[9] = "Перебуває на обліку";
+    row[15] = rank;
+    row
+}
+
+fn people_base() -> (tempfile::TempDir, Connection) {
+    let (dir, c) = base();
+    table(
+        &c,
+        400,
+        "ФизическиеЛица",
+        "Довідник",
+        "ID Marked:bool Folder:bool Description:str ФИО:str ДатаРождения:date КодПоДРФО:str",
+    );
+    c.execute_batch(
+        "INSERT INTO t400 VALUES
+            (x'01', 0, 0, 'Особа Перша', 'Особа Перша Тестівна', '1990-05-17 00:00:00', '1000000001'),
+            (x'02', 0, 0, 'Особа Друга', 'Особа Друга Тестівна', '1985-01-02 00:00:00', '1000000002');",
+    )
+    .unwrap();
+    (dir, c)
+}
+
+fn rows_in(c: &Connection, table: &str) -> i64 {
+    c.query_row(&format!("SELECT count(*) FROM {table}"), [], |r| r.get(0))
+        .unwrap()
+}
+
+#[test]
+fn sha256_matches_the_known_digests() {
+    use crate::military::sha256;
+    assert_eq!(
+        sha256(b""),
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    );
+    assert_eq!(
+        sha256(b"abc"),
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    );
+    assert_eq!(sha256(&[b'x'; 200]).len(), 64);
+}
+
+#[test]
+fn xlsx_reader_handles_stored_deflated_shared_strings_and_numbers() {
+    use crate::military::read_xlsx;
+    let rows = vec![vec!["Рядок & <один>", "2"], vec!["", "три"]];
+    let plain = read_xlsx(&sheet_book(&rows, false)).unwrap();
+    let packed = read_xlsx(&sheet_book(&rows, true)).unwrap();
+    assert_eq!(plain, packed);
+    assert_eq!(
+        plain[0],
+        vec!["Рядок & <один>".to_string(), "2".to_string()]
+    );
+    assert_eq!(plain[1], vec![String::new(), "три".to_string()]);
+    let shared =
+        "<sst><si><t>Спільний</t></si><si><r><t>Скл</t></r><r><t>адений</t></r></si></sst>";
+    let sheet = "<worksheet><sheetData><row r=\"1\"><c r=\"A1\" t=\"s\"><v>0</v></c><c r=\"C1\" t=\"s\"><v>1</v></c><c r=\"D1\"><v>45292</v></c></row></sheetData></worksheet>";
+    let book = crc_zip(
+        &[
+            ("xl/sharedStrings.xml", shared.as_bytes().to_vec()),
+            ("xl/worksheets/sheet1.xml", sheet.as_bytes().to_vec()),
+        ],
+        true,
+    );
+    let read = read_xlsx(&book).unwrap();
+    assert_eq!(read[0], vec!["Спільний", "", "Складений", "45292"]);
+    assert!(read_xlsx("це не архів".as_bytes()).is_err());
+    assert!(read_xlsx(&[]).is_err());
+}
+
+#[test]
+fn military_import_previews_without_writing_and_applies_once() {
+    let (_dir, c) = people_base();
+    let head: Vec<&str> = DETAILED_HEAD.to_vec();
+    let rows = vec![
+        head.clone(),
+        detailed(
+            "Особа Перша Тестівна",
+            "1000000001",
+            "17.05.1990",
+            "Лейтенант",
+        ),
+        detailed(
+            "Невідома Особа Тестівна",
+            "1000000099",
+            "01.01.1980",
+            "Майор",
+        ),
+        detailed(
+            "Особа Друга Тестівна",
+            "1000000002",
+            "03.03.1999",
+            "Капітан",
+        ),
+    ];
+    let book = sheet_book(&rows, true);
+
+    let preview = military_preview(&c, &book).unwrap();
+    assert_eq!(preview.form, "detailed");
+    assert_eq!(
+        (preview.rows.len(), preview.matched, preview.skipped),
+        (3, 1, 2)
+    );
+    assert_eq!(preview.rows[0].state, "match");
+    assert_eq!(preview.rows[1].state, "nobody");
+    assert_eq!(preview.rows[2].state, "conflict");
+    assert!(preview.rows[0]
+        .changes
+        .iter()
+        .any(|ch| ch.field == "military_rank" && ch.state == "add"));
+    assert_eq!(rows_in(&c, "military_profile"), 0);
+    assert_eq!(rows_in(&c, "military_import"), 0);
+
+    assert!(military_import(&c, "витяг.xlsx", &book, "interesting").is_err());
+    let first = military_import(&c, "витяг.xlsx", &book, "fill").unwrap();
+    assert_eq!((first.total, first.matched, first.updated), (3, 1, 1));
+    assert_eq!(first.skipped.len(), 2);
+    assert_eq!(rows_in(&c, "t400"), 2);
+    let profiles = military_profiles(&c).unwrap();
+    assert_eq!(profiles.len(), 1);
+    assert_eq!(profiles[0].name, "Особа Перша Тестівна");
+    let rank = |c: &Connection| {
+        military_profiles(c).unwrap()[0]
+            .fields
+            .iter()
+            .find(|f| f.field == "military_rank")
+            .map(|f| f.new.clone())
+            .unwrap_or_default()
+    };
+    assert_eq!(rank(&c), "Лейтенант");
+
+    let again = military_import(&c, "витяг.xlsx", &book, "fill").unwrap();
+    assert_eq!((again.matched, again.updated), (1, 0));
+    assert_eq!(rows_in(&c, "military_history"), 1);
+    assert_eq!(rows_in(&c, "military_import"), 2);
+    let imports = military_imports(&c).unwrap();
+    assert_eq!(imports.len(), 2);
+    assert_eq!(imports[0].sha256, preview.sha256);
+
+    // новий файл: «доповнити» не чіпає наявне, «оновити» міняє, порожнє нічого не стирає
+    let newer = sheet_book(
+        &[
+            head.clone(),
+            detailed(
+                "Особа Перша Тестівна",
+                "1000000001",
+                "17.05.1990",
+                "Старший лейтенант",
+            ),
+        ],
+        false,
+    );
+    military_import(&c, "новий.xlsx", &newer, "fill").unwrap();
+    assert_eq!(rank(&c), "Лейтенант");
+    military_import(&c, "новий.xlsx", &newer, "update").unwrap();
+    assert_eq!(rank(&c), "Старший лейтенант");
+    assert_eq!(rows_in(&c, "military_history"), 2);
+    let blank = sheet_book(
+        &[
+            head,
+            detailed("Особа Перша Тестівна", "1000000001", "17.05.1990", ""),
+        ],
+        false,
+    );
+    military_import(&c, "порожній.xlsx", &blank, "update").unwrap();
+    assert_eq!(rank(&c), "Старший лейтенант");
+}
+
+#[test]
+fn military_import_matches_by_name_and_birth_and_refuses_unknown_books() {
+    let (_dir, c) = people_base();
+    let head: Vec<&str> = DETAILED_HEAD.to_vec();
+    // без РНОКПП: зіставлення за ім’ям і датою народження
+    let book = sheet_book(
+        &[
+            head,
+            detailed("особа  друга тестівна", "", "02.01.1985", "Сержант"),
+        ],
+        false,
+    );
+    let done = military_import(&c, "без-коду.xlsx", &book, "fill").unwrap();
+    assert_eq!((done.matched, done.updated), (1, 1));
+    let other = sheet_book(&[vec!["Колонка", "Інша"], vec!["а", "б"]], false);
+    assert!(military_preview(&c, &other).is_err());
+    assert_eq!(rows_in(&c, "military_profile"), 1);
+}
+
+#[test]
+fn military_dates_come_from_text_and_excel_serials() {
+    use crate::military::iso_date;
+    assert_eq!(iso_date("05.03.2026"), "2026-03-05");
+    assert_eq!(iso_date("2026-03-05"), "2026-03-05");
+    assert_eq!(iso_date("45292"), "2024-01-01");
+    assert_eq!(iso_date(""), "");
+    assert_eq!(iso_date("не дата"), "");
+}
+
+#[test]
+fn military_data_moves_into_a_freshly_loaded_base() {
+    let (old_dir, old) = people_base();
+    let book = sheet_book(
+        &[
+            DETAILED_HEAD.to_vec(),
+            detailed("Особа Перша Тестівна", "1000000001", "17.05.1990", "солдат"),
+        ],
+        false,
+    );
+    military_import(&old, "витяг.xlsx", &book, "fill").unwrap();
+    drop(old);
+    let (new_dir, new) = people_base();
+    drop(new);
+    let old_path = old_dir.path().join("a.oblik");
+    let new_path = new_dir.path().join("a.oblik");
+    let report = transfer(&old_path, &new_path).unwrap();
+    assert!(report.skipped.is_empty(), "{:?}", report.skipped);
+    let new = oblik_storage::open(&new_path).unwrap();
+    assert_eq!(military_profiles(&new).unwrap().len(), 1);
+    assert_eq!(military_imports(&new).unwrap().len(), 1);
+    assert_eq!(rows_in(&new, "military_history"), 1);
+    drop(new);
+    // у базу з уже перенесеним вдруге не пишеться
+    std::fs::remove_file(&report.backup).unwrap();
+    assert!(transfer(&old_path, &new_path).is_err());
+}

@@ -1,7 +1,7 @@
 //! Перенесення власних даних програми в базу, наново завантажену з 1С.
 //!
 //! Повторне завантаження створює нову базу. Тут у неї переносяться накази, табель,
-//! налаштування, документи й правки, введені в програмі. Зв'язок — за ідентифікаторами 1С.
+//! налаштування, документи, військовий облік і правки, введені в програмі. Зв'язок — за ідентифікаторами 1С.
 //! Те, чому в новій базі немає відповідника або що схоже на вже введене в 1С,
 //! не переноситься, а потрапляє в перелік; стара база не змінюється.
 
@@ -107,7 +107,8 @@ fn check(from: &Connection, to: &Connection) -> Result<()> {
               + (SELECT count(*) FROM timesheet) + (SELECT count(*) FROM regime)
               + (SELECT count(*) FROM absence) + (SELECT count(*) FROM param)
               + (SELECT count(*) FROM print_edit) + (SELECT count(*) FROM policy_log)
-              + (SELECT count(*) FROM report_archive)",
+              + (SELECT count(*) FROM report_archive) + (SELECT count(*) FROM military_import)
+              + (SELECT count(*) FROM military_profile)",
         [],
         |r| r.get(0),
     )?;
@@ -466,6 +467,67 @@ fn print_edits(from: &Connection, to: &Connection, report: &mut Transfer) -> Res
     Ok(())
 }
 
+/// Особа в новій базі: той самий ідентифікатор, інакше єдина з тим самим податковим номером.
+fn same_person(from: &Connection, to: &Connection, id: &[u8]) -> Result<Option<Vec<u8>>> {
+    if has(to, "ФизическиеЛица", id)? {
+        return Ok(Some(id.to_vec()));
+    }
+    let (Some(old), Some(new)) = (
+        meta::table(from, "ФизическиеЛица", None)?,
+        meta::table(to, "ФизическиеЛица", None)?,
+    ) else {
+        return Ok(None);
+    };
+    let code = old
+        .rows(from, "ID", &Value::Blob(id.to_vec()))?
+        .first()
+        .map(|r| string(r.get("КодПоДРФО").unwrap_or(&Value::Null)))
+        .unwrap_or_default();
+    if code.is_empty() {
+        return Ok(None);
+    }
+    Ok(match &new.rows(to, "КодПоДРФО", &Value::Text(code))?[..] {
+        [one] => one.get("ID").map(blob),
+        _ => None,
+    })
+}
+
+/// Військовий облік: журнал імпортів, профілі та знімки значень.
+fn military(from: &Connection, to: &Connection, report: &mut Transfer) -> Result<()> {
+    let journal = "id, kind, file, sha256, imported, mode, total, matched, updated, skipped";
+    let profile = "person, registry_id, account_type, account_status, reservist, booking, \
+                   booking_until, deferment_reason, deferment_until, military_rank, specialty, \
+                   authority, service, source, checked";
+    let history = "person, import_id, row_no, fingerprint, snapshot, imported";
+    let tx = to.unchecked_transaction()?;
+    for row in rows(from, &format!("SELECT {journal} FROM military_import"))? {
+        put(&tx, "military_import", journal, &row)?;
+    }
+    let snapshots = rows(
+        from,
+        &format!("SELECT {history} FROM military_history ORDER BY id"),
+    )?;
+    let mut n = 0;
+    for mut row in rows(from, &format!("SELECT {profile} FROM military_profile"))? {
+        let old = blob(&row[0]);
+        let Some(person) = same_person(from, &tx, &old)? else {
+            skip(report, name_of(from, &old)?, NOBODY);
+            continue;
+        };
+        row[0] = Value::Blob(person.clone());
+        put(&tx, "military_profile", profile, &row)?;
+        for line in snapshots.iter().filter(|line| blob(&line[0]) == old) {
+            let mut line = line.clone();
+            line[0] = Value::Blob(person.clone());
+            put(&tx, "military_history", history, &line)?;
+        }
+        n += 1;
+    }
+    tx.commit()?;
+    count(report, "Військовий облік", n);
+    Ok(())
+}
+
 fn move_data(from: &Connection, to: &Connection) -> Result<Transfer> {
     check(from, to)?;
     links::ensure(to)?;
@@ -498,6 +560,7 @@ fn move_data(from: &Connection, to: &Connection) -> Result<Transfer> {
     documents(from, to, &mut report)?;
     print_edits(from, to, &mut report)?;
     archive(from, to, &mut report)?;
+    military(from, to, &mut report)?;
 
     // заборону закритого періоду ставимо останньою, щоб вона не завадила перенесенню
     let kept = rows(

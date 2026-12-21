@@ -2225,6 +2225,7 @@ name = "oblik-core"
 version = "0.14.8"
 dependencies = [
  "crc32fast",
+ "flate2",
  "oblik-storage",
  "serde",
  "serde_json",

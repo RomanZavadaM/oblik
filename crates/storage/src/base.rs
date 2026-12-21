@@ -87,6 +87,22 @@ const MIGRATIONS: &[&str] = &[
     // описи видів документів з конфігурації: за ними будується форма введення будь-якого виду
     "CREATE TABLE doc_spec (name TEXT PRIMARY KEY, title TEXT NOT NULL, spec TEXT NOT NULL)
      WITHOUT ROWID;",
+    // військовий облік: профіль особи з витягів Реєстру, журнал імпортів і знімки значень
+    "CREATE TABLE military_profile (person BLOB PRIMARY KEY,
+     registry_id TEXT NOT NULL DEFAULT '', account_type TEXT NOT NULL DEFAULT '',
+     account_status TEXT NOT NULL DEFAULT '', reservist TEXT NOT NULL DEFAULT '',
+     booking TEXT NOT NULL DEFAULT '', booking_until TEXT NOT NULL DEFAULT '',
+     deferment_reason TEXT NOT NULL DEFAULT '', deferment_until TEXT NOT NULL DEFAULT '',
+     military_rank TEXT NOT NULL DEFAULT '', specialty TEXT NOT NULL DEFAULT '',
+     authority TEXT NOT NULL DEFAULT '', service TEXT NOT NULL DEFAULT '',
+     source TEXT NOT NULL DEFAULT '', checked TEXT NOT NULL DEFAULT '') WITHOUT ROWID;
+     CREATE TABLE military_import (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL,
+     file TEXT NOT NULL, sha256 TEXT NOT NULL, imported TEXT NOT NULL, mode TEXT NOT NULL,
+     total INTEGER NOT NULL, matched INTEGER NOT NULL, updated INTEGER NOT NULL,
+     skipped INTEGER NOT NULL);
+     CREATE TABLE military_history (id INTEGER PRIMARY KEY AUTOINCREMENT, person BLOB NOT NULL,
+     import_id INTEGER NOT NULL, row_no INTEGER NOT NULL, fingerprint TEXT NOT NULL,
+     snapshot TEXT NOT NULL, imported TEXT NOT NULL, UNIQUE (person, fingerprint));",
 ];
 
 fn pragma(c: &Connection, name: &str) -> Result<i64> {

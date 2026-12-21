@@ -116,6 +116,18 @@ Sind alle Plantage erfasst, übernimmt die Lohnabrechnung Tage und Stunden aus d
 ## Lohnauszahlung
 In der Auszahlungsliste (Kasse oder Bank) Monat und Art wählen (reguläre Auszahlung, Abschlag, Überweisung der Beiträge) und „Ausfüllen“ drücken. Das Programm übernimmt die Schulden zum Listendatum, rundet, trägt die restlichen Kopeken in den Folgemonat vor und zeigt die Steuern. Überflüssige Zeilen entfernen, „Neu berechnen“ drücken und speichern. Die Liste selbst erzeugt keine Buchungen. Zur Zahlung einen Kassenausgabebeleg (Kassenliste) oder eine Bankbelastung (Bankliste) mit der Lohnzahlung als Vorgang anlegen und die Liste hinzufügen: Daraus entstehen die Buchungen. Beitragsbeträge vor der Überweisung prüfen; sie sind änderbar.
 
+## Wehrerfassung
+Die Registerkarte „Wehrerfassung“ (Bereich „Lohn und Personal“) übernimmt Angaben aus einem Auszug des Wehrpflichtigenregisters, der in der App Diia als XLSX-Datei bezogen wurde, in die Datenbank. Gelesen werden zwei Formulare: «Відомості персонального обліку» und «Інформація про працівників». Andere Dateien werden mit Begründung abgelehnt.
+
+1. Klicken Sie auf „Auszugsdatei wählen …“. Es erscheint eine Vorschau; in die Datenbank wird noch nichts geschrieben.
+2. Prüfen Sie die Spalte „Status“. Gesucht wird nach der Steuernummer (RNOKPP), andernfalls nach vollem Namen und Geburtsdatum. Mögliche Werte: „Gefunden“, „Nicht in der Datenbank“, „Mehrere Treffer“, „Widerspruch“, „Keine Daten zum Abgleich“. Angewendet werden nur Zeilen mit „Gefunden“; die übrigen werden mit Begründung übersprungen und sind von Hand zu prüfen.
+3. Wählen Sie den Modus. „Leere Felder ergänzen“ schreibt nur, was im Profil noch fehlt. „Aus dem Register aktualisieren und ergänzen“ ersetzt zusätzlich abweichende Werte.
+4. Klicken Sie auf „Anwenden“.
+
+Weiter unten stehen „Profile“ und „Importprotokoll“: Datum, Datei, Modus, Zeilenzahlen und der Anfang der Prüfsumme der Datei. Das Programm legt keine neuen Personen an, ein leerer Wert im Auszug löscht nichts, Passdaten, Adressen und die Datei selbst werden nicht gespeichert. „Meine Daten übertragen…“ übernimmt Profile und Protokoll in eine frisch geladene Datenbank.
+
+Es gibt noch keine manuelle Zuordnung, keine Bearbeitung der Profile, kein Aktionsprotokoll mit Fristen und keine Meldung an die Einberufungsstelle. Auszug und Datenbank enthalten personenbezogene Daten: Bewahren Sie sie für Unbefugte unzugänglich auf.
+
 ## Bilanzierungsrichtlinie
 Der Reiter „Bilanzierungsrichtlinie“ enthält alles, was sich im Lauf der Zeit ändert: Unternehmensdaten, Registercodes, Verantwortliche, Besteuerung und USt, Vorratsbewertung, Sätze, Beitragsgrenzen, Mindestlohn, Existenzminimum, Kriegsrecht.
 
