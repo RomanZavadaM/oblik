@@ -8,7 +8,7 @@ Desktop-Buchhaltung in Rust für Windows und macOS. Jede Datenbank ist eine eige
 
 **[⬇ Herunterladen](https://github.com/RomanZavadaM/oblik/releases/latest)** — Windows: `*_windows-x64-portable.zip` entpacken und `oblik.exe` starten (WebView2 nötig). macOS (Apple Silicon): `*_macos-arm64-portable.zip`. Die Builds sind nicht signiert.
 
-## Stabile Version · 0.13.4
+## Stabile Version · 0.14.8
 
 **Der Import legt eine eigene Datei `.oblik` an. Änderungen darin aktualisieren `1Cv8.1CD` nicht automatisch. Schließen Sie 1C und arbeiten Sie mit einer separaten Kopie. Öffnen Sie die Datenbank nie gleichzeitig in beiden Programmen.**
 
@@ -20,9 +20,9 @@ Der Stundenzettel markiert zu prüfende Tage. Zeiterfassung, Beitragsprüfung un
 
 Leere Belege und Belege auf Grundlage vorhandener Daten werden getrennt erstellt. Beim Export werden Felder und Dateistruktur geprüft. Die Übernahme neuer Belege in 1C ist noch zu prüfen.
 
-[Änderungsübersicht](../releases/v0.13.4.md)
+[Änderungsübersicht](../releases/v0.14.8.md)
 
-## Funktionen · v0.13.4
+## Funktionen · v0.14.8
 - Buchhaltungsbereiche in der linken Leiste und der Hinweis „Ablauf“ mit der Reihenfolge der Belege je Bereich;
 - Import aus 1C: `.dt`-Export oder Datei `1Cv8.1CD` (8.2.14);
 - Saldenliste, Kontenblätter und Belegansicht, Analytik, Journale, Suche;
@@ -45,8 +45,9 @@ Leere Belege und Belege auf Grundlage vorhandener Daten werden getrennt erstellt
 - Saldenabstimmung mit Geschäftspartner aus der Buchhaltung mit Excel;
 - Schreiben nach 1C: Komprimierung der Indexschlüssel korrigiert (chdbfl meldet keine Inkonsistenz mehr), Belegkommentare werden geschrieben, Test eines Fehlers beim Schreiben;
 - Druckformular der Saldenabstimmung, Anfangs- und Endsaldo im Kontenbericht, Bestände und Bewegungen mit Excel;
+- Entwürfe für alle Belegarten aus der 1C-Konfiguration; Wiederherstellung der 1C-Datei aus der Sicherung nach fehlgeschlagenem Schreiben;
 
-## Noch nicht vorhanden · v0.13.4
+## Noch nicht vorhanden · v0.14.8
 Einzelne Belegvorgänge in einer 1CD-Kopie sind möglich. Ein vollständiger Export fehlt. Prüfen Sie jeden Beleg im Bericht und in 1C. Umsatzsteuer, Urlaubs- und Krankengeld, Warenverkauf und gesetzliche Meldungen sind noch unvollständig.
 
 📘 [Benutzerhandbuch](de/GUIDE.md)
