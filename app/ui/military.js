@@ -39,11 +39,16 @@ async function milApply() {
   await milRefresh();
 }
 
+// дати ядро тримає як РРРР-ММ-ДД, людині показуємо ДД.ММ.РРРР
+function milValue(field, text) {
+  return field.endsWith("_until") && text ? isoDay(text) : text;
+}
+
 // що витяг змінив би в профілі: нове значення або відмінне від наявного
 function milChanges(row) {
   const lines = row.changes.filter(c => c.state !== "same").map(c => c.state === "add"
-    ? `${TR(c.label)}: ${T("нове значення «{}»", c.new)}`
-    : `${TR(c.label)}: ${T("було «{}», стане «{}»", c.old, c.new)}`);
+    ? `${TR(c.label)}: ${T("нове значення «{}»", milValue(c.field, c.new))}`
+    : `${TR(c.label)}: ${T("було «{}», стане «{}»", milValue(c.field, c.old), milValue(c.field, c.new))}`);
   return lines.length ? lines.join("; ") : row.state === "match" ? T("Нічого не змінюється.") : "";
 }
 
@@ -75,7 +80,7 @@ function renderMilitary() {
   body.push(el("h3", T("Профілі")));
   body.push(milView.profiles.length
     ? grid([T("Особа"), T("Профіль"), T("Перевірено"), T("Джерело")], milView.profiles.map(p => [
-      p.name, p.fields.map(f => `${TR(f.label)}: ${f.new}`).join("; "), milStamp(p.checked), p.source]))
+      p.name, p.fields.map(f => `${TR(f.label)}: ${milValue(f.field, f.new)}`).join("; "), milStamp(p.checked), p.source.slice(p.source.indexOf(":") + 1)]))
     : el("p", T("Профілів ще немає."), "hint"));
   body.push(el("h3", T("Журнал імпортів")));
   body.push(milView.imports.length
