@@ -3198,10 +3198,17 @@ fn military_import_previews_without_writing_and_applies_once() {
         ],
         false,
     );
+    let source = |c: &Connection| military_profiles(c).unwrap()[0].source.clone();
     military_import(&c, "новий.xlsx", &newer, "fill").unwrap();
     assert_eq!(rank(&c), "Лейтенант");
+    // значення з нового файла не взято, тож джерелом лишається попередній
+    assert!(source(&c).ends_with(":витяг.xlsx"));
     military_import(&c, "новий.xlsx", &newer, "update").unwrap();
     assert_eq!(rank(&c), "Старший лейтенант");
+    assert!(source(&c).ends_with(":новий.xlsx"));
+    // ті самі значення в іншому файлі підтверджують профіль і в режимі «доповнити»
+    military_import(&c, "той-самий.xlsx", &newer, "fill").unwrap();
+    assert!(source(&c).ends_with(":той-самий.xlsx"));
     assert_eq!(rows_in(&c, "military_history"), 2);
     let blank = sheet_book(
         &[
