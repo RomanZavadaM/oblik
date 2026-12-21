@@ -1,8 +1,10 @@
 # Benutzerhandbuch
 
-**Oblik 0.13.4 · Stabile Version**
+**Oblik 0.14.8 · Stabile Version**
 
 🇺🇦 [Українська](../../GUIDE.md) · 🇬🇧 [English](../en/GUIDE.md) · 🇩🇪 [Deutsch](../de/GUIDE.md) · 🇪🇸 [Español](../es/GUIDE.md) · 🇫🇷 [Français](../fr/GUIDE.md) · 🇰🇷 [한국어](../ko/GUIDE.md) · 🇯🇵 [日本語](../ja/GUIDE.md) · 🇨🇳 [简体中文](../zh-CN/GUIDE.md)
+
+**0.14** — Neu: Bereich „Alle Belege“: Entwurf eines Belegs jeder Art aus der 1C-Konfiguration mit Feldtypen und Auswahl aus den Verzeichnissen; Entwürfe gelangen weder in die Buchhaltung noch in die 1C-Datei; Schreiben nach 1C: Schlägt das Schreiben fehl, wird `1Cv8.1CD` aus der Sicherung auf den Stand davor zurückgesetzt.
 
 **0.13** — Neu: „Druckformular“ in der Saldenabstimmung (dieselben Zeilen mit Unterschriftsfeldern) sowie Anfangs- und Endsaldo der gewählten Konten im Kontobericht und in der Kontenanalyse.
 
@@ -50,7 +52,7 @@ Bei geänderter Datenbank halten Sie an. Bewahren Sie beide Dateien auf, importi
 
 Nach einem Abbruch nicht sofort erneut schreiben. Bewahren Sie den Bericht, beide Dateien und die Sicherung `.before-oblik-…` auf. Prüfen Sie das Ergebnis an einer weiteren Kopie. Automatische Wiederherstellung und der vollständige Wechsel zwischen 1C und Oblik sind noch nicht bestätigt.
 
-[Änderungsübersicht](../../releases/v0.13.4.md)
+[Änderungsübersicht](../../releases/v0.14.8.md)
 
 ## Sprache
 Wählen Sie die Sprache oben rechts in der Datenbankliste. Die Wahl wird gespeichert. Übersetzt wird nur die Anzeige des Programms: Namen von Konten, Belegen und Feldern aus der 1C-Konfiguration sowie Stammdaten bleiben wie in der Datenbank.
