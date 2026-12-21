@@ -1,8 +1,10 @@
 # Guía de usuario
 
-**Oblik 0.14.8 · Versión estable**
+**Oblik 0.15.2 · Versión estable**
 
 🇺🇦 [Українська](../../GUIDE.md) · 🇬🇧 [English](../en/GUIDE.md) · 🇩🇪 [Deutsch](../de/GUIDE.md) · 🇪🇸 [Español](../es/GUIDE.md) · 🇫🇷 [Français](../fr/GUIDE.md) · 🇰🇷 [한국어](../ko/GUIDE.md) · 🇯🇵 [日本語](../ja/GUIDE.md) · 🇨🇳 [简体中文](../zh-CN/GUIDE.md)
+
+**0.15** — Nuevo: «Registro militar» en personal: carga de extractos del Registro de obligados al servicio militar (XLSX) con vista previa antes de aplicar, perfiles de personas y registro de importaciones; se traspasan a una base recién cargada.
 
 **0.14** — Nuevo: sección «Todos los documentos»: borrador de un documento de cualquier tipo de la configuración de 1C, con campos según su tipo y referencias elegidas en los catálogos; los borradores no pasan a la contabilidad ni al archivo de 1C; escritura en 1C: si la escritura falla, `1Cv8.1CD` se restaura desde la copia de seguridad al estado anterior.
 
@@ -52,7 +54,7 @@ Si la base cambió, deténgase. Conserve ambos archivos, importe una copia actua
 
 Tras una interrupción, no repita la operación de inmediato. Guarde el informe, ambos archivos y la copia `.before-oblik-…`. Verifique el resultado en otra copia. La recuperación automática y el ciclo completo entre 1C y Oblik siguen sin verificarse.
 
-[Resumen de cambios](../../releases/v0.14.8.md)
+[Resumen de cambios](../../releases/v0.15.2.md)
 
 ## Idioma
 Elija el idioma arriba a la derecha en la lista de bases. La elección se recuerda. Solo se traduce lo que muestra el programa: los nombres de cuentas, documentos y campos de la configuración 1C y los datos de catálogos quedan como en la base.

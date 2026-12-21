@@ -8,7 +8,7 @@ Desktop accounting in Rust for Windows and macOS. Each database is an independen
 
 **[⬇ Download](https://github.com/RomanZavadaM/oblik/releases/latest)** — Windows: `*_windows-x64-portable.zip` — unpack and run `oblik.exe` (WebView2 required). macOS (Apple Silicon): `*_macos-arm64-portable.zip`. Builds are not signed.
 
-## Stable release · 0.14.8
+## Stable release · 0.15.2
 
 **Import creates a separate `.oblik` file. Changes there do not automatically update `1Cv8.1CD`. Close 1C and work on a separate copy. Never open the same database in both applications at once.**
 
@@ -20,9 +20,9 @@ The timesheet flags days for review. Export the timesheet, social contributions 
 
 Starting a blank document is separate from creating one based on an existing record. Export checks fields and file structure. Acceptance of new documents in 1C still needs verification.
 
-[Change summary](../releases/v0.14.8.md)
+[Change summary](../releases/v0.15.2.md)
 
-## Features · v0.14.8
+## Features · v0.15.2
 - accounting areas in a left panel and a “Workflow” hint showing the order of documents in each area;
 - import from 1C: a `.dt` export or the `1Cv8.1CD` file (8.2.14);
 - trial balance, account and document cards, analytics, journals, search;
@@ -46,8 +46,9 @@ Starting a blank document is separate from creating one based on an existing rec
 - writing to 1C: fixed index key compression (chdbfl no longer reports inconsistency), document comments are written, test of a failure during writing;
 - printable reconciliation statement, opening and closing balances in the account report, stock balances and movements with Excel;
 - drafts of every document type from the 1C configuration; the 1C file is restored from the backup after a failed write;
+- military registration: extracts of the Register of Persons Liable for Military Service (XLSX) with a preview, personal profiles and an import log;
 
-## Not yet available · v0.14.8
+## Not yet available · v0.15.2
 Only selected document operations on a 1CD copy are supported. Full database export is unavailable. Review each document result and verify it in 1C. VAT, vacation and sick pay, sales of goods and statutory reporting remain incomplete.
 
 📘 [User guide](en/GUIDE.md)
