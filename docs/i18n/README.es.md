@@ -8,7 +8,7 @@ Contabilidad de escritorio en Rust para Windows y macOS. Cada base es un archivo
 
 **[⬇ Descargar](https://github.com/RomanZavadaM/oblik/releases/latest)** — Windows: `*_windows-x64-portable.zip`, descomprima y ejecute `oblik.exe` (requiere WebView2). macOS (Apple Silicon): `*_macos-arm64-portable.zip`. Sin firma.
 
-## Versión estable · 0.13.4
+## Versión estable · 0.14.8
 
 **La importación crea un archivo `.oblik` independiente. Los cambios no actualizan automáticamente `1Cv8.1CD`. Cierre 1C y trabaje con una copia separada. Nunca abra la misma base en ambas aplicaciones a la vez.**
 
@@ -20,9 +20,9 @@ El parte señala días para revisar. Exporte a Excel el parte, la revisión de c
 
 Crear un documento vacío y basarlo en otro son acciones distintas. Se comprueban los campos y la estructura del archivo antes de exportar. Falta confirmar la aceptación de documentos nuevos en 1C.
 
-[Resumen de cambios](../releases/v0.13.4.md)
+[Resumen de cambios](../releases/v0.14.8.md)
 
-## Funciones · v0.13.4
+## Funciones · v0.14.8
 - áreas contables en un panel izquierdo y la ayuda «Orden de trabajo» con la secuencia de documentos de cada área;
 - importación desde 1C: exportación `.dt` o archivo `1Cv8.1CD` (8.2.14);
 - balance, mayor y fichas de documentos, analítica, diarios, búsqueda;
@@ -45,8 +45,9 @@ Crear un documento vacío y basarlo en otro son acciones distintas. Se comprueba
 - conciliación con una contraparte según la contabilidad, con Excel;
 - escritura en 1C: corregida la compresión de claves de índice (chdbfl ya no señala incoherencias), se escriben los comentarios de los documentos, prueba de fallo durante la escritura;
 - conciliación imprimible, saldos inicial y final en el informe de cuenta, existencias y movimientos con Excel;
+- borradores de todos los tipos de documentos de la configuración de 1C; restauración del archivo de 1C desde la copia de seguridad tras una escritura fallida;
 
-## Aún no disponible · v0.13.4
+## Aún no disponible · v0.14.8
 Se admiten operaciones con determinados documentos en una copia 1CD. No hay exportación completa. Revise cada resultado en el informe y en 1C. El IVA, las vacaciones, las bajas por enfermedad, las ventas de mercancías y los informes oficiales siguen incompletos.
 
 📘 [Guía de usuario](es/GUIDE.md)
